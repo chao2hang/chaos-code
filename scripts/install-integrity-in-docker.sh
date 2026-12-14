@@ -18,7 +18,9 @@
 # scenarios are the interesting part: a tampered artifact, SHA256SUMS rewritten to
 # match the tampered bytes while the signature still covers the original, a missing
 # sidecar, a valid key that is not ours, an HTML error page served in place of the
-# checksums, a truncated download, and the same correct artifact served at 128 B/s.
+# checksums, a truncated download, and the same correct artifact served at 128 B/s --
+# plus the backend question: openssl hidden from PATH (the python3 fallback must carry
+# the install) and both verifiers hidden (the installer must refuse before downloading).
 #
 # Usage:
 #   scripts/install-integrity-in-docker.sh              # build the image if needed, run
@@ -97,9 +99,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# The image is the one thing that needs the network, and only to build. python3 with
-# cryptography is not decoration: scripts/install.sh verifies the signature with it and
-# refuses outright without it, so the lab has to offer what a user's distro offers.
+# The image is the one thing that needs the network, and only to build. openssl and
+# python3 with cryptography are both deliberate: install.sh verifies with openssl first
+# and falls back to python3's cryptography, and the lab's own fixture tooling is python,
+# so the image has to offer what a user's distro offers.
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   say "building ${image} from ${base_image} (needs network once)"
   {
@@ -107,7 +110,7 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
     printf 'ENV DEBIAN_FRONTEND=noninteractive\n'
     printf 'RUN apt-get update -qq \\\n'
     printf ' && apt-get install -y -qq --no-install-recommends \\\n'
-    printf '      ca-certificates curl python3 python3-cryptography iproute2 \\\n'
+    printf '      ca-certificates curl openssl python3 python3-cryptography iproute2 \\\n'
     printf ' && rm -rf /var/lib/apt/lists/*\n'
     printf 'CMD ["sleep", "3600"]\n'
   } > "${WORK_DIR}/Dockerfile"
@@ -221,6 +224,22 @@ else
   failure "the fixture key and the built-in key are not distinct; a 'signature OK' here would be ambiguous"
 fi
 
+# Poisoned tool shims for the backend scenarios below: a directory prepended to the
+# installer's PATH hides openssl the same way a machine without it would, and the
+# second directory hides python3 as well. Both still let curl, coreutils and bash run,
+# so only the verifier is taken away.
+bump
+if in_container_sh "mkdir -p /lab/nobin /lab/osslbin \
+  && printf '#!/bin/sh\nexit 127\n' > /lab/nobin/openssl \
+  && printf '#!/bin/sh\nexit 127\n' > /lab/nobin/python3 \
+  && printf '#!/bin/sh\nexit 127\n' > /lab/osslbin/openssl \
+  && chmod +x /lab/nobin/openssl /lab/nobin/python3 /lab/osslbin/openssl \
+  && PATH=/lab/osslbin:/usr/bin:/bin openssl --version >/dev/null 2>&1"; then
+  failure "the openssl poison shim did not take: the container still ran openssl through it"
+else
+  ok "poison shims in place: /lab/osslbin hides openssl, /lab/nobin hides openssl and python3"
+fi
+
 # The two rate scenarios serve byte-for-byte what `good` serves, and only the endpoint's
 # pacing differs. Copying the directory rather than rebuilding it keeps "the bytes were
 # never the problem here" a fact rather than a claim.
@@ -317,6 +336,12 @@ else
   failure "no 'signature OK' line"
 fi
 bump
+if grep -q "signature OK (openssl)" "${log_dir}/good.log"; then
+  ok "the openssl backend is the one that verified, so no python was needed on the happy path"
+else
+  failure "the good install did not report 'signature OK (openssl)': $(grep -m1 'signature' "${log_dir}/good.log")"
+fi
+bump
 if [ "$(installed_version good)" = "chaos ${version}" ]; then
   ok "what landed on disk runs and reports ${version}"
 else
@@ -376,6 +401,40 @@ expect_refusal no-sig no-sig "signature sidecar unavailable"
 header "what a valid key that is not ours does"
 expect_refusal good wrong-key "signature verification FAILED" \
   -e "CHAOS_SIGNING_PUBLIC_KEY=${other_pubkey}"
+
+header "what a machine without a usable verifier does"
+# install.sh prefers openssl and keeps python3+cryptography as the fallback; hiding
+# openssl on PATH has to move the whole install onto that fallback and still verify
+# every byte of it.
+bump
+rc=0
+run_case good py-fallback \
+  -e "PATH=/lab/osslbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" || rc=$?
+if [ "$rc" -eq 0 ] \
+  && grep -q "signature OK (python3 cryptography)" "${log_dir}/py-fallback.log" \
+  && [ "$(installed_version good)" = "chaos ${version}" ]; then
+  ok "with openssl poisoned, the install completed through the python3 cryptography fallback"
+else
+  failure "the python3 fallback did not carry the install (exit ${rc}): $(tail -3 "${log_dir}/py-fallback.log" | tr '\n' ' | ')"
+fi
+# With neither backend, the installer must refuse before it downloads anything -- the
+# same fail-closed-before-the-transfer property the blank-key scenario below keeps.
+bump
+rc=0
+run_case good no-backend \
+  -e "PATH=/lab/nobin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" || rc=$?
+if [ "$rc" -ne 0 ] \
+  && grep -q "signature verification needs an openssl with Ed25519 support" "${log_dir}/no-backend.log"; then
+  ok "with no usable verifier, the install is refused with the reason"
+else
+  failure "a machine with no verifier was not refused for that reason (exit ${rc}): $(tail -3 "${log_dir}/no-backend.log" | tr '\n' ' | ')"
+fi
+bump
+if in_container_sh 'test ! -s /lab/requests.log'; then
+  ok "it refused before requesting anything: the fixture served zero files"
+else
+  failure "the no-backend case downloaded something before refusing: $(in_container_sh 'tr "\n" " " < /lab/requests.log')"
+fi
 
 header "what a blank key does, and when"
 # Fail closed, and fail before the download: a 150 MB transfer that ends in "no key" is

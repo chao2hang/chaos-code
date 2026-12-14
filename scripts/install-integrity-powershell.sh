@@ -16,8 +16,10 @@
 #
 # What this covers is therefore the whole download-and-verify path: version and asset
 # resolution, mirror candidate ordering, the minimum-size and HTML-error-page guards,
-# SHA256SUMS parsing and comparison, the Get-FileHash digest, the ed25519 sidecar check
-# through python, and where the bytes end up. What it does not cover is the genuinely
+# SHA256SUMS parsing and comparison, the Get-FileHash digest, the Ed25519 sidecar check
+# through install.ps1's own verifier (BigInteger group math, no crypto runtime), and
+# where the bytes end up -- with a poisoned python on PATH to prove the installer
+# never reaches for one. What it does not cover is the genuinely
 # Windows-only remainder: [RuntimeInformation] picking the asset on a real Windows host,
 # executing a PE binary, and the user-PATH registry write. Those need a Windows runner,
 # and -NoPath is passed so the registry step is skipped rather than imitated.
@@ -27,7 +29,8 @@
 #   scripts/install-integrity-powershell.sh --keep     # leave the lab files behind
 #   CHAOS_PS1_LAB_DIR=DIR                              # build the fixture in DIR
 #
-# Needs: pwsh (PowerShell 7+), python3 with the cryptography package, and unshare
+# Needs: pwsh (PowerShell 7+), python3 with the cryptography package (the lab itself
+# builds and cross-checks the fixture with it; install.ps1 needs no Python), and unshare
 # (util-linux) able to create a network namespace -- as the calling user where the
 # machine allows unprivileged user namespaces, otherwise as root via passwordless sudo,
 # which is what Ubuntu 24.04 images need. Nothing is downloaded: there is no
@@ -92,10 +95,11 @@ run_case() {
   # env -i on purpose. An inherited CHAOS_SIGNING_PUBLIC_KEY, CHAOS_VERSION or mirror
   # would let a check pass for a reason this run did not establish.
   #
-  # PATH leads with a directory holding only a `python` shim, because install.ps1 calls
-  # `python` (that is what the Windows installer puts on PATH) and this host only has
-  # python3. TEMP is what install.ps1 uses for scratch, and is always present on
-  # Windows.
+  # PATH leads with a directory holding `python` and `python3` shims that are poisoned:
+  # they leave a marker file and fail. install.ps1 verifies signatures natively, so a
+  # marker after an install means the installer reached for a python it was never
+  # supposed to need. TEMP is what install.ps1 uses for scratch, and is always present
+  # on Windows.
   env -i \
     PATH="${WORK_DIR}/bin:/usr/local/bin:/usr/bin:/bin" \
     HOME="${WORK_DIR}/home-${case}" \
@@ -158,13 +162,17 @@ lab_body() {
   embedded_key="$(sed -n 's/^\$DefaultSigningPublicKey = "\([^"]*\)".*/\1/p' "$script_src")"
   log_dir="${WORK_DIR}/logs"
   mkdir -p "$log_dir" "${WORK_DIR}/bin" "${WORK_DIR}/tmp"
-  printf '#!/bin/sh\nexec %s "$@"\n' "$python3" > "${WORK_DIR}/bin/python"
-  chmod +x "${WORK_DIR}/bin/python"
+  # Poisoned python shims: any invocation by the installer leaves a marker and fails.
+  for py in python python3; do
+    printf '#!/bin/sh\necho poison >> "%s/python-called"\nexit 127\n' "${WORK_DIR}" \
+      > "${WORK_DIR}/bin/${py}"
+    chmod +x "${WORK_DIR}/bin/${py}"
+  done
 
   header "the machine doing the installing"
   say "pwsh:       $(pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()')"
   say "installer:  ${script_src} (working tree)"
-  say "python:     ${python3} (reached through a \`python\` shim on PATH)"
+  say "python:     poisoned shims on PATH; a marker file appears if the installer calls one"
   say "release:    ${WORK_DIR}/releases, version ${version} (never published)"
   say "network:    fresh network namespace; loopback only"
 
@@ -276,6 +284,13 @@ pk.verify(base64.b64decode(open('${WORK_DIR}/releases/good/${asset}.sig').read()
     failure "no 'signature OK' line"
   fi
   bump
+  if [ ! -f "${WORK_DIR}/python-called" ]; then
+    ok "the install never invoked python: the poisoned shims on PATH were left alone"
+  else
+    failure "the installer reached for python; the native verifier was supposed to remove that need"
+  fi
+  rm -f "${WORK_DIR}/python-called"
+  bump
   if landed_bytes_match_fixture good; then
     ok "the bytes that landed at bin/chaos.exe are the fixture's, digest for digest"
   else
@@ -352,6 +367,12 @@ pk.verify(base64.b64decode(open('${WORK_DIR}/releases/good/${asset}.sig').read()
   fi
 
   header "summary"
+  bump
+  if [ ! -f "${WORK_DIR}/python-called" ]; then
+    ok "no scenario ever invoked python: the whole lab ran with poisoned shims on PATH"
+  else
+    failure "a scenario left a python-invocation marker behind"
+  fi
   say "${checks} checks run against a release this lab built itself, with no route to the network"
   if [ -n "$notes" ]; then
     say "notes:${notes}"
@@ -384,7 +405,7 @@ if [ -z "$python3" ]; then
   exit 2
 fi
 if ! "$python3" -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey' >/dev/null 2>&1; then
-  echo "python3 needs the cryptography package: install.ps1 verifies the release signature with it." >&2
+  echo "python3 needs the cryptography package: this lab builds and cross-checks its fixture with it (install.ps1 itself needs no Python)." >&2
   exit 2
 fi
 if [ ! -f "$script_src" ]; then

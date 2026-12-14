@@ -15,7 +15,11 @@ rem One-liner (download then run):
 rem   curl -L -o "%TEMP%\install-chaos.bat" https://raw.githubusercontent.com/chao2hang/chaos-code/main/scripts/install.bat && "%TEMP%\install-chaos.bat"
 rem
 rem Prefer local scripts\install.ps1 when present; otherwise download it.
-rem If PowerShell is unavailable, fall back to curl/certutil + setx PATH.
+rem install.ps1 verifies checksums and release signatures natively -- the primary
+rem path needs no Python or any other runtime installed.
+rem If PowerShell is unavailable, fall back to curl/certutil + setx PATH; that
+rem cmd-only fallback still needs Python for signature verification (certutil
+rem cannot verify Ed25519).
 rem
 rem China / slow GitHub: set CHAOS_CN=1 or CHAOS_GITHUB_MIRROR=https://ghfast.top
 
@@ -188,7 +192,7 @@ if not defined VERSION (
   if errorlevel 1 (
     echo error: could not fetch latest release. Pass --version X.Y.Z explicitly.
     echo   tip: set CHAOS_CN=1 or CHAOS_GITHUB_MIRROR=https://ghfast.top
-    exit /b 1
+    goto direct_fail
   )
   rem First matching tag_name line only (no labels inside parentheses).
   set "TAG="
@@ -201,7 +205,7 @@ if not defined VERSION (
   if defined TAG if /I "!TAG:~0,1!"=="v" set "TAG=!TAG:~1!"
   if not defined TAG (
     echo error: could not parse latest tag. Pass --version X.Y.Z.
-    exit /b 1
+    goto direct_fail
   )
   set "VERSION=!TAG!"
 )
@@ -240,12 +244,43 @@ if exist "%DEST%" if not "%FORCE%"=="1" (
 )
 
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%" 2>nul
+
+rem Signature prerequisites are settled BEFORE the artifact download: the
+rem transfer is 150 MB+, and a machine that cannot verify the release should
+rem find out in the first second. This cmd-only fallback needs Python because
+rem certutil cannot verify Ed25519 -- the primary install.ps1 path verifies
+rem natively and needs no Python.
+if not "%CHAOS_SKIP_SIGNATURE%"=="1" (
+  where python >nul 2>&1
+  if errorlevel 1 (
+    echo error: python is required for signature verification in the direct
+    echo   install fallback ^(the install.ps1 path needs no Python^).
+    echo   To bypass ^(NOT recommended^), set CHAOS_SKIP_SIGNATURE=1.
+    goto direct_fail
+  )
+  call python -c "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey" >nul 2>&1
+  if errorlevel 1 (
+    echo error: Python package cryptography is required for signature verification.
+    echo   To bypass ^(NOT recommended^), set CHAOS_SKIP_SIGNATURE=1.
+    goto direct_fail
+  )
+  rem Public half of the release signing keypair (the private half is an Actions
+  rem secret). install.sh and install.ps1 carry the same value; a fork that signs its
+  rem own releases overrides it by setting CHAOS_SIGNING_PUBLIC_KEY.
+  if not defined CHAOS_SIGNING_PUBLIC_KEY set "CHAOS_SIGNING_PUBLIC_KEY=A+938NxEPRqBrn6P/393upsO4Arcdwt3/H6F2eC8aHM="
+  if "%CHAOS_SIGNING_PUBLIC_KEY%"=="" (
+    echo error: CHAOS_SIGNING_PUBLIC_KEY is required for signature verification.
+    echo   To bypass ^(NOT recommended^), set CHAOS_SKIP_SIGNATURE=1.
+    goto direct_fail
+  )
+)
+
 set "TMP=%TEMP%\chaos-bin-%RANDOM%%RANDOM%.exe"
 call :download_github "%URL%" "%TMP%"
 if errorlevel 1 (
   echo error: download failed: %URL%
   echo   tip: set CHAOS_CN=1 or CHAOS_GITHUB_MIRROR=https://ghfast.top
-  exit /b 1
+  goto direct_fail
 )
 
 rem A released artifact is over 150 MB, so anything under 1 MiB is a truncated transfer
@@ -258,12 +293,12 @@ if defined SZ if !SZ! LSS 1048576 (
   if not errorlevel 1 (
     del /f /q "%TMP%" >nul 2>&1
     echo error: download looks like HTML, not a binary: %URL%
-    exit /b 1
+    goto direct_fail
   )
   del /f /q "%TMP%" >nul 2>&1
   echo error: download too small to be a release artifact: !SZ! bytes from %URL%
   echo   The transfer was cut short or a proxy answered instead of the artifact.
-  exit /b 1
+  goto direct_fail
 )
 
 rem Integrity: verify against the release's published SHA256SUMS before the
@@ -278,7 +313,7 @@ if "%CHAOS_SKIP_CHECKSUM%"=="1" (
     echo error: could not fetch SHA256SUMS for v%VERSION%.
     echo   This release may predate checksum publishing. To install anyway,
     echo   set CHAOS_SKIP_CHECKSUM=1 ^(you are then trusting the download^).
-    exit /b 1
+    goto direct_fail
   )
 
   set "EXPECTED="
@@ -295,7 +330,7 @@ if "%CHAOS_SKIP_CHECKSUM%"=="1" (
   if not defined EXPECTED (
     del /f /q "%TMP%" >nul 2>&1
     echo error: SHA256SUMS has no entry for %ASSET%
-    exit /b 1
+    goto direct_fail
   )
   if /I not "!ACTUAL!"=="!EXPECTED!" (
     del /f /q "%TMP%" >nul 2>&1
@@ -303,52 +338,35 @@ if "%CHAOS_SKIP_CHECKSUM%"=="1" (
     echo   expected: !EXPECTED!
     echo   actual:   !ACTUAL!
     echo   Refusing to install. This download may be corrupt or tampered with.
-    exit /b 1
+    goto direct_fail
   )
   echo checksum OK ^(!ACTUAL!^)
 )
 
 rem Signature verification is mandatory unless CHAOS_SKIP_SIGNATURE=1.
-rem This fallback uses Python + cryptography because certutil cannot verify
-rem ed25519; missing prerequisites or a missing sidecar fail closed.
+rem This cmd-only fallback uses Python + cryptography because certutil cannot
+rem verify Ed25519; the primary install.ps1 path verifies natively with no
+rem Python. The prerequisites were settled before the download above, so only
+rem the sidecar fetch and the check itself remain here; a missing sidecar
+rem still fails closed.
+if "%CHAOS_SKIP_SIGNATURE%"=="1" echo warning: signature verification skipped ^(CHAOS_SKIP_SIGNATURE=1^)
 if not "%CHAOS_SKIP_SIGNATURE%"=="1" (
-  where python >nul 2>&1
-  if errorlevel 1 (
-    echo error: python is required for signature verification.
-    echo   To bypass ^(NOT recommended^), set CHAOS_SKIP_SIGNATURE=1.
-    exit /b 1
-  )
-  python -c "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey" >nul 2>&1
-  if errorlevel 1 (
-    echo error: Python package cryptography is required for signature verification.
-    echo   To bypass ^(NOT recommended^), set CHAOS_SKIP_SIGNATURE=1.
-    exit /b 1
-  )
-  rem Public half of the release signing keypair (the private half is an Actions
-  rem secret). install.sh and install.ps1 carry the same value; a fork that signs its
-  rem own releases overrides it by setting CHAOS_SIGNING_PUBLIC_KEY.
-  if not defined CHAOS_SIGNING_PUBLIC_KEY set "CHAOS_SIGNING_PUBLIC_KEY=A+938NxEPRqBrn6P/393upsO4Arcdwt3/H6F2eC8aHM="
-  if "%CHAOS_SIGNING_PUBLIC_KEY%"=="" (
-    echo error: CHAOS_SIGNING_PUBLIC_KEY is required for signature verification.
-    echo   To bypass ^(NOT recommended^), set CHAOS_SKIP_SIGNATURE=1.
-    exit /b 1
-  )
   set "SIG_URL=%URL%.sig"
   set "SIG_FILE=%TEMP%\chaos-sig-%RANDOM%%RANDOM%.sig"
   call :download_github "!SIG_URL!" "!SIG_FILE!" >nul 2>&1
   if not exist "!SIG_FILE!" (
     echo error: required signature sidecar unavailable for %ASSET%
-    exit /b 1
+    goto direct_fail
   )
   if exist "!SIG_FILE!" (
-    python -c "import base64;from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey;pk=Ed25519PublicKey.from_public_bytes(base64.b64decode('!CHAOS_SIGNING_PUBLIC_KEY!'));f=open(r'%TMP%','rb');d=f.read();f.close();f=open(r'!SIG_FILE!','r');s=base64.b64decode(f.read().strip());f.close();pk.verify(s,d);print('signature OK')" >nul 2>&1
+    call python -c "import base64;from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey;pk=Ed25519PublicKey.from_public_bytes(base64.b64decode('!CHAOS_SIGNING_PUBLIC_KEY!'));f=open(r'%TMP%','rb');d=f.read();f.close();f=open(r'!SIG_FILE!','r');s=base64.b64decode(f.read().strip());f.close();pk.verify(s,d);print('signature OK')" >nul 2>&1
     if errorlevel 1 (
       del /f /q "%TMP%" >nul 2>&1
       del /f /q "!SIG_FILE!" >nul 2>&1
       echo error: signature verification FAILED for %ASSET%
       echo   The binary may have been tampered with. Refusing to install.
       echo   To bypass ^(NOT recommended^), set CHAOS_SKIP_SIGNATURE=1.
-      exit /b 1
+      goto direct_fail
     )
     echo signature OK
     del /f /q "!SIG_FILE!" >nul 2>&1
@@ -359,7 +377,7 @@ copy /y "%TMP%" "%DEST%" >nul
 del /f /q "%TMP%" >nul 2>&1
 if not exist "%DEST%" (
   echo error: failed to write %DEST%
-  exit /b 1
+  goto direct_fail
 )
 
 echo installed: %DEST%
@@ -375,6 +393,14 @@ echo   set "PATH=%INSTALL_DIR%;%%PATH%%"
 echo   chaos --version
 echo Or: "%DEST%" --version
 exit /b 0
+
+rem cmd loses the exit code of an `exit /b 1` inside a nested if/else block,
+rem and a mid-block invocation of another batch file (e.g. a python .cmd shim
+rem found on PATH) without `call` silently kills the next goto -- the process
+rem then ends with code 0 either way. So every refusal jumps here, and every
+rem python invocation uses `call`.
+:direct_fail
+exit /b 1
 
 :ensure_user_path
 set "ADD=%~1"

@@ -20,6 +20,8 @@
 # passed in by the caller:
 #
 #   - does the installer run to completion using only its own built-in key
+#   - does it do so with no python in the container at all: openssl verifies the
+#     release signature (the python3 fallback is deliberately absent here)
 #   - did the checksum and signature checks actually report OK (not silently skipped)
 #   - is what landed on disk the release artifact, reachable through relative symlinks
 #     that survive a bind-mount remapping $HOME
@@ -153,19 +155,20 @@ else
   exit 1
 fi
 
-# The installer needs curl and, for signatures, python3 + cryptography. Installing them
-# from distro packages is itself part of the claim: a user following the README is
-# expected to be able to satisfy the prerequisites with what their distro ships.
+# The installer needs curl and, for signatures, openssl -- the whole point being that
+# a stock distro machine needs no python runtime. Installing them from distro packages
+# is itself part of the claim: a user following the README is expected to be able to
+# satisfy the prerequisites with what their distro ships.
 bump
 if in_container sh -c "apt-get update -qq >/dev/null 2>&1 \
-  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates python3 python3-cryptography >/dev/null 2>&1"; then
-  ok "prerequisites install from distro packages: curl, python3, python3-cryptography"
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates openssl >/dev/null 2>&1"; then
+  ok "prerequisites install from distro packages: curl, openssl -- no python anywhere"
 else
-  failure "could not install curl/python3/python3-cryptography from the distro"
+  failure "could not install curl/openssl from the distro"
   echo "cannot continue" >&2
   exit 1
 fi
-say "python3 $(in_container python3 --version 2>&1 | cut -d' ' -f2), cryptography $(in_container python3 -c 'import cryptography;print(cryptography.__version__)')"
+say "$(in_container openssl version)"
 
 # Clean-machine claims are only worth making after they have been checked.
 bump
@@ -259,6 +262,18 @@ else
 fi
 if printf '%s\n' "$install_out" | grep -q 'verification skipped'; then
   failure "signature verification reported itself skipped"
+fi
+bump
+if printf '%s\n' "$install_out" | grep -q '^signature OK (openssl)'; then
+  ok "openssl was the verifier, so the real-release install needed no python"
+else
+  failure "the install did not report 'signature OK (openssl)': $(printf '%s\n' "$install_out" | grep -m1 '^signature OK' || echo 'no signature line')"
+fi
+bump
+if ! in_container sh -c "command -v python3 >/dev/null 2>&1 || command -v python >/dev/null 2>&1"; then
+  ok "no python in the container at all: the whole install ran on curl and openssl"
+else
+  failure "python is present in the container, so this run does not prove a python-free install"
 fi
 
 installed_version=$(printf '%s\n' "$install_out" | sed -n 's/^  version: \([^ ]*\).*/\1/p' | head -1)

@@ -19,17 +19,48 @@ class InstallerSignaturePolicyTests(unittest.TestCase):
         text = (ROOT / 'scripts/install.sh').read_text()
         self.assertIn('required signature sidecar unavailable', text)
         self.assertIn('CHAOS_SIGNING_PUBLIC_KEY is required', text)
-        self.assertIn('python3 with cryptography is required', text)
+        self.assertIn('signature verification needs an openssl with Ed25519 support', text)
         self.assertIn('CHAOS_SKIP_SIGNATURE', text)
+
+    def test_unix_installer_probes_openssl_with_rfc8032_vector(self):
+        # The backend is chosen by a self-test, not a version string: LibreSSL
+        # builds advertise versions that do not say whether pkeyutl can verify
+        # Ed25519. The probe must accept a known-good RFC 8032 vector and reject
+        # a one-bit mutation of it, and openssl must be preferred over python.
+        text = (ROOT / 'scripts/install.sh').read_text()
+        self.assertIn('openssl_ed25519_usable', text)
+        self.assertIn('openssl_ed25519_verify', text)
+        good = '5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw=='
+        bad = '5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCg=='
+        self.assertIn(good, text, 'install.sh lost the RFC 8032 self-test vector')
+        self.assertIn(bad, text, 'install.sh lost the mutated-signature control')
+        self.assertLess(text.index('SIGNATURE_BACKEND=openssl'),
+                       text.index('SIGNATURE_BACKEND=python'),
+                       'install.sh must try openssl before the python fallback')
+        self.assertIn('signature OK (openssl)', text)
+        self.assertIn('signature OK (python3 cryptography)', text)
+
+    def test_windows_installer_verifies_without_python(self):
+        # install.ps1 carries its own Ed25519 verifier (BigInteger group math)
+        # and runs an RFC 8032 self-test before the download; needing Python
+        # there again would be a regression of the whole point of this design.
+        ps = (ROOT / 'scripts/install.ps1').read_text()
+        self.assertNotIn('python', ps.lower(),
+                         'install.ps1 must verify signatures without Python')
+        self.assertIn('Invoke-Ed25519Verify', ps)
+        self.assertIn('Test-Ed25519SelfTest', ps)
 
     def test_windows_installers_have_fail_closed_guards(self):
         ps = (ROOT / 'scripts/install.ps1').read_text()
         bat = (ROOT / 'scripts/install.bat').read_text()
         for text in (ps, bat):
             self.assertIn('CHAOS_SKIP_SIGNATURE', text)
-            self.assertIn('cryptography', text)
             self.assertIn('CHAOS_SIGNING_PUBLIC_KEY', text)
+        # The cmd-only direct fallback still verifies through python cryptography
+        # (certutil cannot do Ed25519) and says where the no-Python path lives.
+        self.assertIn('cryptography', bat)
         self.assertIn('required signature sidecar unavailable', bat)
+        self.assertIn('install.ps1 path needs no Python', bat)
         self.assertIn('signature verification', ps.lower())
         self.assertIn('required', ps.lower())
 
@@ -63,7 +94,7 @@ class InstallerSignaturePolicyTests(unittest.TestCase):
         self.assertLess(
             text.index('require_signature_prerequisites\n'),
             text.index('USED_URL="$(download_github "$ORIGIN_URL"'),
-            'install.sh must resolve the key and probe python before downloading',
+            'install.sh must resolve the key and settle the verifier before downloading',
         )
 
     def test_windows_installer_settles_the_key_before_downloading(self):
@@ -71,7 +102,17 @@ class InstallerSignaturePolicyTests(unittest.TestCase):
         self.assertLess(
             text.index('$signingPubKey = $DefaultSigningPublicKey'),
             text.index('Download-GitHubFile -OriginUrl $originUrl'),
-            'install.ps1 must resolve the key and probe python before downloading',
+            'install.ps1 must resolve the key and run its self-test before downloading',
+        )
+
+    def test_windows_bat_settles_signature_prerequisites_before_downloading(self):
+        # The cmd fallback reaches for python only because certutil cannot do
+        # Ed25519; that prerequisite must be settled before the 150 MB transfer.
+        text = (ROOT / 'scripts/install.bat').read_text()
+        self.assertLess(
+            text.index('where python >nul 2>&1'),
+            text.index('call :download_github "%URL%" "%TMP%"'),
+            'install.bat must check the verifier before downloading the artifact',
         )
 
     def test_unix_installer_calls_both_integrity_checks(self):

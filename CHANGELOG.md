@@ -1,5 +1,25 @@
 # Changelog
 
+## 未发布
+
+### 修复：安装不再要求先装 Python
+
+三个安装脚本的 Ed25519 验签全部改为不依赖 Python：`install.ps1` 以 PowerShell
+BigInteger 实现原生验签，下载前先用 RFC 8032 测试向量自检；`install.sh` 优先用
+`openssl`（同样自检；LibreSSL 等不支持 ed25519 的构建自动回退），`python3` +
+`cryptography` 降级为回退项；`install.bat` 主路径复用 `install.ps1`，仅当
+PowerShell 不可用时的 cmd 直装回退仍需 `python`（`certutil` 无法做 ed25519）。
+公钥与验证工具仍在下载开始之前检查完毕：缺 sidecar、缺公钥、缺验证工具一律在
+传输前报错退出。`scripts/ci/test-installer-signature-policy.py` 门禁与
+`scripts/install-integrity-*` 实验室同步锁定该行为。
+
+cmd 直装回退的拒绝路径同时修复了退出码：`exit /b 1` 写在嵌套的 if/else 块里时
+cmd.exe 会把进程退出码吞成 0；块内不带 `call` 调用另一个批处理（如 PATH 上的
+`python.cmd` shim）还会让下一条 `goto` 静默失效，脚本以退出码 0 结束。现在所有
+拒绝路径改为 `goto` 到顶层统一 `exit /b 1`，`python` 调用一律加 `call`，并补上
+`CHAOS_SKIP_SIGNATURE=1` 时的跳过提示（与另外两个安装器一致）。篡改、伪造签名、
+缺 Python 等拒绝现在都以非零退出码结束。
+
 ## 1.0.2 — 2026-11-23
 
 ### 修复：无头运行的退出码
