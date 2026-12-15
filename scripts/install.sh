@@ -617,22 +617,27 @@ openssl_ed25519_verify() {
 
 # Self-test before this host's openssl is trusted as the verifier: it must
 # accept a known-good RFC 8032 vector and reject a one-bit mutation of it
-# (the vector is RFC 8032 test 1 over the empty message, with the sidecars
+# (the vector is RFC 8032 test 2 over a one-byte message, with the sidecars
 # in the same bare-base64 form the release .sig files use). A version check
 # cannot make this call -- LibreSSL builds advertise versions that do not say
-# whether pkeyutl can do Ed25519 -- so the probe decides.
+# whether pkeyutl can do Ed25519 -- so the probe decides. The message carries
+# an actual byte on purpose: a zero-byte probe input is the one shape whose
+# pkeyutl handling has moved between openssl builds, and a probe that trips
+# on a capable build demotes it to the python3 fallback -- or refuses to
+# install at all on a distro without python3-cryptography. The artifact the
+# probe vouches for is never zero-byte either.
 openssl_ed25519_usable() {
   local work key_b64 shape
   work="$(mktemp -d)" || return 1
-  : > "$work/empty"
-  printf '%s' '5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw==' > "$work/good.sig" || { rm -rf "$work"; return 1; }
-  printf '%s' '5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCg==' > "$work/bad.sig" || { rm -rf "$work"; return 1; }
-  key_b64='11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo='
+  printf 'r' > "$work/msg" || { rm -rf "$work"; return 1; }
+  printf '%s' 'kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA==' > "$work/good.sig" || { rm -rf "$work"; return 1; }
+  printf '%s' 'kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAQ==' > "$work/bad.sig" || { rm -rf "$work"; return 1; }
+  key_b64='PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw='
   for shape in 1 0; do
     OPENSSL_RAWIN="$shape"
-    if openssl_ed25519_verify "$key_b64" "$work/empty" "$work/good.sig"; then
+    if openssl_ed25519_verify "$key_b64" "$work/msg" "$work/good.sig"; then
       # A tool that accepts the mutated signature is unusable at any shape.
-      if openssl_ed25519_verify "$key_b64" "$work/empty" "$work/bad.sig"; then
+      if openssl_ed25519_verify "$key_b64" "$work/msg" "$work/bad.sig"; then
         break
       fi
       rm -rf "$work"

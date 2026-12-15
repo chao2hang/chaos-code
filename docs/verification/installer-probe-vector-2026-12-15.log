@@ -1,0 +1,72 @@
+# install.sh openssl probe: the empty-message vector demoted a capable OpenSSL 3.0
+#
+# host: Windows build 26100 x86_64; Git for Windows bash + OpenSSL 4.1.0;
+#       Python 3.14 + cryptography 51.0.1 (vector cross-check only). No docker,
+#       no WSL on this host; the box that failed is CI's debian:bookworm-slim.
+# change under test: scripts/install.sh probe vector, on top of 5eb064c41.
+#
+# evidence -- PR CI run 49445817194, job "installer integrity labs":
+#   FAILED the good install did not report 'signature OK (openssl)':
+#          signature OK (python3 cryptography)
+#   All other scenarios green in the same run: good install exit 0, checksum OK,
+#   signature OK, refusals for tampered / forged-sums / wrong-key / no-sidecar,
+#   py-fallback, no-backend, blank-key, html-sums, artifact floors, stall/slow
+#   pacing, both escape hatches.
+#   => the installer worked end to end; only the backend choice was wrong on
+#      OpenSSL 3.0. openssl_ed25519_usable returns 1 only when neither shape
+#      verifies the known-good vector, so on 3.0 both -rawin and plain failed
+#      the empty-message vector while the 1 MiB artifact verified fine through
+#      python. The one input the production path never sees -- a zero-byte
+#      file -- is the one the probe used.
+#
+# fix: the probe carries RFC 8032 test 2 (one-byte message 0x72) instead.
+# Vectors transcribed from the RFC 8032 text (rfc-editor.org), not from memory:
+#   PUBLIC KEY  3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c
+#   MESSAGE     72                                          (one byte, 0x72 = 'r')
+#   SIGNATURE   92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da
+#               085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00
+#   mutated control: last byte 0x00 -> 0x01 (one bit), same form as before.
+
+## 1. the vector, cross-checked against python cryptography
+
+    python: good sig verifies over b"r"
+    python: bad sig rejected
+[exit 0]
+
+## 2. the shipped pipeline on this host's openssl 4.1.0
+
+SPKI wrap -> openssl pkey -> pkeyutl, over the one-byte message:
+
+    openssl: OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+    rawin good rc=0
+    rawin bad  rc=1
+[exit 0]
+
+## 3. the shipped probe function, extracted verbatim from the edited install.sh
+
+sed range from '# One Ed25519 verification.' to the require_signature_prerequisites
+call, so the functions run as they ship, then a single call:
+
+    PROBE_OK
+[exit 0]
+
+## 4. gates on this host
+
+    bash -n scripts/install.sh                          exit 0
+    bash -n scripts/install-integrity-in-docker.sh      exit 0
+    test-installer-signature-policy.py                  11 tests OK (vectors re-pinned)
+    check-script-portability.py                         OK (24 shell scripts)
+    check-pipefail-report.py                            OK (31 scripts, 0 hazards)
+    test-installer-bash-resolution.py                   OK (skipped=10 on Windows)
+
+## 5. the lab now records what the backend saw
+
+scripts/install-integrity-in-docker.sh gains a non-gating section that runs the
+SPKI-wrap pipeline over the fixture's own artifact inside the container and
+prints the openssl version plus both pkeyutl shapes' verdicts, so the next
+backend disagreement explains itself inside the same CI log instead of costing
+a re-run. It re-derives the pipeline independently of the installer under
+test, the same way the fixture's own-signature check already does.
+
+The docker lab itself still needs CI to run (no docker on this host); sections
+1-4 are what this host could prove directly.

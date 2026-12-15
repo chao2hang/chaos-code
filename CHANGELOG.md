@@ -43,6 +43,14 @@ PowerShell 不可用时的 cmd 直装回退仍需 `python`（`certutil` 无法�
 传输前报错退出。`scripts/ci/test-installer-signature-policy.py` 门禁与
 `scripts/install-integrity-*` 实验室同步锁定该行为。
 
+上游 CI 抓到自检向量的选型问题：探针原用 RFC 8032 测试向量 1，即对空消息的签名，
+而零字节恰是各 openssl 构建间 `pkeyutl` 行为不一致的输入形状——bookworm 的
+OpenSSL 3.0 上探针两档形状都没通过已知好向量，完全可用的 openssl 被判为不可用，
+安装降到 python3 回退（发行版默认没有 `python3-cryptography` 时则直接拒绝安装）。
+探针改用 RFC 8032 测试向量 2（单字节消息），与生产输入同形——被验签的 artifact
+从不为空；策略门禁钉住新向量，安装完整性实验室新增一节非门禁的「openssl 后端
+实测记录」，每次 CI 日志都会印出版本与两档 `pkeyutl` 形状的判定。
+
 cmd 直装回退的拒绝路径同时修复了退出码：`exit /b 1` 写在嵌套的 if/else 块里时
 cmd.exe 会把进程退出码吞成 0；块内不带 `call` 调用另一个批处理（如 PATH 上的
 `python.cmd` shim）还会让下一条 `goto` 静默失效，脚本以退出码 0 结束。现在所有

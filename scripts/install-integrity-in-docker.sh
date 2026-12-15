@@ -262,6 +262,40 @@ else
   echo "cannot continue" >&2
   exit 1
 fi
+# What the shipped verifier pipeline does on THIS box, recorded rather than
+# gated: the good install below has to land on the openssl backend, and when
+# it does not, this record already says whether openssl could have carried it
+# (version, both pkeyutl invocation shapes, over the fixture's own artifact)
+# instead of leaving "why python" to a re-run. It re-derives the pipeline
+# from the same SPKI wrap install.sh uses rather than calling the installer,
+# so the record is independent of the code under test.
+header "what the installer's openssl backend sees on this box"
+probe_diag="$(docker exec -i -e CHAOS_KEY="$pubkey" -e CHAOS_ASSET="$asset_name" "$container_name" bash -s <<'DIAG'
+set -u
+cd /lab/releases/good || exit 9
+asset="$CHAOS_ASSET"
+work="$(mktemp -d)"
+openssl version 2>&1
+printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00' > "$work/pub.der"
+printf '%s' "$CHAOS_KEY" | tr -d '[:space:]' | openssl base64 -d -A >> "$work/pub.der" 2>/dev/null
+if ! openssl pkey -pubin -inform DER -in "$work/pub.der" -out "$work/pub.pem" 2>/dev/null; then
+  echo "pkey: the raw-key SPKI wrap did not convert on this build"
+  exit 0
+fi
+tr -d '[:space:]' < "$asset.sig" | openssl base64 -d -A > "$work/sig.raw" 2>/dev/null
+for shape in rawin plain; do
+  if [ "$shape" = rawin ]; then
+    out="$(openssl pkeyutl -verify -pubin -inkey "$work/pub.pem" -sigfile "$work/sig.raw" -rawin -in "$asset" 2>&1)"; rc=$?
+  else
+    out="$(openssl pkeyutl -verify -pubin -inkey "$work/pub.pem" -sigfile "$work/sig.raw" -in "$asset" 2>&1)"; rc=$?
+  fi
+  echo "pkeyutl $shape over the fixture artifact: rc=$rc${out:+ ($out)}"
+done
+rm -rf "$work"
+DIAG
+)" || probe_diag="(the diagnostic could not run: docker exec failed)"
+printf '%s\n' "$probe_diag" | while IFS= read -r diag_line; do say "$diag_line"; done
+
 # The probe was a request of its own; scenario checks count from here.
 in_container_sh ': > /lab/requests.log'
 

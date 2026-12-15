@@ -30,8 +30,8 @@ class InstallerSignaturePolicyTests(unittest.TestCase):
         text = (ROOT / 'scripts/install.sh').read_text()
         self.assertIn('openssl_ed25519_usable', text)
         self.assertIn('openssl_ed25519_verify', text)
-        good = '5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCw=='
-        bad = '5VZDAMNgrHKQhuLMgG6CioSHfx645dl02HPgZSJJAVVfuIIVkKM7rMYeOXAc+bRr0lv18FlbviRlUUFDjnoQCg=='
+        good = 'kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA=='
+        bad = 'kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAQ=='
         self.assertIn(good, text, 'install.sh lost the RFC 8032 self-test vector')
         self.assertIn(bad, text, 'install.sh lost the mutated-signature control')
         self.assertLess(text.index('SIGNATURE_BACKEND=openssl'),
