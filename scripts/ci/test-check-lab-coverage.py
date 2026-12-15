@@ -410,7 +410,17 @@ class CoverageTests(unittest.TestCase):
         rows = [line for line in (REPO / 'scripts' / 'ci' / 'docker-labs.tsv').read_text(
             encoding='utf-8').splitlines()
             if line.strip() and not line.startswith('#') and not line.startswith('script\t')]
-        self.assertGreaterEqual(len(rows), 1)
+        if not rows:
+            # Zero rows is a state the integrity loop below cannot check, and it
+            # is only legitimate when nothing needs a row: every lab the
+            # repository ships has to be named by a workflow instead.
+            proc = check(REPO, '--list')
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            for line in proc.stdout.splitlines():
+                if line.strip():
+                    self.assertIn('\trun by CI\t', line,
+                                  f'a ledger-less repository must run every lab in CI: {line}')
+            return
         for line in rows:
             fields = line.split('\t')
             self.assertEqual(len(fields), 7, line)

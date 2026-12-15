@@ -3143,6 +3143,13 @@ impl ReloadHarness {
             EnvGuard::set(xai_grok_version::TEST_VERSION_ENV, "0.0.0-sim"),
         ];
         let previous_cwd = std::env::current_dir().unwrap();
+        struct RestoreCwd(std::path::PathBuf);
+        impl Drop for RestoreCwd {
+            fn drop(&mut self) {
+                let _ = std::env::set_current_dir(&self.0);
+            }
+        }
+        let _restore = RestoreCwd(previous_cwd);
         std::env::set_current_dir(repo).unwrap();
         let auth_home = tempfile::tempdir().unwrap();
         let auth_manager =
@@ -3150,7 +3157,6 @@ impl ReloadHarness {
         let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
         let agent = MvpAgent::new(GatewaySender::new(tx), cfg, auth_manager, None, None)
             .expect("valid test config");
-        std::env::set_current_dir(previous_cwd).unwrap();
         assert_eq!(
             dunce::canonicalize(&agent.launch_cwd).unwrap(),
             dunce::canonicalize(repo).unwrap(),

@@ -1,6 +1,8 @@
 use toml::Value as TomlValue;
 use xai_grok_sampling_types::ReasoningEffort;
 
+use crate::util::shared_guard::ReadWriteOrRecover;
+
 const TURN_SUMMARY_MODEL_DEFAULT: &str = "grok-4.5";
 const TURN_SUMMARY_REASONING_EFFORT_DEFAULT: ReasoningEffort = ReasoningEffort::Low;
 /// Pasted logs or files can make the user message huge; its opening carries the ask.
@@ -129,9 +131,8 @@ pub(crate) fn resolve_turn_summary_settings_from_disk() -> TurnSummarySettings {
         Err(_) => TurnSummaryConfig::default(),
     };
     let remote = REMOTE_TURN_SUMMARY_CONFIG
-        .read()
-        .ok()
-        .and_then(|g| g.clone())
+        .read_or_recover()
+        .clone()
         .unwrap_or_default();
     merge_turn_summary_config(config, remote).settings()
 }

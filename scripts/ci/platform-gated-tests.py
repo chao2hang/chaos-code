@@ -372,7 +372,11 @@ def eval_cfg(expr: str) -> tuple[frozenset[str], list[str]]:
             kind, inner = combinator.group(1), combinator.group(2)
             if kind == "not":
                 sub, sub_extra = eval_cfg(inner)
-                platforms &= ALL_PLATFORMS - sub
+                # `not(<non-platform term>)` selects every platform, so its complement is empty;
+                # narrowing by it would record "runs nowhere" for a gate that is orthogonal to
+                # platforms. Only a negation that itself narrows removes platforms.
+                if sub != ALL_PLATFORMS:
+                    platforms &= ALL_PLATFORMS - sub
                 extra += sub_extra
                 continue
             if kind == "all":

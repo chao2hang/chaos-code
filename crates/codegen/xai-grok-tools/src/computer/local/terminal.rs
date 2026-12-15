@@ -3503,7 +3503,7 @@ fn spawn_shell_command(
     };
 
     #[cfg(not(unix))]
-    let mut build_cmd = |with_breakaway: bool| -> std::io::Result<tokio::process::Command> {
+    let build_cmd = |with_breakaway: bool| -> std::io::Result<tokio::process::Command> {
         use windows::Win32::System::Threading::{
             CREATE_BREAKAWAY_FROM_JOB, CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW,
         };
@@ -3610,6 +3610,7 @@ mod cli_facing_unchanged_tests;
 mod tests {
     use super::*;
     use crate::computer::types::TaskKind;
+    #[cfg(unix)]
     use std::ffi::OsString;
 
     fn make_request(command: &str) -> TerminalRunRequest {
@@ -4722,6 +4723,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn draining_foreground_command_survives_a_kill() {
         let backend = std::sync::Arc::new(LocalTerminalBackend::new_with_tick_interval(
@@ -4903,14 +4905,17 @@ mod tests {
     }
 
     /// A spawn's call id and the variables its shell restored.
+    #[cfg(unix)]
     type RestoredSpawn = (String, Vec<(OsString, OsString)>);
 
     /// A hook that leaves every command alone and records what a replaying shell restores.
+    #[cfg(unix)]
     #[derive(Default)]
     struct RestoredRecordingHook {
         restored: std::sync::Mutex<Vec<RestoredSpawn>>,
     }
 
+    #[cfg(unix)]
     impl crate::sandbox_launch::SandboxLaunch for RestoredRecordingHook {
         fn prepare(
             &self,
@@ -4944,6 +4949,7 @@ mod tests {
 
     /// The persistent shell hands the sandbox hook what its snapshot exports: part of the
     /// environment the next command runs under, though that command's `Command` never sets it.
+    #[cfg(unix)]
     #[tokio::test]
     async fn the_persistent_shell_hands_the_sandbox_hook_what_its_snapshot_exports() {
         let hook = Arc::new(RestoredRecordingHook::default());

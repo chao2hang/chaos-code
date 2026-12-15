@@ -562,6 +562,13 @@ async fn create_uses_the_path_captured_before_cwd_changes() {
     };
 
     let previous = std::env::current_dir().unwrap();
+    struct RestoreCwd(std::path::PathBuf);
+    impl Drop for RestoreCwd {
+        fn drop(&mut self) {
+            let _ = std::env::set_current_dir(&self.0);
+        }
+    }
+    let _restore = RestoreCwd(previous);
     std::env::set_current_dir(&later_cwd).unwrap();
     let status = {
         let _later = LockedTestEnv::lock().set("GROK_HOME", &later_home);
@@ -569,7 +576,6 @@ async fn create_uses_the_path_captured_before_cwd_changes() {
         req.worktree_path = Some(captured.clone());
         create_worktree_streaming(&req, &NoopNotifier).await
     };
-    let _ = std::env::set_current_dir(&previous);
 
     let WorktreeStatus::Created {
         worktree_path: created,

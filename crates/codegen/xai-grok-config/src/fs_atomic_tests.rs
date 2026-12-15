@@ -1256,14 +1256,14 @@ fn resolve_drive_relative_dotdot_keeps_junction_logical() {
     via.push("target.toml");
 
     let prev = std::env::current_dir().expect("cwd");
-    std::env::set_current_dir(&junc).expect("cd junction");
-    struct Restore(std::path::PathBuf);
-    impl Drop for Restore {
+    struct RestoreCwd(std::path::PathBuf);
+    impl Drop for RestoreCwd {
         fn drop(&mut self) {
             let _ = std::env::set_current_dir(&self.0);
         }
     }
-    let _restore = Restore(prev);
+    let _restore = RestoreCwd(prev);
+    std::env::set_current_dir(&junc).expect("cd junction");
 
     let dest = resolve_atomic_destination(&via).expect("logical drive-relative ..");
     assert_eq!(logical_target, dest);

@@ -291,13 +291,17 @@ fn unique_tmp_path(parent: &Path, file_name: &str, kind: &str) -> PathBuf {
         if let Ok(mut seen) = TEST_REFRESH_TMP_PATHS.lock() {
             seen.push(path.clone());
         }
-        if kind == "refresh"
-            && let Some(barrier) = TEST_REFRESH_OVERLAP
+        if kind == "refresh" {
+            // The guard must drop at the end of this statement: a scrutinee
+            // temporary would live through the wait below and deadlock the
+            // second thread before it reaches the barrier.
+            let barrier = TEST_REFRESH_OVERLAP
                 .lock()
-                .ok()
-                .and_then(|slot| slot.clone())
-        {
-            barrier.wait();
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
+            if let Some(barrier) = barrier {
+                barrier.wait();
+            }
         }
     }
     path

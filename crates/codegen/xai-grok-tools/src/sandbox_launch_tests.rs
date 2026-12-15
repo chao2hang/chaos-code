@@ -82,7 +82,8 @@ fn argv(cmd: &tokio::process::Command) -> Vec<String> {
 #[test]
 fn no_hook_leaves_the_command_untouched() {
     let mut cmd = tokio::process::Command::new("/bin/bash");
-    cmd.args(["-c", "echo hi"]).current_dir("/tmp");
+    cmd.args(["-c", "echo hi"])
+        .current_dir(std::env::temp_dir());
     let receipt = prepare(None, &mut cmd, &CallId::tool("tc-1")).unwrap();
     assert_eq!(None, receipt);
     assert_eq!(vec!["/bin/bash", "-c", "echo hi"], argv(&cmd));
@@ -94,7 +95,8 @@ fn hook_sees_the_pre_wrap_argv_and_the_call_id() {
         seen: Mutex::new(Vec::new()),
     };
     let mut cmd = tokio::process::Command::new("/bin/bash");
-    cmd.args(["-c", "echo hi"]).current_dir("/tmp");
+    cmd.args(["-c", "echo hi"])
+        .current_dir(std::env::temp_dir());
     let receipt = prepare(Some(&hook), &mut cmd, &CallId::tool("tc-7"))
         .unwrap()
         .unwrap();
@@ -109,7 +111,7 @@ fn hook_sees_the_pre_wrap_argv_and_the_call_id() {
         vec![OsString::from("-c"), OsString::from("echo hi")],
         original.args
     );
-    assert_eq!(Path::new("/tmp"), original.cwd);
+    assert_eq!(std::env::temp_dir(), original.cwd);
 }
 
 /// Pins the spawn-site order: what `wire_prepared` sets *after* `prepare` lands on the wrapper and
@@ -121,7 +123,7 @@ fn stdio_set_after_prepare_keeps_the_wrapper_argv_intact() {
     };
     let mut cmd = tokio::process::Command::new("/bin/bash");
     cmd.args(["-c", "echo hi"])
-        .current_dir("/tmp")
+        .current_dir(std::env::temp_dir())
         .env("HTTP_PROXY", "http://127.0.0.1:3128")
         .env_remove("AWS_SECRET_ACCESS_KEY");
     prepare(Some(&hook), &mut cmd, &CallId::tool("tc-9")).unwrap();
@@ -138,7 +140,10 @@ fn stdio_set_after_prepare_keeps_the_wrapper_argv_intact() {
         ],
         argv(&cmd)
     );
-    assert_eq!(Some(Path::new("/tmp")), cmd.as_std().get_current_dir());
+    assert_eq!(
+        Some(std::env::temp_dir().as_path()),
+        cmd.as_std().get_current_dir()
+    );
     let envs: Vec<(String, Option<String>)> = cmd
         .as_std()
         .get_envs()

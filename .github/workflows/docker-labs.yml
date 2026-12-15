@@ -1,20 +1,23 @@
 # Docker acceptance labs that build this commit and interrogate the binary.
 #
-# `scripts/` ships five files ending in `-in-docker.sh`; four of them are acceptance
-# labs. One of those labs -- the M4 remote-workspace lab -- compiles the tree it is
-# standing in and then asks the deployed program questions that no unit test can ask
-# (does a session survive the tunnel dropping). Its verdict is about the commit under
-# test, so it belongs to CI. It is not wired into `ci.yml` because the lab pays for a
-# cold cargo build plus a container image build, and a per-push leg would cost more
-# than the verdict is worth on every commit. A daily sweep is what keeps it from
+# `scripts/` ships five files ending in `-in-docker.sh`. One of them -- the M4
+# remote-workspace lab -- compiles the tree it is standing in and then asks the
+# deployed program questions that no unit test can ask (does a session survive
+# the tunnel dropping). Its verdict is about the commit under test, so it belongs
+# to CI. It is not wired into `ci.yml` because the lab pays for a cold cargo
+# build plus a container image build, and a per-push leg would cost more than
+# the verdict is worth on every commit. A daily sweep is what keeps it from
 # rotting into archaeology, which is the failure `scripts/ci/check-lab-coverage.py`
-# exists to catch: on 2026-10-04 four of the six files had no workflow that named them
-# and had last been run by a person who happened to remember, 48 to 70 commits behind
-# the tree.
+# exists to catch.
 #
-# `scripts/ci/docker-labs.tsv` records the labs that stay out of CI, with the
-# reason each one cannot be a merge gate. If this file stops naming a lab above,
-# that lab has to gain a ledger row or the gate goes red.
+# The other three labs -- `install-sh-in-docker.sh`, `npm-install-in-docker.sh`
+# and `scripts/verify-in-docker.sh` -- lived in `scripts/ci/docker-labs.tsv` as
+# dated rows until 2026-12-15, when the rows were 72 days past their 30-day
+# budget and no maintainer machine had docker: a row is a promise that a person
+# re-runs the lab, and the `refresh` job below is the same promise kept by a
+# runner. The tsv stays, empty, for a lab whose verdict CI genuinely cannot
+# produce. If this file stops naming a lab above, that lab has to gain a ledger
+# row or the gate goes red.
 name: Docker acceptance labs
 
 on:
@@ -31,9 +34,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: docker-labs-${{ github.workflow }}-${{ github.ref }}
-  # Two of these runs at once would fight over the fixed port base the remote lab
-  # tunnels on, so a superseded run is cancelled rather than left to collide.
+  # The remote lab's tunnels fight over a fixed port base, so two of THAT job at
+  # once cancel each other. The job suffix keeps a dispatched `refresh` from
+  # cancelling a daily remote run that is in flight: they share no ports.
+  group: docker-labs-${{ github.workflow }}-${{ github.ref }}-${{ github.job }}
   cancel-in-progress: true
 
 env:
@@ -92,3 +96,50 @@ jobs:
       - name: M4 remote workspace acceptance
         shell: bash
         run: bash scripts/remote-acceptance-in-docker.sh
+
+  # The three ex-ledger labs. There is no cron here on purpose: the npm lab is
+  # red while MT-1 is open (the win32 platform-package names on the public
+  # registry are 0.0.1-security placeholders), and a scheduled red run is an
+  # alarm nobody can answer; dispatch this job when you want the verdicts.
+  refresh:
+    name: installer / npm / verify labs
+    runs-on: ubuntu-latest
+    # --full is the sweep the 2026-10-04 ledger row recorded: quick gates plus
+    # cargo test --workspace inside the image, hours rather than minutes. The
+    # ceiling is high for the same reason the remote job's is: a timeout is not
+    # a verdict.
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      # Each lab is a nested `docker run` against a stock image; the runner
+      # needs no toolchain beyond the checkout the scripts live in.
+      - name: install.sh against the published release
+        shell: bash
+        run: |
+          mkdir -p lab-logs
+          bash scripts/install-sh-in-docker.sh 2>&1 | tee lab-logs/install-sh-lab.log
+
+      # Red by design until MT-1 resolves: the meta package pins
+      # chaos-code-win32-x64 and -arm64, those names on the public registry
+      # hold 0.0.1-security placeholders, so the lab's 13th check fails on the
+      # registry's state rather than on this commit. The verdict is in the step
+      # log; continue-on-error reports it the way the ledger row's `red` used
+      # to, without failing runs that said nothing new.
+      - name: npm install from the public registry
+        shell: bash
+        continue-on-error: true
+        run: |
+          bash scripts/npm-install-in-docker.sh 2>&1 | tee lab-logs/npm-install-lab.log
+
+      - name: documented gate sequence in a clean container
+        shell: bash
+        run: |
+          bash scripts/verify-in-docker.sh --full 2>&1 | tee lab-logs/verify-in-docker-full.log
+
+      - name: keep the transcripts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab-transcripts-${{ github.sha }}
+          path: lab-logs/
+          if-no-files-found: error

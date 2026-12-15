@@ -141,7 +141,7 @@ fn foreground_request(
 ) -> TerminalRunRequest {
     TerminalRunRequest {
         command: "cargo build".into(),
-        working_directory: PathBuf::from("/tmp"),
+        working_directory: std::env::temp_dir(),
         env: HashMap::new(),
         timeout: Duration::from_secs(30),
         output_byte_limit: 1024 * 1024,
@@ -198,7 +198,7 @@ async fn run_auto_backgrounds_when_the_block_expires() {
     );
 
     let completed = loop {
-        match notifications.recv().await.expect("completion notification") {
+        match notifications.recv_bounded("completion notification").await {
             ToolNotification::TaskCompleted(snapshot) => break snapshot,
             _ => continue,
         }
@@ -1238,7 +1238,7 @@ async fn list_tasks_metadata_uses_local_state_without_terminal_output_rpc() {
         "t-hang",
         TrackedTask {
             command: "sleep 10".into(),
-            cwd: "/tmp".into(),
+            cwd: std::env::temp_dir().to_string_lossy().into_owned(),
             ..Default::default()
         },
     );
@@ -1247,7 +1247,7 @@ async fn list_tasks_metadata_uses_local_state_without_terminal_output_rpc() {
         "t-rest",
         TrackedTask {
             command: "sleep 20".into(),
-            cwd: "/tmp".into(),
+            cwd: std::env::temp_dir().to_string_lossy().into_owned(),
             completed: true,
             exit_code: Some(0),
             last_output: "done-out".into(),
@@ -1340,7 +1340,7 @@ async fn list_tasks_continues_live_after_per_task_timeout() {
         "t-hang",
         TrackedTask {
             command: "sleep 10".into(),
-            cwd: "/tmp".into(),
+            cwd: std::env::temp_dir().to_string_lossy().into_owned(),
             last_output: "stale-hang".into(),
             ..Default::default()
         },
@@ -1350,7 +1350,7 @@ async fn list_tasks_continues_live_after_per_task_timeout() {
         "t-ok",
         TrackedTask {
             command: "echo ok".into(),
-            cwd: "/tmp".into(),
+            cwd: std::env::temp_dir().to_string_lossy().into_owned(),
             last_output: "stale-ok".into(),
             ..Default::default()
         },

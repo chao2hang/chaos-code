@@ -5,6 +5,8 @@ use std::sync::RwLock;
 use xai_grok_config_types::RemoteRequestEncoding;
 use xai_grok_sampler::RequestCompression;
 
+use crate::util::shared_guard::ReadWriteOrRecover;
+
 /// Base URL of the cli-chat-proxy whose `/v1/settings` listed `zstd` in
 /// `accept_request_encodings`. `None` until one does. One slot on purpose: a
 /// process fetches settings from a single proxy, and if a second one ever
@@ -30,7 +32,7 @@ pub(crate) fn request_compression_for_url(base_url: &str) -> RequestCompression 
     if xai_grok_config::env_bool("GROK_REQUEST_COMPRESSION") == Some(false) {
         return RequestCompression::None;
     }
-    let origin = ZSTD_ORIGIN.read().ok().and_then(|guard| guard.clone());
+    let origin = ZSTD_ORIGIN.read_or_recover().clone();
     request_compression_for(base_url, origin.as_deref())
 }
 

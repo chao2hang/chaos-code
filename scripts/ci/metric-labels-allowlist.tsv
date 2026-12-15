@@ -7,3 +7,4 @@
 # unresolved-receiver (the receiver is not a name a registration is bound to),
 # ambiguous-receiver (the name is bound to metrics with different label counts),
 # not-prometheus (the method belongs to another type with the same name).
+VIOLATION_TOTAL	dynamic-labels	values come from violation_labels(&event): the series and the settled telemetry event carry one spelling

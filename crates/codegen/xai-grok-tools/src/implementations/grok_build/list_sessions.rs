@@ -31,10 +31,7 @@ impl std::fmt::Display for ListSessionsOutput {
         }
         writeln!(f, "{} resident session(s):", self.sessions.len())?;
         for session in &self.sessions {
-            let title = session
-                .title
-                .as_deref()
-                .unwrap_or_else(|| session.cwd.as_str());
+            let title = session.title.as_deref().unwrap_or(session.cwd.as_str());
             write!(
                 f,
                 "\n- [{}] {} ({}) — {title} — {}",

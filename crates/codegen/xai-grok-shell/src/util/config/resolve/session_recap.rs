@@ -1,6 +1,8 @@
 use toml::Value as TomlValue;
 use xai_grok_sampling_types::ReasoningEffort;
 
+use crate::util::shared_guard::ReadWriteOrRecover;
+
 const SESSION_RECAP_MODEL_DEFAULT: &str = "grok-4.5";
 const SESSION_RECAP_REASONING_EFFORT_DEFAULT: ReasoningEffort = ReasoningEffort::Low;
 /// Pasted logs or files can make a user message huge; its opening carries the ask.
@@ -143,9 +145,8 @@ pub(crate) fn resolve_session_recap_settings_from_disk() -> SessionRecapSettings
         Err(_) => SessionRecapConfig::default(),
     };
     let remote = REMOTE_SESSION_RECAP_CONFIG
-        .read()
-        .ok()
-        .and_then(|g| g.clone())
+        .read_or_recover()
+        .clone()
         .unwrap_or_default();
     merge_session_recap_config(config, remote).settings()
 }

@@ -83,7 +83,10 @@ fn snapshot(agent_id: &str, session_id: &str) -> PeerSessionSnapshot {
         agent_id: agent_id.to_owned(),
         session_id: session_id.to_owned(),
         title: Some(format!("{agent_id} title")),
-        cwd: format!("/tmp/{agent_id}"),
+        cwd: std::env::temp_dir()
+            .join(agent_id)
+            .to_string_lossy()
+            .into_owned(),
         activity: "idle".to_owned(),
         is_self: false,
     }
@@ -170,7 +173,10 @@ fn output_renders_rows_with_self_and_peer_markers() {
                 agent_id: "ag1.self".to_owned(),
                 session_id: "sess-self".to_owned(),
                 title: Some("self title".to_owned()),
-                cwd: "/tmp/self".to_owned(),
+                cwd: std::env::temp_dir()
+                    .join("self")
+                    .to_string_lossy()
+                    .into_owned(),
                 activity: "working".to_owned(),
                 is_self: true,
             },
@@ -178,7 +184,10 @@ fn output_renders_rows_with_self_and_peer_markers() {
                 agent_id: "ag1.peer".to_owned(),
                 session_id: "sess-peer".to_owned(),
                 title: None,
-                cwd: "/tmp/peer".to_owned(),
+                cwd: std::env::temp_dir()
+                    .join("peer")
+                    .to_string_lossy()
+                    .into_owned(),
                 activity: "idle".to_owned(),
                 is_self: false,
             },
