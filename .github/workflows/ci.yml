@@ -30,7 +30,11 @@ jobs:
   rust:
     name: rust check / clippy / test
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # A cold-cache run compiles clippy's lint pass and then every test binary
+    # from zero -- observed past the old 60m cap on 2026-12-15, killing the run
+    # inside `cargo test` and skipping the PTY smoke entirely. Warm runs take a
+    # fraction of this, and the cache is banked even on red (cache-on-failure).
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -77,6 +81,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           prefix-key: chaos-ci
+          # The rust job is the loop's long pole; a red or cancelled run must
+          # still bank the compilation so the retry starts warm.
+          cache-on-failure: true
 
       - name: cargo fmt
         run: cargo fmt --all -- --check
