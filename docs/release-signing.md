@@ -178,13 +178,20 @@ enforce by default.
 Errors never echo key material or signature bytes.
 
 Installers fail closed the same way, and fail **before** spending a 150 MB+
-transfer: `require_signature_prerequisites` resolves the key and probes for
-`python3` + `cryptography` first, so a blank `CHAOS_SIGNING_PUBLIC_KEY` or a
-machine without the crypto binding exits 1 with a named reason. A present-but-
+transfer: `require_signature_prerequisites` resolves the key and settles the
+verifier first. `install.sh` picks `openssl` when an embedded RFC 8032 test
+vector verifies through it (the raw 32-byte key is wrapped into SPKI first,
+the only key form `openssl` accepts) and falls back to `python3` +
+`cryptography` when it does not -- LibreSSL builds among them; `install.ps1`
+carries its own Ed25519 verifier (BigInteger group math, self-tested the same
+way) and needs no runtime at all; the cmd-only direct fallback inside
+`install.bat` still needs `python` + `cryptography` because `certutil` cannot
+do Ed25519. A blank `CHAOS_SIGNING_PUBLIC_KEY` or a machine with no usable
+verifier exits 1 with a named reason before any download. A present-but-
 foreign key downloads, refuses with `signature verification FAILED`, and leaves
-the already-installed artifact byte-identical. Both controls are run against the
-real release in a stock Debian container by
-`scripts/install-sh-in-docker.sh`.
+the already-installed artifact byte-identical. Both controls are run against
+the real release in a stock Debian container -- curl + openssl installed, no
+python at all -- by `scripts/install-sh-in-docker.sh`.
 
 That run can only ever see a correct release, so `scripts/install-integrity-in-docker.sh`
 supplies the other half: it builds a release of its own (artifact, `SHA256SUMS` row,

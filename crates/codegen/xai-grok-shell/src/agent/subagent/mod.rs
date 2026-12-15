@@ -57,12 +57,14 @@ mod handle_request;
 mod prompt_turn_receipt;
 mod prompt_turn_result;
 mod resume_window;
+mod root_control;
 pub(crate) use child_runtime::{
     ShellChildRuntime, UNPROMOTED_SESSION_THREAD_EXIT_TIMEOUT, UnpromotedResourceFate,
     await_session_thread_exit,
 };
 pub(crate) use handle_request::run_shell_child;
 pub(crate) use prompt_turn_receipt::PromptTurnReceipt;
+pub(crate) use root_control::ShellRootControl;
 /// Clamp for a resolved sampling-limit override; `Semaphore::new` panics past `Semaphore::MAX_PERMITS`.
 /// See [`SubagentsConfig::resolve_sampling_limit`].
 /// [`SubagentsConfig::resolve_sampling_limit`]: crate::config::SubagentsConfig::resolve_sampling_limit

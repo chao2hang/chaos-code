@@ -198,9 +198,9 @@ for /f "tokens=2*" %%A in ('reg query "HKCU\Environment" /v Path 2^>nul') do set
 | `CHAOS_SKIP_CHECKSUM=1` | 跳过 sha256 比对（此时你在无条件信任下载源） |
 | `CHAOS_SKIP_SIGNATURE=1` | 跳过验签（同上） |
 
-验签需要 `python3`（Windows 为 `python`）加 `cryptography`，Debian/Ubuntu 可 `apt-get install -y python3-cryptography`。公钥与这些依赖是否齐备是在**下载开始之前**检查的：产物有 100–150MB，无法验签的安装应当立刻失败，而不是传完之后才说。缺 sidecar、缺公钥、缺 `cryptography` 三种情况一律报错退出，只有显式设置上表的跳过变量才会降级。
+验签工具链按平台选择：`install.ps1` 在 PowerShell 内原生完成 ed25519 验签，不需要任何额外运行时；`install.sh` 优先用 `openssl`（启动时以 RFC 8032 测试向量自检，主机 openssl 不支持 ed25519——如 LibreSSL——时自动回退），回退项为 `python3` + `cryptography`（Debian/Ubuntu：`apt-get install -y python3-cryptography`）；`install.bat` 主路径复用 `install.ps1`，仅当 PowerShell 不可用时的 cmd 直装回退需要 `python` + `cryptography`。公钥与验证工具是否齐备是在**下载开始之前**检查的：产物有 100–150MB，无法验签的安装应当立刻失败，而不是传完之后才说。缺 sidecar、缺公钥、缺验证工具三种情况一律报错退出，只有显式设置上表的跳过变量才会降级。
 
-安装脚本自身的这些保证由 `scripts/ci/test-installer-signature-policy.py`（策略与三端公钥一致性）和 `scripts/install-sh-in-docker.sh`（在干净 Debian 容器里按上文一条命令真实安装，并验证「外来公钥被拒」「空白公钥在下载前即失败」两个反向对照）固定。
+安装脚本自身的这些保证由 `scripts/ci/test-installer-signature-policy.py`（策略与三端公钥一致性）、`scripts/install-integrity-in-docker.sh` 与 `scripts/install-integrity-powershell.sh`（对本地签名的 fixture release 做篡改、伪造清单、换公钥等拒绝测试）和 `scripts/install-sh-in-docker.sh`（在干净 Debian 容器里按上文一条命令真实安装，并验证「外来公钥被拒」「空白公钥在下载前即失败」两个反向对照）固定。
 
 ### 国内 / 受限网络加速
 

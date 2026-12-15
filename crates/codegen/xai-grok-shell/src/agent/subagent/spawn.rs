@@ -88,8 +88,7 @@ pub(crate) async fn join_worker_task<T>(task: tokio::task::JoinHandle<T>, panic_
 }
 impl coordinator::ChildRunner for ShellChildRunner {
     type Control = crate::agent::subagent::ShellChildRuntime;
-    type RootControl =
-        xai_grok_tools::implementations::grok_build::task::root_control::NoRootControl;
+    type RootControl = crate::agent::subagent::ShellRootControl;
     type CompletionData = crate::agent::subagent::ShellCompletionData;
     type RunFuture = coordinator::LocalBoxFuture<coordinator::ChildRunOutput<Self::CompletionData>>;
     type ValidateFuture = coordinator::LocalBoxFuture<
@@ -105,6 +104,28 @@ impl coordinator::ChildRunner for ShellChildRunner {
             .get_session_cwd(&acp::SessionId::new(parent_session_id))?;
         super::durable_resume_source_for(resume_id, parent_session_id, &cwd)
             .map(|source| source.subagent_type)
+    }
+    /// Peer routing: resolve a durable agent id to its resident root control.
+    /// Runs on the MvpAgent's `LocalSet` thread, so the registry lookup is
+    /// synchronous.
+    fn resolve_root(
+        &self,
+        agent_id: &xai_message_delivery_core::AgentId,
+    ) -> Option<Self::RootControl> {
+        self.agent_ref.get().resolve_root_control_by_agent(agent_id)
+    }
+    /// Sender-identity lookup: the root control that owns a session id, used
+    /// to prove a peer send is not self-addressed.
+    fn resolve_root_session(&self, session_id: &str) -> Option<Self::RootControl> {
+        self.agent_ref
+            .get()
+            .resolve_root_control_by_session(session_id)
+    }
+    /// The `list_sessions` discovery roster, straight off the registry.
+    fn resident_peer_sessions(
+        &self,
+    ) -> Vec<xai_grok_tools::implementations::grok_build::task::types::PeerSessionSnapshot> {
+        self.agent_ref.get().resident_peer_sessions()
     }
     fn run(&self, mut run: coordinator::ChildRunRequest<Self::Control>) -> Self::RunFuture {
         let agent_ref = self.agent_ref.clone();

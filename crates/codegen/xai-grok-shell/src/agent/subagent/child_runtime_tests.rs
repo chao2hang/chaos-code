@@ -1,9 +1,11 @@
 use super::*;
+use crate::agent::subagent::ShellRootControl;
 use tokio_util::sync::CancellationToken;
 use xai_grok_tools::implementations::grok_build::task::backend::{ChannelBackend, SubagentBackend};
 use xai_grok_tools::implementations::grok_build::task::coordinator::{
     ActiveMessageAdmission, ChildCompletion, ChildControl, ChildRunOutput, ChildRunRequest,
-    ChildRunner, CoordinatorConfig, LocalBoxFuture, SendBoxFuture, StartedChild, SubagentProgress,
+    ChildRunner, CoordinatorConfig, LocalBoxFuture, SendBoxFuture, StartedChild,
+    SubagentCoordinator, SubagentProgress,
 };
 use xai_grok_tools::implementations::grok_build::task::types::{
     ActiveAgentMessageDelivery, ActiveAgentMessageOperation, ActiveAgentMessageOutcome,
@@ -376,4 +378,196 @@ async fn finished_session_thread_releases_unpromoted_resources() {
     let thread = SessionThread::from_handle(std::thread::spawn(|| {}));
     assert!(await_session_thread_exit(&thread, std::time::Duration::from_secs(1)).await);
     assert!(UnpromotedResourceFate::from_thread_exit(true).should_release());
+}
+
+/// Pending-only control: the peer test never spawns a child, so nothing may
+/// poll these futures.
+struct RootProbeControl;
+
+impl ChildControl for RootProbeControl {
+    type ProgressFuture = LocalBoxFuture<SubagentProgress>;
+
+    fn progress(&self) -> Self::ProgressFuture {
+        Box::pin(std::future::pending())
+    }
+
+    fn send_active_message(
+        &self,
+        _delivery: ActiveAgentMessageDelivery,
+    ) -> SendBoxFuture<ActiveMessageAdmission> {
+        Box::pin(std::future::pending())
+    }
+
+    fn cancel(&self) {}
+}
+
+/// Serves [`ShellRootControl`]s over test channels, mirroring how the real
+/// runner resolves roots on demand from the agent directory.
+struct RootProbeRunner {
+    sender_session_id: &'static str,
+    sender_agent_id: xai_message_delivery_core::AgentId,
+    sender_cmd_tx: mpsc::UnboundedSender<SessionCommand>,
+    target_agent_id: xai_message_delivery_core::AgentId,
+    target_cmd_tx: mpsc::UnboundedSender<SessionCommand>,
+}
+
+fn probe_root_control(
+    cmd_tx: &mpsc::UnboundedSender<SessionCommand>,
+    agent_id: xai_message_delivery_core::AgentId,
+    session_id: &str,
+) -> ShellRootControl {
+    ShellRootControl::new(
+        cmd_tx.clone(),
+        agent_id,
+        session_id.to_owned(),
+        xai_message_delivery_core::AttemptId::mint(1),
+        xai_grok_tools::implementations::grok_build::task::root_control::AgentMessageGeneration::mint(1),
+        format!("{session_id} (/tmp)"),
+    )
+}
+
+impl ChildRunner for RootProbeRunner {
+    type Control = RootProbeControl;
+    type RootControl = ShellRootControl;
+    type CompletionData = ();
+    type RunFuture = LocalBoxFuture<ChildRunOutput<()>>;
+    type ValidateFuture = LocalBoxFuture<SubagentValidateTypeOutcome>;
+    type DescribeFuture = LocalBoxFuture<SubagentDescribeOutcome>;
+
+    fn run(&self, _request: ChildRunRequest<Self::Control>) -> Self::RunFuture {
+        Box::pin(std::future::pending())
+    }
+
+    fn validate_type(&self, _: String, _: String) -> Self::ValidateFuture {
+        Box::pin(std::future::pending())
+    }
+
+    fn describe_type(&self, _: String, _: Option<String>, _: String) -> Self::DescribeFuture {
+        Box::pin(std::future::pending())
+    }
+
+    fn supports_wake(&self) -> bool {
+        false
+    }
+
+    fn on_completed(&self, _: ChildCompletion<()>, terminal_published: Box<dyn FnOnce() + Send>) {
+        terminal_published();
+    }
+
+    fn resolve_root(
+        &self,
+        agent_id: &xai_message_delivery_core::AgentId,
+    ) -> Option<ShellRootControl> {
+        if *agent_id == self.target_agent_id {
+            Some(probe_root_control(
+                &self.target_cmd_tx,
+                self.target_agent_id.clone(),
+                "root-b",
+            ))
+        } else {
+            None
+        }
+    }
+
+    fn resolve_root_session(&self, session_id: &str) -> Option<ShellRootControl> {
+        if session_id == self.sender_session_id {
+            Some(probe_root_control(
+                &self.sender_cmd_tx,
+                self.sender_agent_id.clone(),
+                self.sender_session_id,
+            ))
+        } else {
+            None
+        }
+    }
+}
+
+/// Root-to-root peer send, end to end through the real tool, coordinator and
+/// [`ShellRootControl`]: the delivery must arrive as a `ParentAgentMessage`
+/// on the target root's session channel and settle as accepted.
+#[tokio::test(flavor = "current_thread")]
+async fn peer_root_send_delivers_through_the_targets_session_channel() {
+    use xai_grok_tools::implementations::grok_build::send_subagent_message::{
+        SendSubagentMessageInput, SendSubagentMessageOutput, SendSubagentMessageTool,
+    };
+    use xai_grok_tools::implementations::grok_build::task::backend::SubagentBackendResource;
+    use xai_grok_tools::implementations::grok_build::task::types::SubagentDepthCounter;
+
+    let local = tokio::task::LocalSet::new();
+    await_with_timeout(local.run_until(async {
+        let (coordinator_sender, receiver) = SubagentCoordinator::<RootProbeRunner>::channel();
+        let (root_a_cmd_tx, _root_a_cmd_rx) = mpsc::unbounded_channel();
+        let (root_b_cmd_tx, mut root_b_cmd_rx) = mpsc::unbounded_channel();
+        let runner = RootProbeRunner {
+            sender_session_id: "root-a",
+            sender_agent_id: xai_message_delivery_core::AgentId::mint(1),
+            sender_cmd_tx: root_a_cmd_tx,
+            target_agent_id: xai_message_delivery_core::AgentId::mint(2),
+            target_cmd_tx: root_b_cmd_tx,
+        };
+        let config = CoordinatorConfig {
+            foreground_budget: TEST_TIMEOUT,
+            ..Default::default()
+        };
+        let coordinator = SubagentCoordinator::from_channel(receiver, runner, config);
+        let coordinator_task = tokio::task::spawn_local(coordinator.run());
+        let backend = ChannelBackend::for_coordinator_session(coordinator_sender, "root-a")
+            .with_root_targets();
+
+        let mut resources = xai_grok_tools::types::resources::Resources::new();
+        resources.insert(SubagentDepthCounter(0));
+        resources.insert(SubagentBackendResource(std::sync::Arc::new(backend)));
+        let ctx = xai_grok_tools::types::tool_metadata::test_ctx(resources.into_shared());
+
+        let input = SendSubagentMessageInput {
+            subagent_id: xai_message_delivery_core::AgentId::mint(2).to_string(),
+            text: "hello peer".to_owned(),
+            delivery: None,
+            queue: false,
+        };
+        let mut send = Box::pin(xai_tool_runtime::Tool::run(
+            &SendSubagentMessageTool,
+            ctx,
+            input,
+        ));
+        let command = tokio::select! {
+            output = &mut send => panic!(
+                "tool completed before the target session replied: {:?}",
+                output
+            ),
+            command = root_b_cmd_rx.recv() => command.expect("root-b command channel"),
+        };
+        let SessionCommand::ParentAgentMessage {
+            delivery,
+            receipt_sink,
+            parent_telemetry_ctx,
+            respond_to,
+        } = command
+        else {
+            panic!("expected a parent-agent-message command");
+        };
+        assert_eq!("hello peer", delivery.message().text.as_ref());
+        assert_eq!("root-a", delivery.message().sender_session_id);
+        assert_eq!("root-a", parent_telemetry_ctx.session_id);
+        assert!(
+            !receipt_sink.is_closed(),
+            "the root control's drain must hold the receipt channel open"
+        );
+        // The target session commits the admission lease when it accepts the
+        // protected row, before replying (see the actor's parent-message path).
+        assert!(
+            delivery.commit_admission(|| ()).is_some(),
+            "the target session commits the admission lease"
+        );
+        respond_to
+            .send(ActiveMessageAdmission::Admitted)
+            .expect("admission future remains open");
+        let output = await_with_timeout(send).await.expect("tool run");
+        assert!(
+            matches!(output, SendSubagentMessageOutput::Accepted { .. }),
+            "{output:?}"
+        );
+        coordinator_task.abort();
+    }))
+    .await;
 }

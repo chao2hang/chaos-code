@@ -684,6 +684,7 @@ pub fn consumed_completion_ids(output: &ToolOutput) -> Vec<&str> {
         | ToolOutput::ExitPlanMode(_)
         | ToolOutput::AskUserQuestion(_)
         | ToolOutput::SendSubagentMessage(_)
+        | ToolOutput::ListSessions(_)
         | ToolOutput::Monitor(_)
         | ToolOutput::SchedulerCreate(_)
         | ToolOutput::SchedulerDelete(_)

@@ -1314,6 +1314,26 @@ impl AgentView {
         ) {
             status.push("context", ctx_line);
         }
+        let total_tokens = self.total_tokens_with_subagents();
+        if total_tokens > 0 {
+            status.push(
+                "total_tokens",
+                crate::views::agent_status::total_tokens_line(
+                    total_tokens,
+                    self.hit_total_tokens.hovered,
+                    &theme,
+                ),
+            );
+        }
+        // tok/s 芯片：`live`（tracker 实时速率，含子 agent 回退）与 `context_state`
+        // （/context 元数据里的平均速率）是独立输入；metadata 尚未返回时也要用
+        // 默认 ContextInfo 渲染实时速度，芯片常驻不凭空消失。
+        let live = self.live_rate_for_chip();
+        let fallback_context = xai_grok_shell::session::ContextInfo::default();
+        let context = self.context_state.as_ref().unwrap_or(&fallback_context);
+        if let Some(line) = crate::views::agent_status::tokens_per_sec_line(context, live, &theme) {
+            status.push("tps", line);
+        }
         let hover_or = |hovered: bool, resting: Style| {
             if hovered {
                 bg.fg(theme.text_primary)

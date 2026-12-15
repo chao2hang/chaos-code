@@ -22,6 +22,7 @@ use crate::implementations::grok_build::grep::GrepSearchInput;
 use crate::implementations::grok_build::image_edit::ImageEditInput;
 use crate::implementations::grok_build::image_gen::ImageGenInput;
 use crate::implementations::grok_build::list_dir::ListDirInput;
+use crate::implementations::grok_build::list_sessions::ListSessionsInput;
 use crate::implementations::grok_build::read_file::ReadFileInput;
 use crate::implementations::grok_build::search_replace::SearchReplaceInput;
 use crate::implementations::grok_build::send_feedback::SendFeedbackInput;
@@ -59,6 +60,7 @@ pub enum ToolInput {
     Bash(BashToolInput),
     Grep(GrepSearchInput),
     ListDir(ListDirInput),
+    ListSessions(ListSessionsInput),
     TodoWrite(TodoWriteInput),
     Skill(SkillInput),
     MCPTool(MCPToolInput),

@@ -200,6 +200,12 @@ pub trait ChildRunner: 'static {
         None
     }
 
+    /// Resident peer root sessions for the `list_sessions` discovery tool.
+    /// Default is none: hosts without root resolution report an empty roster.
+    fn resident_peer_sessions(&self) -> Vec<super::types::PeerSessionSnapshot> {
+        Vec::new()
+    }
+
     fn running_count_changed(&self, _running: usize) {}
 
     fn persisted_output_ref(&self, _completion_data: &Self::CompletionData) -> Option<String> {

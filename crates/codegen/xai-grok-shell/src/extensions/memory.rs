@@ -1,5 +1,6 @@
-//! Extension handlers for `x.ai/compact_conversation`, `x.ai/memory/flush`, `x.ai/memory/rewrite`,
-//! `x.ai/memory/list`, `x.ai/memory/toggle`, and `x.ai/memory/forget`.
+//! Extension handlers for `x.ai/compact_conversation`, `x.ai/session/set_context_window`,
+//! `x.ai/memory/flush`, `x.ai/memory/rewrite`, `x.ai/memory/list`, `x.ai/memory/toggle`,
+//! and `x.ai/memory/forget`.
 //! `memory/rewrite` turns a raw memory note into structured markdown with a one-shot LLM call.
 //! `memory/list` and `memory/toggle` back the `/memory` modal without running a prompt turn, so
 //! opening it or flipping memory writes nothing to scrollback.
@@ -22,6 +23,7 @@ use crate::session::{
 pub async fn handle(agent: &MvpAgent, args: &acp::ExtRequest) -> ExtResult {
     match args.method.as_ref() {
         m if m.starts_with("x.ai/compact_conversation") => handle_compact(agent, args).await,
+        SET_CONTEXT_WINDOW_METHOD => handle_set_context_window(agent, args).await,
         MEMORY_FLUSH_METHOD => handle_flush(agent, args).await,
         MEMORY_DREAM_METHOD => handle_dream(agent, args).await,
         MEMORY_REWRITE_METHOD => handle_rewrite(agent, args).await,
@@ -38,6 +40,7 @@ pub const MEMORY_REWRITE_METHOD: &str = "x.ai/memory/rewrite";
 pub const MEMORY_LIST_METHOD: &str = "x.ai/memory/list";
 pub const MEMORY_TOGGLE_METHOD: &str = "x.ai/memory/toggle";
 pub const MEMORY_FORGET_METHOD: &str = "x.ai/memory/forget";
+pub const SET_CONTEXT_WINDOW_METHOD: &str = "x.ai/session/set_context_window";
 
 /// How a `/dream` run ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -348,6 +351,48 @@ async fn handle_compact(agent: &MvpAgent, args: &acp::ExtRequest) -> ExtResult {
     rx.await
         .map_err(|_| acp::Error::internal_error().data("session failed to respond"))??;
     to_raw_response(&CompactConversationResponse {})
+}
+
+/// Request body for `x.ai/session/set_context_window` (camelCase, matching the pager's
+/// `Effect::SetContextWindow` params).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SetContextWindowRequest {
+    session_id: String,
+    /// Target context window in tokens (k/m suffix handled client-side).
+    tokens: u64,
+    /// Default true: compact when usage exceeds the new budget.
+    #[serde(default = "default_true")]
+    compact_if_needed: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Dynamically resize the session context window. Shrinks may compact immediately when
+/// usage is over budget; the actual policy lives in `SessionActor::handle_set_context_window`.
+async fn handle_set_context_window(agent: &MvpAgent, args: &acp::ExtRequest) -> ExtResult {
+    let req: SetContextWindowRequest = parse_params(args)?;
+    let tokens = std::num::NonZeroU64::new(req.tokens)
+        .ok_or_else(|| acp::Error::invalid_params().data("tokens must be a positive integer"))?;
+    // Soft upper bound to catch typos (e.g. a missing unit multiplier).
+    if tokens.get() > 10_000_000 {
+        return Err(acp::Error::invalid_params()
+            .data("tokens exceeds 10M; check the value (supports 128k, 200000, …)".to_string()));
+    }
+    let session = resident_session(agent, req.session_id)?;
+    let (tx, rx) = oneshot::channel();
+    let _ = session.cmd_tx.send(SessionCommand::SetContextWindow {
+        tokens,
+        compact_if_needed: req.compact_if_needed,
+        respond_to: tx,
+    });
+    let result = rx
+        .await
+        .map_err(|_| acp::Error::internal_error().data("session failed to respond"))?
+        .map_err(|e| acp::Error::internal_error().data(format!("Internal error: {e:?}")))?;
+    to_raw_response(&result)
 }
 
 /// Request body for `x.ai/memory/flush` and `x.ai/memory/dream` (snake_case, unlike the modal methods).

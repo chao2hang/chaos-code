@@ -1,6 +1,6 @@
 # production panic-capable sites per crate, from scripts/ci/panic-site-census.py
 # crate<TAB>unwrap<TAB>expect<TAB>panic<TAB>unsafe  -- see the script for the definition
-chaos-engine	5	9	0	1
+chaos-engine	5	8	0	1
 fuzz	0	0	0	0
 ptyctl	6	0	1	0
 ptyctl-cli	0	0	0	0
@@ -76,7 +76,7 @@ xai-grok-status-line	0	0	0	0
 xai-grok-subagent-resolution	0	0	0	0
 xai-grok-telemetry	0	9	0	2
 xai-grok-test-support	84	55	42	14
-xai-grok-tools	14	120	19	17
+xai-grok-tools	14	121	19	17
 xai-grok-tools-api	1	0	0	0
 xai-grok-update	0	0	0	4
 xai-grok-version	0	0	0	0

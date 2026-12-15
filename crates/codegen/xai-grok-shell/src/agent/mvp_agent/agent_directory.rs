@@ -160,6 +160,30 @@ impl AgentDirectory {
             .and_then(RootDirectoryEntry::live)
     }
 
+    /// Production peer-target lookup: the live root entry for an agent id.
+    pub(super) fn live_root_by_agent(
+        &self,
+        agent_id: &AgentId,
+    ) -> Option<RootDirectorySnapshot> {
+        self.by_agent.get(agent_id).and_then(RootDirectoryEntry::live)
+    }
+
+    /// Production peer-target lookup: the live root entry for a session id.
+    pub(super) fn live_root_by_session(
+        &self,
+        session_id: &acp::SessionId,
+    ) -> Option<RootDirectorySnapshot> {
+        self.entry(session_id).and_then(RootDirectoryEntry::live)
+    }
+
+    /// All live local roots, for the `list_sessions` discovery roster.
+    pub(super) fn live_roots(&self) -> Vec<RootDirectorySnapshot> {
+        self.by_agent
+            .values()
+            .filter_map(RootDirectoryEntry::live)
+            .collect()
+    }
+
     #[cfg(test)]
     pub(super) fn root_for_session(
         &self,
@@ -246,7 +270,6 @@ impl RootDirectoryEntry {
         }
     }
 
-    #[cfg_attr(not(test), expect(dead_code))]
     fn live(&self) -> Option<RootDirectorySnapshot> {
         (self.state == RootDirectoryState::Resident && self.origin == RosterOrigin::Local)
             .then(|| self.snapshot())

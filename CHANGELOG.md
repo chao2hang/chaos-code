@@ -1,5 +1,63 @@
 # Changelog
 
+## 未发布
+
+### 功能：对等根会话发现与跨会话消息
+
+同一 Chaos 进程里驻留的多个顶层会话（看板打开、`/fork` 派生、`/resume` 恢复）
+互为对等会话。新增 `list_sessions` 工具把它们列出来（持久化代理 ID、会话 ID、
+标题、工作目录与活动状态，并标出 `[self]`），代理用 `send_subagent_message`
+以代理 ID 即可跨会话发消息；两者共用 `GROK_ACTIVE_AGENT_MESSAGES` 开关
+（默认关闭）。发送路由同步收紧：workflow 子代理与被杀/被取消的子代理统一
+拒绝，非法 ID 直接报 InvalidArguments。详见用户指南 16/17 章。
+
+### 修复：恢复被 1.0.45 上游合并弄丢的两处分叉功能
+
+10 月 9 日的上游合并（`7bbad1596`）同时声明「恢复 fork 运行时上下文窗口调整流程」与
+「接受损失 memory set_context_window 扩展」，结果只接回了 pager 一半：`/context set`
+的 Effect、dispatch、结果渲染都在，shell 侧 `acp_agent.rs` 的路由 arm 也还在，但
+`extensions/memory.rs` 里的方法分支被上游版本整个替换掉，请求全部落进
+`_ => method_not_found()`，TUI 报「设置上下文窗口失败: Method not found」。现恢复
+该分支：解析 `{sessionId, tokens, compactIfNeeded}`，校验正整数与 10M 上限，转成
+`SessionCommand::SetContextWindow` 交给会话 actor（该命令与
+`handle_set_context_window` 在合并中幸存，无需改动），返回 camelCase 的
+`SetContextWindowResult`。新增端到端测试，走真实 `ext_method` 钉住整条链路：
+路由 arm → memory 处理器 → actor 命令 → 响应字段。
+
+同一次合并重写 `agent_view/render.rs`（±1382 行）时把状态栏两枚 chip 的组装代码吞掉：
+`tokens_per_sec_line` / `speed_tier` / `live_rate_for_chip` / `LiveStreamingRate`
+（含 `active_ms` 口径）全部幸存，只剩 render.rs 的 `status.push("tps", …)` 与
+`status.push("total_tokens", …)` 丢失，token/s 芯片自 1.0.0 起对用户消失，仅剩测试
+在引用；「累计 token」chip 的点击分支（点开 `/usage`）在 `mouse.rs` 幸存，chip 却
+不再渲染，成了死面。现按合并前顺序恢复两枚 chip 的组装，`/context set` 与
+状态栏速率显示回到 1.0.0 之前的可用状态。
+
+### 修复：安装不再要求先装 Python
+
+三个安装脚本的 Ed25519 验签全部改为不依赖 Python：`install.ps1` 以 PowerShell
+BigInteger 实现原生验签，下载前先用 RFC 8032 测试向量自检；`install.sh` 优先用
+`openssl`（同样自检；LibreSSL 等不支持 ed25519 的构建自动回退），`python3` +
+`cryptography` 降级为回退项；`install.bat` 主路径复用 `install.ps1`，仅当
+PowerShell 不可用时的 cmd 直装回退仍需 `python`（`certutil` 无法做 ed25519）。
+公钥与验证工具仍在下载开始之前检查完毕：缺 sidecar、缺公钥、缺验证工具一律在
+传输前报错退出。`scripts/ci/test-installer-signature-policy.py` 门禁与
+`scripts/install-integrity-*` 实验室同步锁定该行为。
+
+上游 CI 抓到自检向量的选型问题：探针原用 RFC 8032 测试向量 1，即对空消息的签名，
+而零字节恰是各 openssl 构建间 `pkeyutl` 行为不一致的输入形状——bookworm 的
+OpenSSL 3.0 上探针两档形状都没通过已知好向量，完全可用的 openssl 被判为不可用，
+安装降到 python3 回退（发行版默认没有 `python3-cryptography` 时则直接拒绝安装）。
+探针改用 RFC 8032 测试向量 2（单字节消息），与生产输入同形——被验签的 artifact
+从不为空；策略门禁钉住新向量，安装完整性实验室新增一节非门禁的「openssl 后端
+实测记录」，每次 CI 日志都会印出版本与两档 `pkeyutl` 形状的判定。
+
+cmd 直装回退的拒绝路径同时修复了退出码：`exit /b 1` 写在嵌套的 if/else 块里时
+cmd.exe 会把进程退出码吞成 0；块内不带 `call` 调用另一个批处理（如 PATH 上的
+`python.cmd` shim）还会让下一条 `goto` 静默失效，脚本以退出码 0 结束。现在所有
+拒绝路径改为 `goto` 到顶层统一 `exit /b 1`，`python` 调用一律加 `call`，并补上
+`CHAOS_SKIP_SIGNATURE=1` 时的跳过提示（与另外两个安装器一致）。篡改、伪造签名、
+缺 Python 等拒绝现在都以非零退出码结束。
+
 ## 1.0.2 — 2026-11-23
 
 ### 修复：无头运行的退出码

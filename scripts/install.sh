@@ -16,6 +16,7 @@
 #
 # Verification:
 #   CHAOS_SKIP_CHECKSUM=1   Skip the SHA256 check (not recommended)
+#   CHAOS_SKIP_SIGNATURE=1  Skip the Ed25519 signature check (not recommended)
 #
 # Options:
 #   --version X.Y.Z   Release version without leading v (default: latest)
@@ -87,6 +88,7 @@ Existing installs are upgraded in place when the version differs.
 Environment:
   CHAOS_VERSION           Pin a version (same as --version)
   CHAOS_SKIP_CHECKSUM=1   Skip SHA256 verification (not recommended)
+  CHAOS_SKIP_SIGNATURE=1   Skip Ed25519 signature verification (not recommended)
   CHAOS_GITHUB_MIRROR     Mirror prefix, e.g. https://ghfast.top (tried first)
   CHAOS_CN=1              Prefer public GitHub mirrors (for slow/blocked GitHub)
   CHAOS_MIRROR_FIRST=1    Same as CHAOS_CN=1
@@ -581,6 +583,71 @@ TMP="$(mktemp "${DOWNLOAD_DIR}/${STORED_NAME}.XXXXXX.tmp")"
 cleanup() { rm -f "$TMP"; }
 trap cleanup EXIT
 
+# --- Release-signature verification ------------------------------------------
+# Ed25519 (RFC 8032, raw -- no pre-hash). The .sig sidecar is the bare base64
+# of a 64-byte signature over the artifact bytes; the signing key is the bare
+# base64 of 32 raw public-key bytes. OpenSSL verifies it with no extra runtime
+# installed -- the raw key is first wrapped into a standard SPKI structure,
+# the one key form openssl accepts. python3's cryptography package stays as
+# the fallback for openssl builds without Ed25519 support (LibreSSL). Which
+# one runs is decided below, before any download starts.
+
+# One Ed25519 verification. $1 base64 public key, $2 data file, $3 .sig sidecar.
+# Uses the $OPENSSL_RAWIN invocation shape chosen by openssl_ed25519_usable():
+# OpenSSL >= 3.0 wants -rawin for Ed25519, 1.1.1 takes the message directly.
+openssl_ed25519_verify() {
+  local key_b64="$1" data="$2" sig_file="$3" work rc
+  work="$(mktemp -d)" || return 1
+  if ! printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00' > "$work/pub.der" \
+     || ! printf '%s' "$key_b64" | tr -d '[:space:]' | openssl base64 -d -A >> "$work/pub.der" 2>/dev/null \
+     || ! tr -d '[:space:]' < "$sig_file" | openssl base64 -d -A > "$work/sig.raw" 2>/dev/null \
+     || ! openssl pkey -pubin -inform DER -in "$work/pub.der" -out "$work/pub.pem" 2>/dev/null; then
+    rm -rf "$work"
+    return 1
+  fi
+  if [[ "$OPENSSL_RAWIN" == "1" ]]; then
+    openssl pkeyutl -verify -pubin -inkey "$work/pub.pem" -sigfile "$work/sig.raw" -rawin -in "$data" >/dev/null 2>&1
+  else
+    openssl pkeyutl -verify -pubin -inkey "$work/pub.pem" -sigfile "$work/sig.raw" -in "$data" >/dev/null 2>&1
+  fi
+  rc=$?
+  rm -rf "$work"
+  return "$rc"
+}
+
+# Self-test before this host's openssl is trusted as the verifier: it must
+# accept a known-good RFC 8032 vector and reject a one-bit mutation of it
+# (the vector is RFC 8032 test 2 over a one-byte message, with the sidecars
+# in the same bare-base64 form the release .sig files use). A version check
+# cannot make this call -- LibreSSL builds advertise versions that do not say
+# whether pkeyutl can do Ed25519 -- so the probe decides. The message carries
+# an actual byte on purpose: a zero-byte probe input is the one shape whose
+# pkeyutl handling has moved between openssl builds, and a probe that trips
+# on a capable build demotes it to the python3 fallback -- or refuses to
+# install at all on a distro without python3-cryptography. The artifact the
+# probe vouches for is never zero-byte either.
+openssl_ed25519_usable() {
+  local work key_b64 shape
+  work="$(mktemp -d)" || return 1
+  printf 'r' > "$work/msg" || { rm -rf "$work"; return 1; }
+  printf '%s' 'kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAA==' > "$work/good.sig" || { rm -rf "$work"; return 1; }
+  printf '%s' 'kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2MOHsurrQwKu6wDSkWErsMAQ==' > "$work/bad.sig" || { rm -rf "$work"; return 1; }
+  key_b64='PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw='
+  for shape in 1 0; do
+    OPENSSL_RAWIN="$shape"
+    if openssl_ed25519_verify "$key_b64" "$work/msg" "$work/good.sig"; then
+      # A tool that accepts the mutated signature is unusable at any shape.
+      if openssl_ed25519_verify "$key_b64" "$work/msg" "$work/bad.sig"; then
+        break
+      fi
+      rm -rf "$work"
+      return 0
+    fi
+  done
+  rm -rf "$work"
+  return 1
+}
+
 # Resolve the signing key and check the verification tools BEFORE the download.
 # The artifact is 150 MB+; someone who has no way to verify it should find out in
 # the first second, not after a full transfer.
@@ -596,10 +663,31 @@ require_signature_prerequisites() {
     echo "  Unset it to use the key built into this script, or set it to your own." >&2
     exit 1
   fi
-  if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey" >/dev/null 2>&1; then
-    echo "error: python3 with cryptography is required for signature verification" >&2
-    echo "  On Debian/Ubuntu: apt-get install -y python3-cryptography" >&2
+  # OpenSSL first: a base OS component, so a default install needs no extra
+  # runtime. python3+cryptography stays the fallback for openssl builds that
+  # cannot do Ed25519 (LibreSSL among them).
+  if command -v openssl >/dev/null 2>&1 && openssl_ed25519_usable; then
+    SIGNATURE_BACKEND=openssl
+  elif command -v python3 >/dev/null 2>&1 && python3 -c "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey" >/dev/null 2>&1; then
+    SIGNATURE_BACKEND=python
+  else
+    echo "error: signature verification needs an openssl with Ed25519 support," >&2
+    echo "  or python3 with the 'cryptography' package (Debian/Ubuntu:" >&2
+    echo "  apt-get install -y openssl, or apt-get install -y python3-cryptography)." >&2
     echo "  To bypass (NOT recommended), set CHAOS_SKIP_SIGNATURE=1." >&2
+    exit 1
+  fi
+  # The key must decode to exactly one Ed25519 public key (32 raw bytes); the
+  # same rule install.ps1 enforces. Checked here so a malformed key fails with
+  # a clear reason instead of as a signature failure after a full download.
+  local key_len=""
+  if [[ "$SIGNATURE_BACKEND" == "openssl" ]]; then
+    key_len="$(printf '%s' "$signing_pubkey" | tr -d '[:space:]' | openssl base64 -d -A 2>/dev/null | wc -c | tr -d '[:space:]' || true)"
+  else
+    key_len="$(python3 -c 'import base64, sys; print(len(base64.b64decode(sys.argv[1])))' "$signing_pubkey" 2>/dev/null || echo 0)"
+  fi
+  if [[ "$key_len" != "32" ]]; then
+    echo "error: CHAOS_SIGNING_PUBLIC_KEY is not a valid Ed25519 public key (expected 32 raw bytes)" >&2
     exit 1
   fi
 }
@@ -672,33 +760,44 @@ verify_signature() {
     exit 1
   fi
 
-  # The key and the crypto tooling were settled before the download by
-  # require_signature_prerequisites; $signing_pubkey is that decision.
-  #
-  # Verify with Python's cryptography library (ed25519, raw — no pre-hash).
-  # The .sig file contains a bare base64-encoded 64-byte signature.
-  if python3 -c "
-import base64, sys
+  # The key, the backend and the key-shape check were settled before the
+  # download by require_signature_prerequisites; $signing_pubkey and
+  # $SIGNATURE_BACKEND are that decision.
+  local ok=0
+  if [[ "$SIGNATURE_BACKEND" == "openssl" ]]; then
+    if openssl_ed25519_verify "$signing_pubkey" "$TMP" "$sig_tmp"; then
+      ok=1
+    fi
+  elif [[ "$SIGNATURE_BACKEND" == "python" ]]; then
+    # python fallback: Ed25519 via the cryptography package (raw -- no pre-hash).
+    if python3 -c "
+import base64
+
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-pubkey = base64.b64decode('$signing_pubkey')
-pk = Ed25519PublicKey.from_public_bytes(pubkey)
+pk = Ed25519PublicKey.from_public_bytes(base64.b64decode('$signing_pubkey'))
 
-with open('$TMP', 'rb') as f:
-    data = f.read()
 with open('$sig_tmp', 'r') as f:
     sig = base64.b64decode(f.read().strip())
+with open('$TMP', 'rb') as f:
+    data = f.read()
 
 pk.verify(sig, data)
-print('signature OK')
 " 2>/dev/null; then
-    rm -f "$sig_tmp"
-  else
-    rm -f "$sig_tmp"
+      ok=1
+    fi
+  fi
+  rm -f "$sig_tmp"
+  if [[ "$ok" -ne 1 ]]; then
     echo "error: signature verification FAILED for ${ASSET}" >&2
     echo "  The binary may have been tampered with. Refusing to install." >&2
     echo "  To bypass (NOT recommended), set CHAOS_SKIP_SIGNATURE=1." >&2
     exit 1
+  fi
+  if [[ "$SIGNATURE_BACKEND" == "openssl" ]]; then
+    echo "signature OK (openssl)"
+  else
+    echo "signature OK (python3 cryptography)"
   fi
 }
 verify_signature

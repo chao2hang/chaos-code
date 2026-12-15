@@ -626,6 +626,13 @@ impl<R: ChildRunner> SubagentCoordinator<R> {
                 });
                 let _ = request.respond_to.send(is_active);
             }
+            SubagentEvent::ListPeerSessions(request) => {
+                let mut sessions = self.runner.resident_peer_sessions();
+                for session in &mut sessions {
+                    session.is_self = session.session_id == request.request_session_id;
+                }
+                let _ = request.respond_to.send(sessions);
+            }
         }
     }
 
