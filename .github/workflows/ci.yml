@@ -31,10 +31,13 @@ jobs:
     name: rust check / clippy / test
     runs-on: ubuntu-latest
     # A cold-cache run compiles clippy's lint pass and then every test binary
-    # from zero -- observed past the old 60m cap on 2026-12-15, killing the run
-    # inside `cargo test` and skipping the PTY smoke entirely. Warm runs take a
-    # fraction of this, and the cache is banked even on red (cache-on-failure).
-    timeout-minutes: 120
+    # from zero: on 2026-12-15 `cargo check` + clippy + a still-unfinished
+    # `cargo test` burned past 120 minutes and the cap killed the run inside
+    # the test suite, skipping the PTY smoke entirely. Warm runs take a
+    # fraction of this, the cache is banked even on red (cache-on-failure),
+    # and each killed run resumes the build from what it banked, so this cap
+    # only has to cover the worst single cold pass.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -206,7 +209,12 @@ jobs:
     # green, step 9 cancelled at 45m15s), which reports as a *cancelled* run
     # whose log names no failing test. A leg that always dies at the cap produces
     # no platform evidence at all, which is the failure this job exists to prevent.
-    timeout-minutes: 75
+    # 75 was the same guess one size up: the 1.2.0 version bump changed the
+    # Cargo.lock hash, which empties every leg's rust-cache at once, and a cold
+    # windows-latest pass re-proves the same arithmetic the rust job did on
+    # 2026-12-15 (a cold run is 2-3x a warm one). 150 covers the cold pass, the
+    # cache banks even on red, and warm legs stay nowhere near the cap.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -262,6 +270,9 @@ jobs:
         with:
           prefix-key: chaos-platform
           key: ${{ matrix.os }}
+          # Same reason as the rust job: a cold leg must bank its compilation
+          # even when it goes red, or every retry burns the full build again.
+          cache-on-failure: true
 
       # Debug builds do not embed ripgrep (build.rs bundles it for release only),
       # so the search tools resolve `rg` on the host. Neither runner image ships
@@ -339,7 +350,7 @@ jobs:
       # crate can only cost that crate its own verdict. `if: always()` because a
       # step that failed or timed out must not hide the other answer.
       - name: "cargo test (target-OS crates: except xai-grok-tools)"
-        timeout-minutes: 35
+        timeout-minutes: 70
         shell: bash
         env:
           # Same 16 MiB test-thread stack the Linux job needs.
@@ -354,7 +365,7 @@ jobs:
             -p xai-grok-pager-bin
 
       - name: "cargo test (target-OS crates: xai-grok-tools)"
-        timeout-minutes: 35
+        timeout-minutes: 70
         if: always()
         shell: bash
         env:
