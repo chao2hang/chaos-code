@@ -2,6 +2,27 @@
 
 ## 未发布
 
+### 修复：恢复被 1.0.45 上游合并弄丢的两处分叉功能
+
+10 月 9 日的上游合并（`7bbad1596`）同时声明「恢复 fork 运行时上下文窗口调整流程」与
+「接受损失 memory set_context_window 扩展」，结果只接回了 pager 一半：`/context set`
+的 Effect、dispatch、结果渲染都在，shell 侧 `acp_agent.rs` 的路由 arm 也还在，但
+`extensions/memory.rs` 里的方法分支被上游版本整个替换掉，请求全部落进
+`_ => method_not_found()`，TUI 报「设置上下文窗口失败: Method not found」。现恢复
+该分支：解析 `{sessionId, tokens, compactIfNeeded}`，校验正整数与 10M 上限，转成
+`SessionCommand::SetContextWindow` 交给会话 actor（该命令与
+`handle_set_context_window` 在合并中幸存，无需改动），返回 camelCase 的
+`SetContextWindowResult`。新增端到端测试，走真实 `ext_method` 钉住整条链路：
+路由 arm → memory 处理器 → actor 命令 → 响应字段。
+
+同一次合并重写 `agent_view/render.rs`（±1382 行）时把状态栏两枚 chip 的组装代码吞掉：
+`tokens_per_sec_line` / `speed_tier` / `live_rate_for_chip` / `LiveStreamingRate`
+（含 `active_ms` 口径）全部幸存，只剩 render.rs 的 `status.push("tps", …)` 与
+`status.push("total_tokens", …)` 丢失，token/s 芯片自 1.0.0 起对用户消失，仅剩测试
+在引用；「累计 token」chip 的点击分支（点开 `/usage`）在 `mouse.rs` 幸存，chip 却
+不再渲染，成了死面。现按合并前顺序恢复两枚 chip 的组装，`/context set` 与
+状态栏速率显示回到 1.0.0 之前的可用状态。
+
 ### 修复：安装不再要求先装 Python
 
 三个安装脚本的 Ed25519 验签全部改为不依赖 Python：`install.ps1` 以 PowerShell

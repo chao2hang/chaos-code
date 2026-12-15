@@ -6318,6 +6318,76 @@ async fn drive_close(agent: &MvpAgent, session_id: &str) -> Result<acp::ExtRespo
         ))
         .await
 }
+/// `x.ai/session/set_context_window` must round-trip through the real `ext_method` dispatch:
+/// routing arm → `extensions::memory::handle` → `SessionCommand::SetContextWindow` → the actor's
+/// `SetContextWindowResult`, serialized with the camelCase fields the pager parses. The routing arm
+/// survived an upstream sync while the memory handler arm did not, so every `/context set` came back
+/// "Method not found"; this test pins the whole chain.
+#[tokio::test(flavor = "current_thread")]
+async fn set_context_window_ext_round_trips_to_session_actor() {
+    use acp::Agent as _;
+    let local = tokio::task::LocalSet::new();
+    local
+        .run_until(async {
+            let agent = build_minimal_agent_for_tests();
+            let sid = acp::SessionId::new("sess-cw-rt");
+            let (handle, _tx, mut cmd_rx) = make_live_session_handle(&sid, None);
+            agent.insert_resident(&sid, handle);
+
+            // Answer the resize like the real actor does.
+            tokio::task::spawn_local(async move {
+                while let Some(cmd) = cmd_rx.recv().await {
+                    if let TestSessionCommand::SetContextWindow {
+                        tokens,
+                        compact_if_needed,
+                        respond_to,
+                    } = cmd
+                    {
+                        assert!(compact_if_needed, "compactIfNeeded must default through the wire");
+                        let _ = respond_to.send(Ok(
+                            crate::session::commands::SetContextWindowResult {
+                                previous_tokens: 400_000,
+                                tokens: tokens.get(),
+                                tokens_used: 123_456,
+                                usage_percent: 31,
+                                compacted: false,
+                                compaction_error: None,
+                            },
+                        ));
+                        break;
+                    }
+                }
+            });
+
+            let params = serde_json::json!({
+                "sessionId": "sess-cw-rt",
+                "tokens": 200_000,
+                "compactIfNeeded": true,
+            });
+            let resp = agent
+                .ext_method(acp::ExtRequest::new(
+                    "x.ai/session/set_context_window",
+                    std::sync::Arc::from(
+                        serde_json::value::to_raw_value(&params).expect("serialize params"),
+                    ),
+                ))
+                .await
+                .expect("set_context_window must be routed, not Method-not-found");
+            let body: serde_json::Value = serde_json::from_str(resp.0.get()).unwrap();
+            assert_eq!(
+                body.get("previousTokens").and_then(|v| v.as_u64()),
+                Some(400_000)
+            );
+            assert_eq!(body.get("tokens").and_then(|v| v.as_u64()), Some(200_000));
+            assert_eq!(body.get("tokensUsed").and_then(|v| v.as_u64()), Some(123_456));
+            assert_eq!(
+                body.get("usagePercent").and_then(|v| v.as_u64()),
+                Some(31)
+            );
+            assert_eq!(body.get("compacted").and_then(|v| v.as_bool()), Some(false));
+        })
+        .await;
+}
 /// Every method `parse_queue_edit_command` accepts must be forwarded from `ext_notification` to that session's mailbox.
 /// Parser-only coverage misses a dispatch drop.
 #[tokio::test(flavor = "current_thread")]
