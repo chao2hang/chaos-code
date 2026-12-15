@@ -35,7 +35,7 @@ fn seed_history(content: &ContentController) -> std::path::PathBuf {
 /// dropdown, and accepts the selection in place. The prefix-matching history line stays out (Tab
 /// fetches run only the token providers).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_shell_tools -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_shell_tools -- --ignored; review 2027-01"]
 #[cfg(unix)]
 async fn bash_mode_tab_accepts_dropdown_item_in_place() {
     let project = tempfile::tempdir().expect("create project dir");

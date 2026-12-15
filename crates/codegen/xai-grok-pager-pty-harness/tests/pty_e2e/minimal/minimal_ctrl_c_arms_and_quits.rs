@@ -5,7 +5,7 @@ use crate::common::*;
 /// Minimal mode has no shortcuts bar, so the double-press quit confirmation must show under the
 /// prompt instead.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_ctrl_c_arms_and_quits() {
     let content = ContentController::start().await.expect("start content");
     let mut harness = spawn_minimal(&content);

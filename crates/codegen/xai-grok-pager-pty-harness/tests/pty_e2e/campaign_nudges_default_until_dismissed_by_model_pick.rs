@@ -5,7 +5,7 @@ use super::common::*;
 /// A campaign nudges a soft default model that overrides the config default for new sessions; an
 /// explicit `/model` pick dismisses it (the user wins).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_config_ui -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_config_ui -- --ignored; review 2027-01"]
 async fn campaign_nudges_default_until_dismissed_by_model_pick() {
     const CONFIG_MODEL: &str = "config-model";
     const CAMPAIGN_MODEL: &str = "campaign-model";

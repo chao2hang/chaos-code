@@ -5,7 +5,7 @@ use crate::common::*;
 /// Resize hazard: minimal mode never re-emits committed history (`resize_purge_rerender` and
 /// `emit_to_scrollback` are forbidden).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_resize_preserves_committed_scrollback() {
     let content = ContentController::start().await.expect("start content");
     // The sentinel is on the first rendered row and the 80 code-block rows overflow the screen, so the head commits into native scrollback

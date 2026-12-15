@@ -6,7 +6,7 @@ use crate::common::*;
 /// case). Cancelling its turn before the first token arrives (via. CtrlCtrl+C here) must therefore SKIP
 /// the composer rewind.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_double_esc_committed_queued_prompt_single_render() {
     const QUEUED_PROMPT: &str = "bravo promoted block";
 

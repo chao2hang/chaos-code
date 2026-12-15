@@ -5,7 +5,7 @@ use crate::common::*;
 /// Minimal has no interactive queue pane, so without the hint the count is a dead end. Running
 /// `/queue` mid-turn commits a read-only snapshot listing the queued text.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_queue_indicator_shows_while_running() {
     let content = ContentController::start().await.expect("start content");
     // Pace turn 1 so it's still streaming when we queue behind it.

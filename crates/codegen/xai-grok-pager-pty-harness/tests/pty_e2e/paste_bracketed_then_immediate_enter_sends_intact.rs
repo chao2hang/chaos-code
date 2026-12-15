@@ -6,7 +6,7 @@ use super::common::*;
 /// (terminal auto-paste-and-run, fast users) must submit the full payload exactly ONCE. The payload
 /// must never be dropped or duplicated. The snapshot gate skips the probe otherwise.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_clipboard -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_clipboard -- --ignored; review 2027-01"]
 async fn paste_bracketed_then_immediate_enter_sends_intact() {
     const LINE_1: &str = "ZRACELINEONE pasted body first";
     const LINE_2: &str = "ZRACELINETWO pasted body second";

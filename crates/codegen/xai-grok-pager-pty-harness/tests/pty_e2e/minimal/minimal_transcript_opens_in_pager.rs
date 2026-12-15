@@ -5,7 +5,7 @@ use crate::common::*;
 /// Minimal full view: `/transcript` renders the WHOLE conversation fully expanded (reasoning in
 /// full, tool output uncapped) as ANSI to a temp file.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_transcript_opens_in_pager() {
     let content = ContentController::start().await.expect("start content");
     content.set_response(format!("{MOCK_RESPONSE_SENTINEL} transcript body."));

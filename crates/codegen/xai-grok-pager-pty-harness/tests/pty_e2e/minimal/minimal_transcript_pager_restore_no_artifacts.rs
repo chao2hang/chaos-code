@@ -10,7 +10,7 @@ const FRAME_DELAY_MS: &str = "40";
 /// one". Root cause: frames are written to the tty by an async writer thread, and the suspend path
 /// never drained it. The stale rows were never repainted.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_transcript_pager_restore_no_artifacts() {
     // A real interactive pager is the point (alt screen and rmcup restore)
     if std::process::Command::new("less")

@@ -832,10 +832,11 @@ pub fn discover_skills_for_paths(
     already_checked: &mut HashSet<PathBuf>,
     compat: CompatConfig,
 ) -> Vec<SkillInfo> {
-    // `.grok` / `.chaos` and `.agents` are always scanned; `.claude` is gated
+    // `.chaos` / `.grok` / `.agents` are always scanned; `.claude` is gated
     // on the claude-vendor skills cell. (`.cursor` is excluded here by design
-    // — see fn docs.) Within a depth, `.grok` then `.chaos` so Chaos wins.
-    let mut config_dir_names: Vec<&str> = vec![".grok", ".chaos", ".agents"];
+    // — see fn docs.) Within a depth, `.chaos` then `.grok`: downstream
+    // dedup keeps the first-seen skill, so Chaos wins same-name collisions.
+    let mut config_dir_names: Vec<&str> = vec![".chaos", ".grok", ".agents"];
     if compat.claude.skills {
         config_dir_names.push(".claude");
     }
@@ -1604,6 +1605,61 @@ model: test-model
             !names_off.contains(&"claude-dyn"),
             "claude-dyn must be gated off: {names_off:?}"
         );
+    }
+
+    #[test]
+    fn discover_skills_for_paths_lists_chaos_before_grok() {
+        use crate::types::compat::CompatConfig;
+
+        let tmp = tempfile::tempdir().unwrap();
+        // `discover_skills_for_paths` takes `git_root` explicitly and only uses
+        // it as a path boundary, so no real git repo is needed here.
+        let repo = dunce::canonicalize(tmp.path()).unwrap();
+        let sub = repo.join("sub");
+        std::fs::create_dir_all(&sub).unwrap();
+
+        let write_skill = |vendor: &str, name: &str| {
+            let dir = sub.join(vendor).join("skills").join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("SKILL.md"), format!("---\nname: {name}\n---\n")).unwrap();
+        };
+        write_skill(".chaos", "dup");
+        write_skill(".grok", "dup");
+        write_skill(".grok", "grok-only");
+
+        let file = sub.join("file.rs");
+        std::fs::write(&file, "fn main() {}").unwrap();
+
+        let mut checked = HashSet::new();
+        let skills = discover_skills_for_paths(
+            &[file.as_path()],
+            &repo,
+            Some(repo.as_path()),
+            &mut checked,
+            CompatConfig::default(),
+        );
+        // Both vendor copies surface here; downstream dedup keeps the
+        // first-seen entry, so the .chaos copy must come first.
+        let dup_paths: Vec<String> = skills
+            .iter()
+            .filter(|s| s.name == "dup")
+            .map(|s| s.path.clone())
+            .collect();
+        assert_eq!(
+            dup_paths.len(),
+            2,
+            "expected both vendor copies: {dup_paths:?}"
+        );
+        assert!(
+            dup_paths[0].contains(".chaos"),
+            ".chaos copy must be listed first: {dup_paths:?}"
+        );
+        assert!(
+            dup_paths[1].contains(".grok"),
+            ".grok copy must follow: {dup_paths:?}"
+        );
+        let names: Vec<&str> = skills.iter().map(|s| s.name.as_str()).collect();
+        assert!(names.contains(&"grok-only"), "grok-only missing: {names:?}");
     }
 
     #[test]

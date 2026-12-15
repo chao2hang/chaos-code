@@ -7,7 +7,7 @@ use super::common::*;
 /// panics, not the latency figure.
 #[cfg(target_os = "windows")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_clipboard -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_clipboard -- --ignored; review 2027-01"]
 #[serial_test::serial(host_clipboard)]
 async fn paste_ctrl_v_text_echoes_fast_windows() {
     const SENTINEL: &str = "PASTEKEYFASTWWW echo sentinel";

@@ -19,8 +19,12 @@ should reach `main` without discussion.
 **None.** All crates are covered by `cargo test --workspace --locked --no-fail-fast`.
 
 Tests that don't apply to the Chaos fork (billing/subscription, connectors URL,
-PTY e2e, scripted scenarios, stress) are individually `#[ignore]`'d with a reason
-in their source files. See the "Ignored tests" section below for the inventory.
+scripted scenarios, stress) are individually `#[ignore]`'d with a reason
+in their source files. The PTY e2e family is also `#[ignore]`'d for ordinary
+Cargo runs -- it spawns the real binary in a pseudo-terminal -- but it applies
+to this fork and now runs on every push through `scripts/pty-smoke.sh` in the
+`rust` job (see the 2026-12-15 entry). See the "Ignored tests" section below
+for the inventory.
 
 ## Reintegrated (removed from the exclusion list)
 
@@ -2079,14 +2083,46 @@ test result: FAILED. 3118 passed; 1 failed; 2 ignored; 0 measured; 0 filtered ou
 所以这条修法的证据不是「本地复现 → 修好」，而是 CI 上那份 0 字节的 `register_reply.json`：窗口宽度
 取决于对端文件系统，本机测不出来的竞态仍然可以是真实的缺陷。
 
+## 2026-12-15：真机 PTY 冒烟族 49 个用例，自搬家那天起没有任何一行调度命令提到过它
+
+问法沿用 2026-10-04 那条判据：哪个 workflow 的哪一行提到了 `pty_e2e_smoke`？答不出文件与行号
+的就是没有。上游用 Bazel 对这一族 opt-in（所以用例全部 `#[ignore]`、家族头注释写着「Bazel
+opts in」），fork 没有 Bazel，CI 也从不传 `--ignored`——`pty_e2e_smoke` 目标引用的 37 个
+单用例模块里 49 个真终端用例（欢迎页、退出围栏、
+shift 选区键序、`chaos wrap` 路由、越界行自愈……）每次 `cargo test --workspace` 都被编译、
+从不被执行，正是本文件 Risk 一节所写形状的现行案例。
+
+修法是给它一个入口：`scripts/pty-smoke.sh` 先 `cargo build -p xai-grok-pager-bin --bin
+chaos`，用 `PAGER_BINARY` 把二进制显式交给测试（解析链的第一段），然后 `cargo test -p
+xai-grok-pager-pty-harness --test pty_e2e_smoke -- --ignored --test-threads=4`——四并发照
+家族头注释的家族上限。`ci.yml` 的 rust 腿在 `cargo test` 之后跑它（此时要 exec 的二进制已经
+编好），步级 `timeout-minutes: 15`。其余 PTY 家族（`leader_pty_e2e`、`scripted_scenarios`、
+`scroll_matrix_curated`、其余按家族拆分的 target 与独立 spawn 用例）保持 opt-in，每条的跑法由其 `#[ignore]` 理由注明。
+
+同一次清点抓到一层出生即错的指路：2026-09-09（`37949780c`）整族测试从
+`xai-grok-pager/tests/` 搬进 `xai-grok-pager-pty-harness/tests/`，173 条 `#[ignore]` 理由
+和审计 CSV（`docs/ignored-audit-2026q4.csv`）的 301 行没跟着搬——按字面照抄任何一条都会
+得到「no test target named 'pty_e2e_smoke' in package 'xai-grok-pager'」。CSV 写于搬家
+之后一个月，属于出生即错而非历史快照。批量修正了包名与路径；`docs/verification/` 的转录与
+`scripts/ci/l10n-removed-allowlist.tsv`（其职责就是记录那场搬迁）保留原样。
+
+**判据：`#[ignore]` 理由里写下的运行命令是文档，测试文件搬家时它要跟代码一起搬；一个跳过的
+测试族在接入调度前，先问「哪一行命令提到了它」，答不出的那族与被删掉没有区别，只是还占着
+编译时间。**
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
 (`pager`), the updater (`xai-grok-update`), and the PTY harness are caught
-automatically. The remaining risk is in the `#[ignore]`'d tests: they compile
-but never execute, so a production code change that breaks them won't be
-flagged. The updater's obsolete installer URL expectations were replaced with
-fork-contract tests; its remaining ignored stress test is intentionally opt-in.
+automatically. The PTY e2e smoke family runs on every push through
+`scripts/pty-smoke.sh` (see the 2026-12-15 entry), so a broken welcome
+screen, quit path or key encoding can no longer land with every job green.
+The remaining risk is in the tests still `#[ignore]`'d with no entry point:
+the sibling PTY families (`leader_pty_e2e`, `scripted_scenarios`,
+`scroll_matrix_curated`, the standalone spawn cases) compile but never
+execute, and the updater's obsolete installer URL expectations were replaced
+with fork-contract tests while its ignored stress test stays intentionally
+opt-in.
 
 ## Related
 

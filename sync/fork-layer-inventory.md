@@ -115,3 +115,26 @@ fork layer。2026-11-19：桌面宿主 crate `xai-grok-desktop` 也已删除，�
   代码默认必须为 **false**，与 CHAOS.md / user-guide 文档一致；上游默认 true 不合入）
 - 守卫测试：`bundled_default_models_catalog_is_empty`（`agent/config.rs`）、
   `remote_fetch_defaults_to_false_when_absent`（`features.rs`）——merge 后必跑
+
+## 11. `.chaos/` 项目级目录扫描优先级（2026-12-15 新增）
+
+CHAOS.md 承诺项目级配置双读且「同名时 Chaos 优先」，但引擎去重是**先见者胜**：
+扫描顺序里 `.chaos` 必须排在 `.grok` 前面，承诺才成立。2026-12-15 前的实况是
+skills 启动扫描根本不含 `.chaos`、动态发现与 hooks/agents/plugins 同样缺失或次序
+颠倒——文档为真、代码为假。本层让 `.chaos` 在所有项目级扫描中先行：
+
+- `crates/codegen/xai-grok-config/src/compat.rs`：`skill_config_dirs()` =
+  `[".chaos", ".grok", ".agents"]`（claude/cursor 仍按开关门控）
+- `crates/codegen/xai-grok-tools/src/implementations/skills/discovery.rs`：动态发现
+  顺序同上；测试 `discover_skills_for_paths_lists_chaos_before_grok`
+- `crates/codegen/xai-grok-hooks/src/discovery.rs`：项目源加入 `.chaos/hooks` 且先于
+  `.grok/hooks`；测试 `project_sources_include_chaos_hooks_before_grok`
+- `crates/codegen/xai-grok-agent/src/discovery.rs` +
+  `src/config.rs` + `src/plugins/discovery.rs`：`.chaos/agents` 先于 `.grok/agents`，
+  `scope_from_path` 识别 `.chaos/agents`，项目插件目录含 `.chaos/plugins`；测试
+  `test_chaos_agents_discovered_and_win_same_name_over_grok`
+- `crates/codegen/xai-grok-shell/src/config/watcher.rs`：`VENDOR_CONFIG_ROOT_NAMES`
+  含 `.chaos`
+- 上游 merge 时这些点属于「两侧都会改」的高冲突区：上游若重排扫描表，保留
+  `.chaos` 首位再手工合流，禁止整段取 theirs。
+

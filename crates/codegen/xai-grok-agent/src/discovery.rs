@@ -1,4 +1,4 @@
-//! Searches `.grok/agents/` and `.claude/agents/` from cwd to repo root,
+//! Searches `.chaos/agents/`, `.grok/agents/` and `.claude/agents/` from cwd to repo root,
 //! then `~/.grok/agents/`, then `~/.claude/agents/`. Name-based dedup keeps
 //! highest priority.
 
@@ -12,10 +12,11 @@ use crate::config::{AgentDefinition, AgentScope, BuiltinAgentName};
 use crate::error::AgentBuildError;
 use crate::prompt::context::TemplateOverride;
 
-/// Project-level agent directories to scan (`.grok/agents/` plus `.claude/agents/` for compat).
-const PROJECT_AGENT_SUBDIRS: &[&str] = &[".grok/agents", ".claude/agents"];
+/// Project-level agent directories to scan (`.chaos/agents/` and `.grok/agents/` plus `.claude/agents/` for compat).
+/// `.chaos/agents` leads: same-scope name conflicts keep the first-seen definition, so the Chaos side wins.
+const PROJECT_AGENT_SUBDIRS: &[&str] = &[".chaos/agents", ".grok/agents", ".claude/agents"];
 
-/// Existing project-level agent dirs (`.grok/agents` / `.claude/agents`), walked from `cwd` up to the git worktree root (inclusive).
+/// Existing project-level agent dirs (`.chaos/agents` / `.grok/agents` / `.claude/agents`), walked from `cwd` up to the git worktree root (inclusive).
 /// Returns `(existing dirs, git_root)`.
 /// Mirrors [`crate::plugins::project_plugin_dirs`].
 pub fn project_agent_dirs(cwd: Option<&Path>) -> (Vec<PathBuf>, Option<PathBuf>) {
@@ -166,7 +167,7 @@ fn merge_subagents(
 }
 
 /// Discover agent definitions from the filesystem. Deduplicates by name; higher priority wins.
-/// Order: project `.grok/agents/` (cwd up to repo root), user `~/.grok`, compat `~/.claude`, then bundled.
+/// Order: project `.chaos/agents/` / `.grok/agents/` (cwd up to repo root), user `~/.grok`, compat `~/.claude`, then bundled.
 /// `.grok` dirs resolve from `grok_home` plus legacy `~/.grok` when `GROK_HOME` points elsewhere.
 pub(crate) fn user_agent_dirs(
     home: Option<&Path>,
@@ -254,7 +255,7 @@ fn by_name_with_home(
     None
 }
 
-/// Project-level `.grok/agents/` has highest priority, then falls back to built-ins, user-level, and finally bundled definitions.
+/// Project-level `.chaos/agents/` / `.grok/agents/` has highest priority, then falls back to built-ins, user-level, and finally bundled definitions.
 pub fn by_name_in_cwd(name: &str, cwd: &Path) -> Option<AgentDefinition> {
     let grok = xai_grok_config::user_grok_home();
     by_name_in_cwd_with_home(name, cwd, xai_dirs::home_dir().as_deref(), grok.as_deref())
@@ -542,7 +543,7 @@ fn substitute_plugin_vars(def: &mut AgentDefinition, plugin: &crate::plugins::Lo
     }
 }
 
-/// Load project agent definitions from every `.grok/agents` / `.claude/agents` dir that [`project_agent_dirs`] finds along the cwd-to-git-root walk.
+/// Load project agent definitions from every `.chaos/agents` / `.grok/agents` / `.claude/agents` dir that [`project_agent_dirs`] finds along the cwd-to-git-root walk.
 fn load_project_definitions(
     cwd: &Path,
     definitions: &mut Vec<AgentDefinition>,
@@ -827,6 +828,32 @@ mod tests {
         let defs = discover_with_home(tmp.path(), None, None);
         assert_eq!(defs.len(), 1);
         assert_eq!(defs.first().map(|d| d.name.as_str()), Some("valid"));
+    }
+
+    #[test]
+    fn test_chaos_agents_discovered_and_win_same_name_over_grok() {
+        let tmp = tempfile::tempdir().unwrap();
+        let chaos_dir = tmp.path().join(".chaos").join("agents");
+        let grok_dir = tmp.path().join(".grok").join("agents");
+        fs::create_dir_all(&chaos_dir).unwrap();
+        fs::create_dir_all(&grok_dir).unwrap();
+
+        write_agent_file(&chaos_dir, "dup.md", "dup", "Chaos side");
+        write_agent_file(&grok_dir, "dup.md", "dup", "Grok side");
+        write_agent_file(&grok_dir, "only-grok.md", "only-grok", "Grok only");
+
+        let defs = discover_with_home(tmp.path(), None, None);
+        assert_eq!(defs.len(), 2, "same-name .grok agent must be shadowed");
+        let dup = defs
+            .iter()
+            .find(|d| d.name == "dup")
+            .expect("dup agent present");
+        assert_eq!(dup.description, "Chaos side");
+        assert_eq!(dup.scope, AgentScope::Project);
+        assert!(
+            defs.iter().any(|d| d.name == "only-grok"),
+            ".grok-only agent still discovered"
+        );
     }
 
     #[test]

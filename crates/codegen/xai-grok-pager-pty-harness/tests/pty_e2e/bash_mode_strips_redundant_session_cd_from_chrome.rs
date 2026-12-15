@@ -6,7 +6,7 @@ use super::common::*;
 /// leading cd into the session cwd shows the short command in the Run header, not the long cd
 /// prefix.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_shell_tools -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_shell_tools -- --ignored; review 2027-01"]
 #[cfg(unix)]
 async fn bash_mode_strips_redundant_session_cd_from_chrome() {
     let content = ContentController::start().await.expect("start content");

@@ -117,29 +117,25 @@ Review staged changes and create a commit with a clear, conventional message.
 
 ---
 
-## 用 /create-skill 创建技能
+## 起草新技能
 
-`/create-skill` 命令以交互方式带你构建一个新技能。Chaos 会询问你的需求、起草文件，并写入磁盘。
+技能就是「一个目录 + 一个 `SKILL.md`」：建好目录、写好文件即可生效，Chaos 会在几秒内热加载。可以按下面的步骤手工创建，也可以直接在对话里让 Chaos 代劳（说出目标作用域与要沉淀的流程，让它起草并写入磁盘）。
 
-### 工作方式
+### 步骤
 
-运行 `/create-skill` 时，Chaos 会：
+1. **确定作用域与名称。** 名称用小写字母、数字和连字符（2–64 个字符，以字母或数字开头结尾），目录名与 frontmatter `name` 保持一致。
 
-1. **收集需求。** Chaos 询问技能名称、保存的作用域，以及你想沉淀的工作流描述。名称用小写字母、数字和连字符（2–64 个字符，以字母或数字开头结尾）。
+2. **创建技能目录。** 按作用域选择位置（见下），需要时一并创建 `scripts/` 或 `references/` 子目录。
 
-2. **起草描述。** Chaos 写出一条 `description`，说明技能做什么、哪些短语触发它、斜杠命令名是什么。你可以批准或修改草稿后再继续。
+3. **写入 SKILL.md。** 写入 frontmatter（`name` 与 `description`，建议把触发短语直接写进 `description`）和 markdown 指令正文，以及任何配套文件。
 
-3. **创建技能目录。** Chaos 创建 `<scope>/.chaos/skills/<name>/` 目录，并在技能需要时一并创建 `scripts/` 或 `references/` 子目录。
-
-4. **写入 SKILL.md。** Chaos 写入 frontmatter（`name` 与 `description`）和 markdown 指令正文，以及任何配套文件。
-
-5. **校验并确认。** Chaos 把文件读回来，确认写入无误，并告诉你如何运行该技能。
+4. **读回校验。** 把文件读回来确认写入无误，用 `chaos inspect` 或 Skills 标签页确认技能已被发现、名称与描述无误。
 
 ### 选择作用域
 
-Chaos 会询问把技能保存到哪里：
+两个作用域任选其一：
 
-- **项目**（`<repo_root>/.chaos/skills/<name>/`）——仅在本仓库可用，可通过版本控制分享给队友。在 git 仓库中，Chaos 推荐这个作用域。
+- **项目**（`<repo_root>/.chaos/skills/<name>/`）——仅在本仓库可用，可通过版本控制分享给队友。在 git 仓库中推荐这个作用域。
 - **用户**（`~/.chaos/skills/<name>/`）——在你所有项目中可用。
 
 要把技能分发给整个团队或组织，可以把它打包进插件并通过插件市场发布。见[创建你自己的插件市场](09-plugins.md#创建你自己的插件市场)与[跨组织分发](09-plugins.md#跨组织分发)。

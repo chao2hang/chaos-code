@@ -400,10 +400,11 @@ impl CompatConfig {
         }
     }
 
-    /// Config directories that may contain `skills/` subdirectories, in priority order. `.grok` and `.agents` are always included; `.claude` and
-    /// `.cursor` are gated on their respective `skills` cell.
+    /// Config directories that may contain `skills/` subdirectories, in priority order. `.chaos`, `.grok` and `.agents` are always included; `.claude` and
+    /// `.cursor` are gated on their respective `skills` cell. `.chaos` leads so a same-name project skill resolves to the Chaos side: downstream
+    /// skill dedup keeps the first-seen entry.
     pub fn skill_config_dirs(&self) -> Vec<&'static str> {
-        let mut dirs = vec![".grok", ".agents"];
+        let mut dirs = vec![".chaos", ".grok", ".agents"];
         if self.claude.skills {
             dirs.push(".claude");
         }

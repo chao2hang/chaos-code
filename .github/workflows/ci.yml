@@ -168,6 +168,17 @@ jobs:
         run: |
           cargo test --workspace --locked --no-fail-fast
 
+      # The PTY e2e family is the only automated real-terminal coverage the TUI
+      # has, and until this step nothing in the fork ran it: the 49 cases are
+      # #[ignore]d for ordinary Cargo runs and upstream opts in from Bazel,
+      # which this fork does not carry. Each case boots the real `chaos` binary
+      # in a pseudo-terminal, capped at four workers the way the family header
+      # demands. Runs after `cargo test`, which has already built everything
+      # this step needs, including the binary it execs.
+      - name: PTY e2e smoke family
+        timeout-minutes: 15
+        run: bash scripts/pty-smoke.sh
+
   # Platform-specific code paths (`xai-tty-utils` handle duplication, the
   # sandbox's Linux seccomp/namespaces vs Windows Job Object, the updater's
   # per-OS installer hint, PTY teardown) only compile on their target OS, so a
@@ -541,6 +552,18 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/test-check-evidence-commands.py
           python3 scripts/ci/check-evidence-commands.py
+
+      # The shipped skills library under `.agents/skills/` is content the agent loads
+      # at session start, and the loader forgives everything a real defect looks like:
+      # an invalid `name` falls back to the directory name, frontmatter past 4096
+      # bytes is simply dropped, an over-long description is silently cut, and the
+      # second skill with a taken name never surfaces. None of that fails anywhere,
+      # so the library checks itself here the same way the guards above check prose.
+      - name: Shipped skills library is well-formed
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/test-check-skills.py
+          python3 scripts/ci/check-skills.py
 
   npm-scripts:
     name: npm package scripts

@@ -6,7 +6,7 @@ use super::common::*;
 /// `label: None` silent pending, end-to-end. The rewind arm works from either pane, so double-Esc
 /// must open the picker from there too, through the scrollback key routing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_queue -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_queue -- --ignored; review 2027-01"]
 async fn esc_esc_opens_rewind_picker_silent_first_press() {
     let content = ContentController::start().await.expect("start content");
     content.set_response(format!("{MOCK_RESPONSE_SENTINEL} done."));

@@ -6,7 +6,7 @@ use super::common::*;
 /// and submitting must send it to the model intact. The bracketed-paste clipboard probe is
 /// cfg(macos/windows), so on Linux CI this test never touches a real clipboard.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_clipboard -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_clipboard -- --ignored; review 2027-01"]
 async fn paste_bracketed_inline_text_echoes_and_sends_intact() {
     const LINE_A: &str = "PASTEECHOAAA first pasted line";
     const LINE_B: &str = "PASTEECHOBBB second pasted line";

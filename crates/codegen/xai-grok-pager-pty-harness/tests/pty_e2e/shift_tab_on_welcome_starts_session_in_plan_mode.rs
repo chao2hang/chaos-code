@@ -7,7 +7,7 @@ use super::common::*;
 /// the transient "已切换到模式：计划" banner proves both halves:
 /// the key was promoted to a new session AND the forwarded BackTab resolved to `Action::CycleMode`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_smoke -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_smoke -- --ignored; review 2027-01"]
 async fn shift_tab_on_welcome_starts_session_in_plan_mode() {
     let content = ContentController::start().await.expect("start content");
 

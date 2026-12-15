@@ -3,7 +3,7 @@ use super::common::*;
 
 /// Opt into contextual hints so remote defaults in CI cannot hide this tip.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_queue -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_queue -- --ignored; review 2027-01"]
 async fn send_now_tip_after_mid_turn_queue() {
     let content = ContentController::start().await.expect("start content");
     content.set_chunk_delay(Some(Duration::from_millis(150)));

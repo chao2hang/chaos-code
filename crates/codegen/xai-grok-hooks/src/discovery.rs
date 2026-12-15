@@ -392,6 +392,7 @@ pub fn discover_hook_source_paths(options: DiscoveryOptions<'_>) -> HookSourcePa
                 root.join(".claude").join("settings.local.json"),
             ));
         }
+        project.push(classify_grok_hook_source(root.join(".chaos").join("hooks")));
         project.push(classify_grok_hook_source(root.join(".grok").join("hooks")));
         if include_cursor {
             project.push(HookSourceConfig::SettingsFile(
@@ -1449,5 +1450,42 @@ timeout = 5
             )),
             "reading the disguised directory as a settings file must surface ReadFile; got {errors:?}"
         );
+    }
+
+    #[test]
+    fn project_sources_include_chaos_hooks_before_grok() {
+        let tmp = tempfile::tempdir().unwrap();
+        let chaos_hooks = tmp.path().join(".chaos").join("hooks");
+        let grok_hooks = tmp.path().join(".grok").join("hooks");
+        std::fs::create_dir_all(&chaos_hooks).unwrap();
+        std::fs::create_dir_all(&grok_hooks).unwrap();
+
+        let paths = discover_hook_source_paths(DiscoveryOptions {
+            git_root: Some(tmp.path()),
+            grok_home: None,
+            home: None,
+            compat: ALL_HOOKS,
+            claude_import: ClaudeImport::NotImported,
+            trust: Trust::Trusted,
+        });
+
+        let hook_dirs: Vec<&std::path::PathBuf> = paths
+            .project
+            .iter()
+            .filter_map(|s| match s {
+                HookSourceConfig::Directory(p) => Some(p),
+                HookSourceConfig::SettingsFile(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            hook_dirs.len(),
+            2,
+            "expected exactly .chaos/hooks and .grok/hooks: {hook_dirs:?}"
+        );
+        assert_eq!(
+            hook_dirs[0], &chaos_hooks,
+            ".chaos/hooks must be listed before .grok/hooks"
+        );
+        assert_eq!(hook_dirs[1], &grok_hooks);
     }
 }

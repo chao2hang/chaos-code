@@ -5,7 +5,7 @@ use crate::common::*;
 /// Content-anchored live region: a response that FITS on the screen stays on the visible static
 /// band with the prompt directly after it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_short_response_stays_on_screen() {
     let content = ContentController::start().await.expect("start content");
     // A short answer: a couple of rendered rows, far shorter than the 50-row screen, so it never needs to scroll into native history

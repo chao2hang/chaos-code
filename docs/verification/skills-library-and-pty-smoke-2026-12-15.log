@@ -1,0 +1,335 @@
+# Skills library shipped behind its own guard, the PTY smoke family scheduled, and
+# .chaos first in every project scan (2026-12-15)
+#
+# host: Windows build 26100 x86_64, PowerShell; python 3.14 (no PyYAML installed);
+#       WSL bash 5.2 reachable for syntax checks; no docker. Commands are quoted
+#       below in the repository's CI spelling (python3, forward slashes); on this
+#       host they ran as `python` under PowerShell with identical arguments and
+#       every output line is pasted as it printed. CI's ubuntu-latest legs remain
+#       the authority for everything that needs a Linux kernel or GNU coreutils.
+# change under test: uncommitted work on top of e5a765726 (release: 准备 1.1.0).
+#       The tree carries roughly 220 dirty entries, most of them parallel sessions'
+#       in-flight files; this log covers only the files enumerated in section 10.
+
+== 0. What was built
+
+Three P0 items, on the analysis this session opened with:
+
+1. PTY smoke. The `pty_e2e_smoke` family in `crates/codegen/xai-grok-pager-pty-harness`
+   (49 `#[ignore]`d cases in 37 per-case modules, all under `tests/pty_e2e/`) had
+   never been scheduled by anything in this fork: upstream opts in from Bazel, the
+   fork carries no Bazel, and no workflow or gate passed `--ignored`.
+   `scripts/pty-smoke.sh` is the entry point now, run by the rust job
+   (ubuntu-latest) in `.github/workflows/ci.yml` after `cargo test`, capped at 15
+   minutes.
+2. Skills library. `.agents/skills/` ships three working instructions
+   (chaos-verify-gates, chaos-release-checklist, chaos-tui-verification) plus a
+   guard pair: `scripts/ci/check-skills.py` with `scripts/ci/test-check-skills.py`
+   mutation fixtures, wired into the container gate list ("skills library" entry
+   of `scripts/verify-in-docker.sh`) and the docs-l10n job of `ci.yml`. The guard
+   encodes the loader's exact lenient semantics -- a 4096-byte frontmatter budget
+   counted from the file top, a bad `name` silently falling back to the directory
+   name, a description truncated at 1024 characters only when over 1024 bytes,
+   first-seen-wins dedupe -- so a skill the engine would silently mangle fails CI
+   with the mangling named.
+3. `.chaos` scan order. `CHAOS.md` promises 同名时 Chaos 优先, but the dedupe is
+   first-seen-wins and the skills startup scan did not read `.chaos` at all. All
+   six scan sites now list `.chaos` before `.grok` before `.agents`;
+   `sync/fork-layer-inventory.md` section 11 records the merge hazard. Two ghost
+   references to retired skills went with it: the workflow tool's descriptions told
+   readers to read a `create-workflow` skill's SKILL.md, but the fork ships exactly
+   one built-in file (`crates/codegen/xai-grok-shell/src/builtin.rs`: README.md),
+   and `create-workflow` lives only in the former-platform purge table.
+
+== 1. The P0-3 code, compiled and tested where it was edited
+
+    $ cargo check -p xai-grok-config -p xai-grok-hooks -p xai-grok-agent \
+        -p xai-grok-tools --all-targets -j 6
+    exit 0 in 88.58s, only pre-existing warnings
+
+    $ cargo test -p xai-grok-config --lib compat
+    test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 398 filtered out; finished in 0.00s
+    (the skill_config_dirs_* cases among them)
+
+    $ cargo test -p xai-grok-tools --lib skills::discovery
+    test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 3338 filtered out; finished in 0.07s
+    (discover_skills_for_paths_lists_chaos_before_grok among them)
+
+    $ cargo test -p xai-grok-hooks --lib discovery
+    test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.05s
+    (project_sources_include_chaos_hooks_before_grok among them)
+
+    $ cargo test -p xai-grok-agent --lib discovery
+    test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 509 filtered out; finished in 0.53s
+    (test_chaos_agents_discovered_and_win_same_name_over_grok among them)
+
+    $ cargo check -p xai-grok-shell --lib
+    exit 0 (the watcher.rs edit)
+
+fmt over every crate this change touches, one check each:
+
+    $ cargo fmt -p xai-grok-config -- --check
+    $ cargo fmt -p xai-grok-tools -- --check
+    $ cargo fmt -p xai-grok-hooks -- --check
+    $ cargo fmt -p xai-grok-agent -- --check
+    $ cargo fmt -p xai-grok-shell -- --check
+    $ cargo fmt -p xai-grok-pager -- --check
+    $ cargo fmt -p xai-grok-pager-pty-harness -- --check
+    exit 0 seven times
+
+== 2. The skills guard, fixtures first
+
+    $ python3 scripts/ci/test-check-skills.py
+    note: PyYAML absent -- running the check's own assertions only
+    Ran 24 tests ... OK
+
+    $ python3 scripts/ci/check-skills.py
+    check-skills: 4 skill(s), all parse, match their directories and resolve
+
+The 24 fixture cases prove the guard bites on each lenient engine path it mirrors:
+frontmatter still open at the 4096-byte budget is reported as exactly that, a
+65-byte name is reported as not-a-slug with the directory fallback named, a narrow
+1200-character description is reported as truncated to 1024 characters while a
+wide 400-CJK description (1200 bytes, 400 characters) passes, duplicate names
+across roots are resolved by first-seen order, a SKILL.md sitting directly in a
+scan root is reported as invisible to the walker, and a 7-level-deep skill is
+reported as never seen. The four real skills are the three this change ships plus
+the pre-existing chaos-upstream-sync.
+
+Wiring, both schedulers. The container gate list:
+
+    "skills library: python3 scripts/ci/test-check-skills.py && python3 scripts/ci/check-skills.py"
+
+and `.github/workflows/ci.yml`, docs-l10n job:
+
+    - name: Shipped skills library is well-formed
+      run: |
+        python3 scripts/ci/test-check-skills.py
+        python3 scripts/ci/check-skills.py
+
+== 3. The PTY smoke entry point
+
+`scripts/pty-smoke.sh` (new, git mode 100755) builds the binary the family execs
+and hands it over through `PAGER_BINARY`, the first link of the harness's
+resolution chain:
+
+    $ bash -n scripts/pty-smoke.sh
+    exit 0
+
+    $ cargo build --locked -p xai-grok-pager-bin --bin chaos
+    Finished `dev` profile [unoptimized] target(s) in 10m 00s
+    exit 0 on this host
+
+`.github/workflows/ci.yml`, rust job (ubuntu-latest), after cargo test:
+
+    - name: PTY e2e smoke family
+      timeout-minutes: 15
+      run: bash scripts/pty-smoke.sh
+
+The family invocation, for the record:
+
+    $ cargo test --locked -p xai-grok-pager-pty-harness --test pty_e2e_smoke -- --ignored --test-threads=4
+
+Four libtest workers on purpose: the family header caps this process-heavy family
+at four concurrent PTYs, and the target itself is declared in the harness
+`Cargo.toml` alongside its siblings (leader_pty_e2e, scripted_scenarios,
+pty_e2e_queue, and the rest).
+
+== 4. The born-wrong references the wiring exposed
+
+The whole family moved on 2026-09-09 (commit 37949780c) from
+`xai-grok-pager/tests/` into `xai-grok-pager-pty-harness/tests/`, and the move
+left the instructions behind: 173 `#[ignore]` reason strings across 134 harness
+test files, and 301 rows of `docs/ignored-audit-2026q4.csv`, kept telling the
+reader to run `cargo test -p xai-grok-pager --test ...` -- a command that fails
+with "no test target named ... in package 'xai-grok-pager'". The CSV was written
+on 2026-10-02, a month after the move, so it was born wrong rather than a
+historical snapshot. The batch fix rewrote exactly those spellings:
+`git diff --stat` over the harness tests says 134 files changed, 173 insertions(+),
+173 deletions(-), and the CSV's numstat is 301/301. One `cargo test -p
+xai-grok-pager --test` reference remains in the repository, in
+`crates/codegen/xai-grok-pager/tests/mermaid_render_subprocess.rs`, and it is
+correct: that test target still lives in the old crate, and its binary-path
+comment was fixed in the same pass (the binary is `chaos`, not `xai-grok-pager`).
+The transcript files under this directory and
+`scripts/ci/l10n-removed-allowlist.tsv` quote the old command in recorded
+absences and were deliberately left as history.
+
+== 5. A wrong count of the family, found by counting again
+
+The first draft of this change said the family holds 217 cases. A fresh count
+says 49: count `#[ignore` over the 37 modules `tests/pty_e2e_smoke.rs` includes
+(common.rs, the 38th include, is support and carries none) and the answer is 49.
+The 217 matched nothing real -- the whole `tests/pty_e2e/` directory holds 216
+ignores across 179 per-case files, but 141 of those files feed the sibling
+targets (leader_pty_e2e, scripted_scenarios, the queue/config/clipboard/
+persistence families), and the top-level harness test files carry 89 more
+inline. The wrong number sat in four places -- `scripts/pty-smoke.sh`,
+`CONTRIBUTING.md`, the 2026-12-15 entry of `docs/ci-test-debt.md`, and the ci.yml
+step comment -- and all four now say 49, with the sibling-name shorthand
+"scenarios" corrected to the real target `scripted_scenarios` in the same pass.
+The count method is the judgement: a number quoted about a family must come from
+counting that family's own includes, not its shared directory.
+
+== 6. Staging the new files: what the git-reading gates see
+
+`check-evidence-commands.py` answers existence from git, never from the
+filesystem, so a command in a tracked document that points at an untracked new
+file is a finding even though the file is on disk. The sweep hit exactly that,
+and only that:
+
+    check-evidence-commands: CONTRIBUTING.md:490: `scripts/pty-smoke.sh` names a
+    file that is not in the repository, so this command line reproduces nothing
+    (unrecorded)
+    check-evidence-commands: 372 files, 1707 command lines, 1 interpreter
+    mismatch(es), 24 dangling path(s), 15 recorded; 1 problem(s)
+
+`git add -N` on the six new files (the script got a full stage plus
+--chmod=+x, matching the 100755 every scripts/*.sh carries) and the same gate
+went green, now scanning the three new SKILL.md files as well:
+
+    $ python3 scripts/ci/check-evidence-commands.py
+    check-evidence-commands: 375 files, 1719 command lines, 1 interpreter
+    mismatch(es), 23 dangling path(s), 15 recorded; every command line can run
+    and every absence is recorded and live
+
+The 12 new command lines are the SKILL.md bash fences, all resolving. The
+selftest that scans this repository went from `FAILED (failures=1, errors=1)` to
+`FAILED (errors=1)` -- the surviving error is the grep fixture of section 8.
+
+== 7. Host gate sweep after staging, verbatim verdicts
+
+    $ python3 scripts/ci/ignored-tests.py --require-reasons
+    ignored-tests: all 463 ignored attributes carry a reason
+
+    $ python3 scripts/ci/ignored-tests.py --check-baseline scripts/ci/ignored-tests-baseline.tsv
+    ignored-tests: baseline matches; 463 ignored attributes total
+
+    $ python3 scripts/ci/check-guard-wiring.py
+    check-guard-wiring: OK (86 files in scripts/ci/, 85 reachable, 77 run by
+    scripts/verify-in-docker.sh, 8 recorded CI-only, 1 exempt)
+
+    $ python3 scripts/ci/test-ignored-tests-baseline-fixture.py
+    OK
+    $ python3 scripts/ci/test-ignored-tests-baseline.py
+    ignored-test baseline: 463 total, 0 approved bare, 0 new
+    $ python3 scripts/ci/test-ignored-tests-reasons.py
+    OK
+
+    $ python3 scripts/ci/classify-open-todos.py --check-doc docs/architecture/todo-open-item-classification.md
+    classify-open-todos: todo-open-item-classification.md matches TODO.md (24 open/partial rows)
+
+    $ python3 scripts/ci/classify-open-todos.py --check-export
+    classify-open-todos: todo-open-items.tsv matches TODO.md (24 open rows plus TOTAL)
+
+    $ python3 scripts/ci/test-check-evidence-paths.py
+    OK
+    $ python3 scripts/ci/check-evidence-paths.py
+    check-evidence-paths: 301 markdown/tsv files scanned, none points at a
+    session-private scratch directory
+
+    $ python3 scripts/ci/test-check-doc-path-refs.py
+    OK
+    $ python3 scripts/ci/check-doc-path-refs.py
+    check-doc-path-refs: 300 Markdown documents scanned against 4876 tracked
+    paths, 154 dangling mention(s), 66 recorded; every link resolves and every
+    dangling mention is recorded and live
+
+    $ python3 scripts/check-doc-l10n.py --links
+    0 broken link(s)
+    $ python3 scripts/check-doc-l10n.py --english
+    0 English prose line(s) remaining
+
+    $ python3 scripts/ci/test-check-skills.py
+    OK (exit 0; the PyYAML cross-check case skips with its note on this host)
+    $ python3 scripts/ci/check-skills.py
+    check-skills: 4 skill(s), all parse, match their directories and resolve
+
+== 8. What cannot pass on this Windows host, each with its mechanism
+
+CI's ubuntu-latest runs all of these green; they are wired into the gate list
+and the workflow. None of them touches a file this change edited.
+
+1. `test-classify-open-todos.py`: FAILED (errors=13). Every case, including the
+   real-document one, dies in fixture setup on `FileNotFoundError: [WinError 2]`
+   from a subprocess the fixture execs. The guards the fixtures exercise are
+   green here on the real tree -- section 7's two classify verdicts.
+2. `l10n-guard-selftest.py`: 0/17 l10n-guard cases passed. The fixture hands a
+   Windows path to WSL bash, which eats the backslashes:
+   /bin/bash: C:Projectschaos-codescriptsl10n-guard.sh: No such file or directory.
+3. `check-doc-l10n-selftest.py`: 34/52 self-test case(s) passed. Eighteen cases
+   inject drift (dropped backticks, invented flag, forged CHAOS twin, an
+   /etc/grok literal, a fence flag typo) and expect drift=True; on this host the
+   guard answers drift=False on the same fixtures.
+4. `test-check-evidence-commands.py`: Ran 22 tests, FAILED (errors=1). The
+   line-number fixture shells out to `grep`, and this host has no grep on PATH:
+   FileNotFoundError WinError 2. The real-repository scan inside the same suite
+   passes.
+5. `test-ignored-tests.py`: Ran 8 tests, FAILED (errors=1). The empty-tree
+   fixture execs `['python3', ...]` and python3 is not an executable name on
+   this host: FileNotFoundError WinError 2. The other three parser suites of the
+   same gate pass (section 7).
+
+== 9. The Windows PTY attempt: the binary builds, the harness is unix-only
+
+The same two commands `scripts/pty-smoke.sh` runs, verbatim on this host:
+
+    $ cargo build --locked -p xai-grok-pager-bin --bin chaos
+    Finished `dev` profile [unoptimized] target(s) in 10m 00s
+    exit 0
+
+    $ PAGER_BINARY=target/debug/chaos cargo test --locked -p xai-grok-pager-pty-harness --test pty_e2e_smoke -- --ignored --test-threads=4
+    error[E0432]: unresolved import ... no `process_has_exited_without_reap` in
+    the root
+    note: found an item that was configured out
+      --> crates/codegen/xai-grok-test-support/src/lib.rs:159:18
+      | #[cfg(unix)]
+      |       ---- the item is gated here
+    error: could not compile `xai-grok-pager-pty-harness` (lib) due to 1 previous error
+    exit 101
+
+The harness lib imports a `#[cfg(unix)]` re-export unconditionally
+(`crates/codegen/xai-grok-pager-pty-harness/src/lib.rs`, the use on line 11), so
+the crate does not compile on Windows at all. That is pre-existing design, not a
+regression: the lib was last touched by 4247f6616 (2026-09-19) and this change
+never edited it; the platform legs' explicit crate lists
+(`.github/workflows/ci.yml`, "cargo test (target-OS crates: ...)") never compile
+the harness. The family's first real execution is therefore the next push's
+ubuntu rust job, which is the design: this repository's own rule is that a
+developer machine is not evidence.
+
+== 10. Files shipped, and what this log does not cover
+
+New, all visible to the git-reading gates (intent-to-add; the script fully
+staged at mode 100755): scripts/pty-smoke.sh, scripts/ci/check-skills.py,
+scripts/ci/test-check-skills.py, and the three SKILL.md under
+.agents/skills/chaos-verify-gates, chaos-release-checklist,
+chaos-tui-verification.
+
+Modified: the six `.chaos`-scan sites (xai-grok-config compat.rs and
+compat_tests.rs, xai-grok-tools skills/discovery.rs, xai-grok-hooks
+discovery.rs, xai-grok-agent discovery.rs, config.rs and plugins/discovery.rs,
+xai-grok-shell config/watcher.rs), the workflow tool descriptions
+(xai-grok-tools grok_build/workflow/mod.rs), the 134 harness test files with
+their 173 reason strings, mermaid_render_subprocess.rs,
+docs/ignored-audit-2026q4.csv (301 rows), docs/ci-test-debt.md (the dated
+entry, the exclusions paragraph, the Risk section), the pager user-guide skills
+chapter (crates/codegen/xai-grok-pager/docs/user-guide/08-skills.md),
+CONTRIBUTING.md (the Real-terminal PTY smoke section), CHAOS.md (the skills
+scan-order row), sync/fork-layer-inventory.md (section 11),
+scripts/verify-in-docker.sh (the skills library gate), and
+.github/workflows/ci.yml (the two steps).
+
+Not covered by anything in this log:
+
+- The PTY family's first end-to-end execution. It happens in CI's ubuntu rust
+  job on the next push; this host cannot compile the unix-only harness lib and
+  has no docker to run the container loop.
+- The container gate loop `scripts/verify-in-docker.sh` itself: it needs a
+  docker daemon and this host has none. The gate list's python legs were run
+  individually instead, as section 7 records.
+- The five Windows-host failures of section 8. CI ubuntu is their authority.
+- Workspace-wide clippy. This host ran fmt over every touched crate, targeted
+  `cargo check --all-targets` and the five targeted suites; the ubuntu rust job
+  runs clippy on the full workspace on every push.
+- The platform legs (macos-14, windows-latest) and their scripts: not run here.

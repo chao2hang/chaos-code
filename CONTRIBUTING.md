@@ -477,6 +477,28 @@ lines that shipped are in it verbatim, so they stay test cases, and near misses
 message containing `|| true`) have to stay quiet. A gate that cries wolf on those
 gets switched off, which is how the three survived as long as they did.
 
+## Real-terminal PTY smoke
+
+CI runs the pager's real-terminal suite on every push; a TUI change should
+run it locally too. The 49 `#[ignore]`'d cases of the `pty_e2e_smoke` family in
+`crates/codegen/xai-grok-pager-pty-harness` boot the real `chaos` binary in a
+pseudo-terminal (welcome screen, quit fences, shift-selection key encodings,
+`chaos wrap` routing), and `scripts/pty-smoke.sh` is the same entry point the
+`rust` CI job uses:
+
+```sh
+scripts/pty-smoke.sh
+```
+
+It builds `xai-grok-pager-bin --bin chaos`, hands the binary to the tests
+through `PAGER_BINARY`, and runs the `pty_e2e_smoke` family capped at four
+concurrent terminals, the ceiling the family header documents. Narrow a failing
+run the way any libtest run narrows:
+
+```sh
+cargo test -p xai-grok-pager-pty-harness --test pty_e2e_smoke -- --ignored --test-threads=4 <name>
+```
+
 ## Remote workspace sessions
 
 Two binaries carry the remote-workspace transport

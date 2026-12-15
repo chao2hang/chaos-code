@@ -6,7 +6,7 @@ use super::common::*;
 /// code-block rows (which never markdown-reflow) overflow the 50-row screen and force the head of
 /// the block into scrollback.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn ansi_scrollback_content_integrity() {
     const HEAD: &str = "HEADSENTINEL7431";
     const TAIL: &str = "TAILSENTINEL7431";

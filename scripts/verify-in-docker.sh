@@ -293,6 +293,14 @@ gates=(
   "evidence paths in docs: python3 scripts/ci/test-check-evidence-paths.py && python3 scripts/ci/check-evidence-paths.py"
   "docs path references: python3 scripts/ci/test-check-doc-path-refs.py && python3 scripts/ci/check-doc-path-refs.py"
   "documented commands: python3 scripts/ci/test-check-evidence-commands.py && python3 scripts/ci/check-evidence-commands.py"
+  # The shipped skills library under `.agents/skills/` is what turns the repo's gate
+  # culture into agent behavior, and the loader that reads it is deliberately forgiving
+  # (directory-name fallback, YAML recovery, silent description truncation, first-seen
+  # dedupe, a depth-capped walk). Every one of those paths turns a defect in a *shipped*
+  # skill into a silent behavior change, so the library gets the same treatment the
+  # guards give themselves: parse, caps, link targets and unique names, with fixtures
+  # proving the gate still bites.
+  "skills library: python3 scripts/ci/test-check-skills.py && python3 scripts/ci/check-skills.py"
   # THIRD-PARTY-NOTICES is a legal artifact with no reader in the repository: 19 000 lines that
   # nobody opens until someone asks which license a shipped binary carries. Two of its defects have
   # no symptom at all -- a pointer at a Part II section that is not in the file, and an entry whose

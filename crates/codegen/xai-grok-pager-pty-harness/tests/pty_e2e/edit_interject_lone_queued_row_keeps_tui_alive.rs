@@ -6,7 +6,7 @@ use super::common::*;
 /// while still in `EditingQueued`, leaving a confirm modal that never renders but consumes every
 /// later key. On a broken binary the probe text never echoes and step 7 times out.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_queue -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_queue -- --ignored; review 2027-01"]
 async fn edit_interject_lone_queued_row_keeps_tui_alive() {
     let content = ContentController::start().await.expect("start content");
     content.set_chunk_delay(Some(Duration::from_millis(150)));

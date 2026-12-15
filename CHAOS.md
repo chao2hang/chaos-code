@@ -99,7 +99,7 @@ cargo run -p xai-grok-pager-bin
 | 路径 | 说明 |
 |------|------|
 | `.chaos/config.toml` / `.grok/config.toml` | 项目 MCP、plugins、permission 等 |
-| `.chaos/skills/` / `.grok/skills/` | 项目 skills（同名时 Chaos 优先） |
+| `.chaos/skills/` / `.grok/skills/` / `.agents/skills/` | 项目 skills（同名时 Chaos 优先；三处都会读取，顺序 `.chaos` → `.grok` → `.agents`，同名排后者不生效） |
 | `.chaos/hooks/` / `.grok/hooks/` | 项目 hooks |
 | `.chaos/agents/` / `.grok/agents/` | 项目 agent 定义 |
 | `.chaos/plugins/` / `.grok/plugins/` | 项目 plugins |

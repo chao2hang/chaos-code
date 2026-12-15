@@ -440,7 +440,7 @@ fn registry_and_defaults_cover_every_cell() {
 #[test]
 fn skill_config_dirs_all_on_lists_every_vendor() {
     assert_eq!(
-        vec![".grok", ".agents", ".claude", ".cursor"],
+        vec![".chaos", ".grok", ".agents", ".claude", ".cursor"],
         CompatConfig::default().skill_config_dirs()
     );
 }
@@ -449,14 +449,20 @@ fn skill_config_dirs_all_on_lists_every_vendor() {
 fn skill_config_dirs_gates_each_vendor() {
     let mut c = CompatConfig::default();
     c.cursor.skills = false;
-    assert_eq!(vec![".grok", ".agents", ".claude"], c.skill_config_dirs());
+    assert_eq!(
+        vec![".chaos", ".grok", ".agents", ".claude"],
+        c.skill_config_dirs()
+    );
 
     c.claude.skills = false;
-    assert_eq!(vec![".grok", ".agents"], c.skill_config_dirs());
+    assert_eq!(vec![".chaos", ".grok", ".agents"], c.skill_config_dirs());
 
     let mut c2 = CompatConfig::default();
     c2.claude.skills = false;
-    assert_eq!(vec![".grok", ".agents", ".cursor"], c2.skill_config_dirs());
+    assert_eq!(
+        vec![".chaos", ".grok", ".agents", ".cursor"],
+        c2.skill_config_dirs()
+    );
 }
 
 #[test]

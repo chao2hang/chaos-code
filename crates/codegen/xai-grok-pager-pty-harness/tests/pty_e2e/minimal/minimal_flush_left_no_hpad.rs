@@ -5,7 +5,7 @@ use crate::common::*;
 /// Minimal mode paints the welcome card edge-to-edge (no outer horizontal pad). The live region's
 /// status, prompt, and info rows and the committed user and agent blocks must share that left edge.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager --test pty_e2e_minimal -- --ignored; review 2027-01"]
+#[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_flush_left_no_hpad() {
     let content = ContentController::start().await.expect("start content");
     content.set_response(format!(
