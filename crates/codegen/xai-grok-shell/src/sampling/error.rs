@@ -100,12 +100,20 @@ pub(crate) fn map_sampling_err_to_acp(err: SamplingError) -> acp::Error {
     // ACP's existing codes conflate HTTP/SSE failures and local bugs. Preserve their
     // code/message contracts, but carry a typed marker for headless's exit decision.
     let (reason, provider_kind) = match &err {
-        SamplingError::Api { status: StatusCode::FORBIDDEN, .. } =>
-            ("permission_denied", None),
+        SamplingError::Api {
+            status: StatusCode::FORBIDDEN,
+            ..
+        } => ("permission_denied", None),
         SamplingError::Api { error_code, .. } => {
             let kind = match error_code {
-                Some(ApiErrorCode::Other(code)) if matches!(code.as_str(), "unsupported_tools" | "unsupported_tools_for_model") =>
-                    Some("provider_unsupported_tools"),
+                Some(ApiErrorCode::Other(code))
+                    if matches!(
+                        code.as_str(),
+                        "unsupported_tools" | "unsupported_tools_for_model"
+                    ) =>
+                {
+                    Some("provider_unsupported_tools")
+                }
                 _ => None,
             };
             ("provider_error", kind)
@@ -136,7 +144,10 @@ pub(crate) fn map_sampling_err_to_acp(err: SamplingError) -> acp::Error {
         Some(data) => serde_json::Map::from_iter([("message".to_owned(), data)]),
         None => serde_json::Map::new(),
     };
-    data.insert(RUN_EXIT_REASON_DATA_KEY.to_owned(), serde_json::json!(reason));
+    data.insert(
+        RUN_EXIT_REASON_DATA_KEY.to_owned(),
+        serde_json::json!(reason),
+    );
     if let Some(kind) = provider_kind {
         data.insert(PROVIDER_KIND_DATA_KEY.to_owned(), serde_json::json!(kind));
     }

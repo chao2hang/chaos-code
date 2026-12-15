@@ -340,7 +340,13 @@ impl HeadlessEmitter {
         self.attach_structured_output(&mut result);
         result
     }
-    fn on_end(&mut self, stop_reason: &str, session_id: &str, request_id: &str, reason: RunExitReason) {
+    fn on_end(
+        &mut self,
+        stop_reason: &str,
+        session_id: &str,
+        request_id: &str,
+        reason: RunExitReason,
+    ) {
         match self.format {
             OutputFormat::Plain => {
                 let _ = self.write_out(b"\n", false);
@@ -391,7 +397,12 @@ impl HeadlessEmitter {
         }
     }
     /// Emit the terminal error; `stop_reason_override` stamps a Messages stop reason (e.g. `max_tokens`).
-    fn on_error(&mut self, message: &str, stop_reason_override: Option<&str>, reason: RunExitReason) {
+    fn on_error(
+        &mut self,
+        message: &str,
+        stop_reason_override: Option<&str>,
+        reason: RunExitReason,
+    ) {
         match self.format {
             OutputFormat::Plain => eprint_line(message),
             OutputFormat::Json => {
@@ -417,10 +428,15 @@ impl HeadlessEmitter {
 }
 fn stamp_terminal_run_reason(lines: &mut [serde_json::Value], reason: RunExitReason) {
     for line in lines {
-        if matches!(line.get("type").and_then(|v| v.as_str()), Some("result" | "end" | "error"))
-            && let Some(obj) = line.as_object_mut()
+        if matches!(
+            line.get("type").and_then(|v| v.as_str()),
+            Some("result" | "end" | "error")
+        ) && let Some(obj) = line.as_object_mut()
         {
-            obj.insert("run".into(), serde_json::json!({"exit_reason": reason.wire()}));
+            obj.insert(
+                "run".into(),
+                serde_json::json!({"exit_reason": reason.wire()}),
+            );
         }
     }
 }

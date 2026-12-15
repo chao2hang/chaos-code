@@ -110,7 +110,11 @@ impl HeadlessFailure {
         }
     }
 
-    pub fn from_prompt_error(error: &acp::Error, message: impl Into<String>, model: Option<&str>) -> Self {
+    pub fn from_prompt_error(
+        error: &acp::Error,
+        message: impl Into<String>,
+        model: Option<&str>,
+    ) -> Self {
         let mut failure = Self::new(RunExitReason::from_prompt_error(error), message, model);
         if failure.reason == RunExitReason::ProviderError {
             failure.kind = match provider_kind_from_error(error) {
@@ -127,7 +131,13 @@ impl HeadlessFailure {
         let model = self.model.as_deref().unwrap_or("unknown");
         let model: String = model
             .chars()
-            .map(|ch| if ch.is_ascii_alphanumeric() || "-._/:@".contains(ch) { ch } else { '_' })
+            .map(|ch| {
+                if ch.is_ascii_alphanumeric() || "-._/:@".contains(ch) {
+                    ch
+                } else {
+                    '_'
+                }
+            })
             .collect();
         format!("chaos: error kind={} model={model}", self.kind)
     }

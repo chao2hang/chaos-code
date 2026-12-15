@@ -1269,7 +1269,9 @@ mod tests {
                 serde_json::json!({ "error": { "message": message } })
             );
             assert!(HttpPromptAdapter::error_rejects_reasoning_effort(&error));
-            assert!(!HttpPromptAdapter::error_wants_reasoning_effort_none(&error));
+            assert!(!HttpPromptAdapter::error_wants_reasoning_effort_none(
+                &error
+            ));
         }
     }
 

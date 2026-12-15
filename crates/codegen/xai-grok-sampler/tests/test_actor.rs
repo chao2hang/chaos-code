@@ -1569,7 +1569,9 @@ async fn function_tools_reasoning_400_retries_once_on_first_and_later_turns() {
     use axum::response::IntoResponse;
     use xai_grok_sampling_types::{ReasoningEffort, ToolSpec};
 
-    let observed = Arc::new(std::sync::Mutex::new(Vec::<(String, serde_json::Value)>::new()));
+    let observed = Arc::new(std::sync::Mutex::new(
+        Vec::<(String, serde_json::Value)>::new(),
+    ));
     let app = Router::new()
         .route(
             "/v1/chat/completions",
@@ -1615,7 +1617,10 @@ async fn function_tools_reasoning_400_retries_once_on_first_and_later_turns() {
             parameters: json!({"type":"object","properties":{}}),
         }];
         let (response, metrics) = handle
-            .submit_and_collect(RequestId::from(format!("provider-400-turn-{turn}")), request)
+            .submit_and_collect(
+                RequestId::from(format!("provider-400-turn-{turn}")),
+                request,
+            )
             .await
             .expect("provider requested explicit none; the corrected retry succeeds");
         assert_eq!(response.assistant_text(), "accepted");
