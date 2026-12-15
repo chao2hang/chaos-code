@@ -8,7 +8,8 @@
 互为对等会话。新增 `list_sessions` 工具把它们列出来（持久化代理 ID、会话 ID、
 标题、工作目录与活动状态，并标出 `[self]`），代理用 `send_subagent_message`
 以代理 ID 即可跨会话发消息；两者共用 `GROK_ACTIVE_AGENT_MESSAGES` 开关
-（默认关闭）。发送路由同步收紧：workflow 子代理与被杀/被取消的子代理统一
+（默认开启，可用 `[features] active_agent_messages = false` 或环境变量
+关闭）。发送路由同步收紧：workflow 子代理与被杀/被取消的子代理统一
 拒绝，非法 ID 直接报 InvalidArguments。详见用户指南 16/17 章。
 
 ### 修复：恢复被 1.0.45 上游合并弄丢的两处分叉功能

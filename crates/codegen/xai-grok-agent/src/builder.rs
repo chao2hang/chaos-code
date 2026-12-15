@@ -587,7 +587,8 @@ impl AgentBuilder {
         self.write_file_enabled = enabled;
         self
     }
-    /// Gates the `send_subagent_message` tool (default: disabled).
+    /// Gates the `send_subagent_message` tool. The builder field itself defaults
+    /// to disabled; production wires the registry value (Chaos-fork: default ON).
     pub fn with_active_agent_messages_enabled(mut self, enabled: bool) -> Self {
         self.active_agent_messages_enabled = enabled;
         self
