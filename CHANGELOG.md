@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.2.0 — 2026-12-15
+
+### 功能：出厂工程流程技能库
+
+`.agents/skills/` 现在随仓库出厂三个中文技能，会话启动即加载：
+`chaos-verify-gates`（验证门禁怎么跑、证据日志怎么写、什么算覆盖）、
+`chaos-release-checklist`（发版链路硬性清单：版本唯一可信源、lockstep、
+签名与 SBOM）与 `chaos-tui-verification`（TUI 真机验证手册）。配套的
+`scripts/ci/check-skills.py` 按加载器的真实语义守护出厂库：frontmatter
+4096 字节上限、description 1024 截断、name 回退目录名、首见去重，
+每一条会把缺陷静默变性的路径都有变异夹具证明守卫仍然咬人。
+
+### 修复：技能目录扫描顺序与幽灵指路
+
+技能/钩子/代理目录的扫描顺序统一为 `.chaos` → `.grok` → `.agents`，
+项目级 `.chaos/` 明确优先（加载器首见去重，先扫到的名字生效），
+修复文档声称与代码行为不一致的漂移。用户指南 08 章的起草新技能流程
+改走本分叉自带的 `.agents/skills/`，workflow 工具描述里指向上游才有的
+`create-workflow` 技能的说法一并清除。
+
+4 处共享状态读取在持锁线程 panic 后会静默退化（`.lock().ok()` 把中毒
+互斥锁当作空值），改为恢复语义（`PoisonError::into_inner` /
+`ReadWriteOrRecover`），一次 panic 不再把会话与配置状态读成默认值。
+
+### 工程：真机 PTY 冒烟族接入 CI
+
+`scripts/pty-smoke.sh` 把 49 个 `#[ignore]` 的真终端 PTY 用例
+（`pty_e2e_smoke` 目标，每例在伪终端里启动真实 `chaos` 二进制）接进
+Linux CI 腿——此前该族在本分叉从未自动执行过。134 个测试文件的
+173 处 `#[ignore]` 指引同步更正为实际所在的
+`-p xai-grok-pager-pty-harness`。
+
+metric-labels、timeout-child、cwd-change、spawn-cwd、platform-gated
+五道 CI 门禁恢复绿色：6 个测试文件补上 cwd 恢复守卫并把硬编码 `/tmp`
+改为跨平台临时目录，终端工具的 unix 专属测试加 `#[cfg(unix)]` 门控，
+允许清单与基线同步更新，平台门禁台账按当前树重生成（1410 行）。
+三个 docker 验收实验室（install.sh 安装、npm 安装、容器门禁全量）从
+过期 72 天的台账行改为 `docker-labs.yml` 的手动调度作业，由 runner
+兑现「CI 能跑的实验室必须由 CI 跑」。
+
 ## 1.1.0 — 2026-12-15
 
 ### 功能：对等根会话发现与跨会话消息
