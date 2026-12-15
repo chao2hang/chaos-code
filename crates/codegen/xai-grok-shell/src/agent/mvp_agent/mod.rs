@@ -1233,6 +1233,7 @@ mod agent_runtime;
 mod code_nav;
 mod folder_trust_prompt;
 mod heap_profile;
+mod peer_sessions;
 mod resource_telemetry;
 mod session_registry;
 mod session_lifecycle;

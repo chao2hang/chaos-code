@@ -47,7 +47,8 @@ pub fn resolve_delivery(
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 pub struct SendSubagentMessageInput {
-    /// The durable agent ID of the target subagent.
+    /// The durable agent ID of the target: one of this session's subagents,
+    /// or a resident peer root session discovered with `list_sessions`.
     pub subagent_id: String,
     /// Text to send to the subagent.
     pub text: String,
@@ -206,7 +207,11 @@ impl crate::types::tool_metadata::ToolMetadata for SendSubagentMessageTool {
     }
 
     fn description_template(&self) -> &str {
-        "Send a message to a subagent that this session owns. \
+        "Send a message to another agent session. \
+         The target may be a subagent this session owns or a resident peer root session \
+         addressed by its durable agent ID (discovered with list_sessions). \
+         A running target receives the message mid-turn at its next safe point; \
+         an idle or completed target runs the text as its next turn. \
          An eligible completed subagent resumes with the same identity. \
          Use this tool to add a fact or correct a wrong target. \
          Do not use this tool to tell a subagent to stop, send its result now, or stop reading and start writing. \
@@ -284,11 +289,23 @@ impl xai_tool_runtime::Tool for SendSubagentMessageTool {
             let (Some(0), Some(backend)) = (depth, backend) else {
                 return Ok(SendSubagentMessageOutput::Unsupported);
             };
-            let request = match ActiveAgentMessageRequest::try_new_with_operation(
-                input.subagent_id,
-                input.text,
-                operation,
-            ) {
+            // A durable agent ID addresses either one of this session's own
+            // children or a resident peer root session (discovered via
+            // `list_sessions`); the coordinator routes both. Anything that does
+            // not parse as an agent ID is the legacy child-id form.
+            let request = match xai_message_delivery_core::AgentId::parse(&input.subagent_id) {
+                Some(agent_id) => ActiveAgentMessageRequest::try_from_parts(
+                    ActiveMessageTarget::Agent { agent_id },
+                    input.text,
+                    operation,
+                ),
+                None => ActiveAgentMessageRequest::try_new_with_operation(
+                    input.subagent_id,
+                    input.text,
+                    operation,
+                ),
+            };
+            let request = match request {
                 Ok(request) => request,
                 Err(outcome) => return Ok(outcome.into()),
             };

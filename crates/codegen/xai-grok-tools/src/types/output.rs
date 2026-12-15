@@ -1,3 +1,4 @@
+use crate::implementations::grok_build::list_sessions::ListSessionsOutput;
 use crate::implementations::grok_build::send_subagent_message::SendSubagentMessageOutput;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -591,6 +592,7 @@ pub enum ToolOutput {
     AskUserQuestion(AskUserQuestionOutput),
     #[serde(alias = "SendAgentMessage")]
     SendSubagentMessage(SendSubagentMessageOutput),
+    ListSessions(ListSessionsOutput),
     Monitor(crate::implementations::grok_build::monitor::types::MonitorOutput),
     SchedulerCreate(crate::implementations::grok_build::scheduler::create::SchedulerCreateOutput),
     SchedulerDelete(crate::implementations::grok_build::scheduler::delete::SchedulerDeleteOutput),
@@ -910,6 +912,7 @@ impl ToolOutput {
                 | AskUserQuestionOutput::UserAnswered { message },
             ) => message.clone(),
             ToolOutput::SendSubagentMessage(output) => output.to_string(),
+            ToolOutput::ListSessions(output) => output.to_string(),
             ToolOutput::Monitor(o) => {
                 if o.persistent {
                     format!(

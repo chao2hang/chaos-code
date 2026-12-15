@@ -959,6 +959,35 @@ pub struct SubagentDescribeRequest {
     pub respond_to: oneshot::Sender<SubagentDescribeOutcome>,
 }
 
+/// One resident peer root session, as seen by the `list_sessions` discovery tool.
+/// Fields mirror the dashboard roster row plus the durable agent identity a
+/// sender needs to address the session with `send_subagent_message`.
+#[derive(
+    Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq, schemars::JsonSchema,
+)]
+pub struct PeerSessionSnapshot {
+    /// Durable agent ID; the `subagent_id` a sender passes to address this session.
+    pub agent_id: String,
+    pub session_id: String,
+    /// Generated/display title, if known; callers fall back to cwd or ids.
+    pub title: Option<String>,
+    pub cwd: String,
+    /// Coarse activity as rendered on the dashboard (`working` / `idle` / `needs_input`).
+    pub activity: String,
+    /// `true` when this row is the requesting session itself.
+    pub is_self: bool,
+}
+
+/// `SubagentEvent::ListPeerSessions`: snapshot every resident peer root session
+/// from the host, marking the requester's own row.
+#[derive(Educe)]
+#[educe(Debug)]
+pub struct SubagentListPeerSessionsRequest {
+    pub request_session_id: String,
+    #[educe(Debug(ignore))]
+    pub respond_to: oneshot::Sender<Vec<PeerSessionSnapshot>>,
+}
+
 /// Coordinator message enum. Kept exhaustive so every actor command is handled.
 pub enum SubagentEvent {
     Spawn(SubagentSpawnRequest),
@@ -993,6 +1022,7 @@ pub enum SubagentEvent {
     ValidateType(SubagentValidateTypeRequest),
     DescribeType(SubagentDescribeRequest),
     LoopUnitActive(SubagentLoopUnitActiveRequest),
+    ListPeerSessions(SubagentListPeerSessionsRequest),
 }
 
 // Resource types

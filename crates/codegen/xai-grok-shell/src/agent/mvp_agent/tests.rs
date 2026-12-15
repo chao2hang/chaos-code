@@ -1193,6 +1193,16 @@ fn file_toolset_override_invalid_config_returns_error() {
     assert!(err.is_err());
     assert!(err.unwrap_err().contains("unknown"));
 }
+/// `AbsPathBuf` demands a platform-absolute path; `/tmp` only qualifies on unix.
+#[cfg(not(windows))]
+fn test_handle_cwd() -> std::path::PathBuf {
+    std::path::PathBuf::from("/tmp")
+}
+#[cfg(windows)]
+fn test_handle_cwd() -> std::path::PathBuf {
+    std::env::temp_dir()
+}
+
 /// Requires a tokio runtime for SessionSignalsHandle::new().
 pub(super) fn make_test_handle(
     model: &str,
@@ -1245,7 +1255,7 @@ pub(super) fn make_test_handle(
         upload_queue: Arc::new(OnceLock::new()),
         upload_failures_since_success: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         tool_context: crate::tools::ToolContext::new_local_context(
-            xai_grok_paths::AbsPathBuf::new(std::path::PathBuf::from("/tmp")).unwrap(),
+            xai_grok_paths::AbsPathBuf::new(test_handle_cwd()).unwrap(),
             std::sync::Arc::new(xai_grok_workspace::file_system::LocalFs::new(
                 std::path::PathBuf::from("/tmp"),
             )),
@@ -9510,4 +9520,113 @@ fn user_message_echo_session_meta_outranks_the_client_that_started_the_process()
     assert!(!wanted(None, init_advertising_user_message_echo(false)));
     assert!(!wanted(Some(acp::Meta::new()), says_nothing()));
     assert!(!wanted(None, says_nothing()));
+}
+
+/// The `list_sessions` roster: every live local root with its dashboard
+/// fields; headless roots and directory entries without a resident host stay
+/// invisible to peer discovery.
+#[tokio::test(flavor = "current_thread")]
+async fn resident_peer_sessions_list_live_local_roots_only() {
+    let agent = build_minimal_agent_for_tests();
+    let sid_a = acp::SessionId::new("sess-peer-a");
+    let sid_b = acp::SessionId::new("sess-peer-b");
+    let sid_c = acp::SessionId::new("sess-peer-c");
+    for sid in [&sid_a, &sid_b, &sid_c] {
+        let (handle, _tx, _rx) = make_live_session_handle(sid, None);
+        agent.insert_resident(sid, handle);
+    }
+    agent.session_registry.mark_headless(&sid_c);
+    let identity_a = test_root_identity(0xA1, 0xB1);
+    let identity_b = test_root_identity(0xA2, 0xB2);
+    {
+        let mut directory = agent.session_registry.agent_directory.borrow_mut();
+        directory.register_root(sid_a.clone(), identity_a);
+        directory.register_root(sid_b.clone(), identity_b);
+        directory.register_root(sid_c.clone(), test_root_identity(0xA3, 0xB3));
+        directory.register_root(
+            acp::SessionId::new("sess-peer-ghost"),
+            test_root_identity(0xA4, 0xB4),
+        );
+    }
+    agent.resident_roster_titles.borrow_mut().insert(
+        "sess-peer-a".to_owned(),
+        (Some("Peer A".to_owned()), None),
+    );
+
+    let sessions = agent.resident_peer_sessions();
+    assert_eq!(2, sessions.len(), "headless and hostless roots are excluded");
+    let row_a = sessions
+        .iter()
+        .find(|s| s.session_id == "sess-peer-a")
+        .expect("titled root row");
+    assert_eq!(xai_message_delivery_core::AgentId::mint(0xA1).to_string(), row_a.agent_id);
+    assert_eq!(Some("Peer A".to_owned()), row_a.title);
+    assert_eq!("/tmp", row_a.cwd);
+    assert_eq!("idle", row_a.activity);
+    assert!(!row_a.is_self, "the coordinator layer marks self rows");
+    let row_b = sessions
+        .iter()
+        .find(|s| s.session_id == "sess-peer-b")
+        .expect("untitled root row");
+    assert_eq!(None, row_b.title);
+}
+
+/// Root-control resolution for `send_subagent_message` peer targets: identity
+/// and label come from the directory snapshot plus the dashboard caches, and
+/// the receipt drain must keep the control's sink open for admissions.
+#[tokio::test(flavor = "current_thread")]
+async fn resolve_root_control_matches_identity_and_builds_dashboard_label() {
+    use xai_grok_tools::implementations::grok_build::task::root_control::{
+        RootControl as _, RootReceiptSink as _, UserInputGeneration,
+    };
+    let agent = build_minimal_agent_for_tests();
+    let sid = acp::SessionId::new("sess-peer-target");
+    let (handle, _tx, _rx) = make_live_session_handle(&sid, None);
+    agent.insert_resident(&sid, handle);
+    let identity = test_root_identity(0xC1, 0xC2);
+    let snapshot = agent
+        .session_registry
+        .agent_directory
+        .borrow_mut()
+        .register_root(sid.clone(), identity);
+    agent.resident_roster_titles.borrow_mut().insert(
+        "sess-peer-target".to_owned(),
+        (Some("Peer Target".to_owned()), None),
+    );
+    agent.session_registry.agent_directory.borrow_mut().register_root(
+        acp::SessionId::new("sess-peer-ghost"),
+        test_root_identity(0xD1, 0xD2),
+    );
+
+    let control = agent
+        .resolve_root_control_by_agent(&snapshot.agent_id)
+        .expect("resident root resolves by agent id");
+    assert_eq!(&snapshot.agent_id, control.agent_id());
+    assert_eq!("sess-peer-target", control.session_id());
+    assert_eq!(&snapshot.attempt_id, control.attempt_id());
+    assert_eq!(snapshot.generation, control.generation());
+    assert_eq!("Peer Target (/tmp)", control.label());
+    assert_eq!(
+        UserInputGeneration::new(0),
+        control.user_input_generation()
+    );
+    assert!(
+        !control.receipt_sink().is_closed(),
+        "the receipt drain holds the sink open for the control's lifetime"
+    );
+    assert_eq!(
+        "sess-peer-target",
+        agent
+            .resolve_root_control_by_session("sess-peer-target")
+            .expect("resident root resolves by session id")
+            .session_id()
+    );
+    assert!(agent
+        .resolve_root_control_by_agent(&xai_message_delivery_core::AgentId::mint(0xDEAD))
+        .is_none());
+    assert!(agent.resolve_root_control_by_session("no-such-session").is_none());
+    assert!(
+        agent.resolve_root_control_by_session("sess-peer-ghost").is_none(),
+        "a directory entry without a resident host cannot be addressed"
+    );
 }

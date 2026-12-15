@@ -861,6 +861,21 @@ impl AgentBuilder {
                 .tools
                 .retain(|tool| !is_active_agent_message(tool));
         }
+        // Peer-session discovery rides the same feature gate as active-agent
+        // messaging. Identified by id so it never collides with the
+        // kind-based predicate above.
+        let list_sessions = xai_grok_tools::registry::types::ToolConfig::for_tool::<
+            xai_grok_tools::implementations::grok_build::ListSessionsTool,
+        >();
+        let is_list_sessions =
+            |tool: &xai_grok_tools::registry::types::ToolConfig| tool.id == list_sessions.id;
+        if can_inject_active_agent_message {
+            if !tool_config.tools.iter().any(is_list_sessions) {
+                tool_config.tools.push(list_sessions);
+            }
+        } else if !self.active_agent_messages_enabled || !within_capability_ceiling {
+            tool_config.tools.retain(|tool| !is_list_sessions(tool));
+        }
         if self.memory_backend.is_none() {
             let grok_build_ns = xai_grok_tools::types::tool::ToolNamespace::GrokBuild.to_string();
             let mem_search_id = format!(

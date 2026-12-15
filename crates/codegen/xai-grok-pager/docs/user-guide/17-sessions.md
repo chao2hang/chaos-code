@@ -138,6 +138,26 @@ chaos --resume <session-id-or-title>
 
 ---
 
+## 多会话协作
+
+同一个 Chaos 进程里可以同时驻留多个顶层会话 —— 看板里打开的、`/fork` 派生的、
+`/resume` 恢复的都算。这些会话互为对等会话：代理可以用 `list_sessions` 工具把它们
+列出来，再用 `send_subagent_message` 跨会话发消息。
+
+`list_sessions` 与 `send_subagent_message` 共用同一个开关（`GROK_ACTIVE_AGENT_MESSAGES`
+或 `[features] active_agent_messages`，默认关闭）。列表里的每一行给出目标会话的
+持久化代理 ID（作为 `send_subagent_message` 的 `subagent_id` 传入即可寻址该会话）、
+会话 ID、标题、工作目录与活动状态（`working` / `idle` / `needs_input` 等），并标出
+哪一行是自己（`[self]`）。列表只收录身份已持久化、并且当前驻留在同一进程里的顶层
+会话；无头会话与驻留在其他进程里的会话不会出现。
+
+跨会话消息的投递方式与发给子代理相同：`steer`（默认）在目标会话运行中的回合的下一个
+安全点并入；`queue` 排队成目标会话的下一个回合；`interject` 插队，用来打断正卡在
+后台工作上的目标会话。配额、防自环与各种失败结局见
+[子代理](16-subagents.md#给子代理发消息)。
+
+---
+
 ## rewind 命令
 
 `/rewind`（别名 `/undo`）把对话回退到更早的一轮，并丢掉其后的轮次。那一轮之后对文件做的改动原样留在磁盘上。
