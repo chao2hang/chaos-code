@@ -218,7 +218,7 @@ Chaos 还会读取以下各层，靠后的行优先，除非 requirements 的 pi
 
 | 键 | 类型 / 取值 | requirements.toml 可否设置 | managed_config.toml 是否生效 | 说明 |
 | --- | --- | --- | --- | --- |
-| `features.active_agent_messages` | `boolean` | `pin` | `user` | 启用或禁用 `active_agent_messages`。默认 false。另见 `GROK_ACTIVE_AGENT_MESSAGES`。 |
+| `features.active_agent_messages` | `boolean` | `pin` | `user` | 启用或禁用 `active_agent_messages`。默认 true。另见 `GROK_ACTIVE_AGENT_MESSAGES`。 |
 | `features.ask_user_question` | `boolean` | `pin` | `user` | 启用或禁用 `ask_user_question`。默认 true。另见 `GROK_ASK_USER_QUESTION`。 |
 | `features.auto_wake` | `boolean` | `pin` | `user` | 启用或禁用 `auto_wake`。默认 true。另见 `GROK_AUTO_WAKE`。 |
 | `features.backend_tools` | `boolean` | `pin` | `user` | 启用或禁用 `backend_tools`。默认 true。另见 `GROK_BACKEND_SEARCH`。 |

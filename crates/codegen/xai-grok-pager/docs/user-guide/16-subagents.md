@@ -170,8 +170,8 @@ description = "Path to write review notes"
 
 ### 给子代理发消息
 
-`send_subagent_message` 工具默认关闭。用 `GROK_ACTIVE_AGENT_MESSAGES` 或
-`[features] active_agent_messages` 打开。
+`send_subagent_message` 工具默认开启。用 `GROK_ACTIVE_AGENT_MESSAGES=0` 或
+`[features] active_agent_messages = false` 关闭。
 
 根会话可以给自己拥有的子代理发后续消息，也可以给驻留在同一进程里的其他根会话
 （对等会话）发。开关打开后，被授予该工具的子代理也会拿到它：

@@ -327,7 +327,7 @@ T1-7c / T1-7d 原本要把上游增量与本轮行为注记写进 `04`、`10`、
 | 58 | 活动后缀是中文：`思考中`、`回复中`、`运行: cargo test`、`运行工具`、`压缩中`、`重试中 (2/3)`（半角括号加空格）。译文里的例子按这些写 | `app/subagent.rs:891-931` |
 | 59 | 仍是英文、译文要保留英文的界面串：`resumed`、`forked` 徽章、`[Dashboard]`、`[‹]`、`[›]`、`Subagent ID: `、`Message:` | `app/subagent.rs:816-823`；`views/dashboard/render.rs:3892`；`scrollback/blocks/tool/sent_message.rs:222`、`:243` |
 | 60 | 嵌套深度上限确实是 1（`MAX_SUBAGENT_DEPTH = 1`），超限报 `Subagent depth limit exceeded (current depth: …, max: …)` | `xai-grok-tools/src/implementations/grok_build/task/mod.rs:39-46`、`:430-435` |
-| 61 | `send_subagent_message` 默认关闭，由 `[features] active_agent_messages`（环境变量 `GROK_ACTIVE_AGENT_MESSAGES`）打开，默认值是 `false` | `xai-grok-config-types/src/registry.rs:221-225`；`xai-grok-agent/src/builder.rs:96`、`:230` |
+| 61 | `send_subagent_message` 默认开启，由 `[features] active_agent_messages`（环境变量 `GROK_ACTIVE_AGENT_MESSAGES`）关闭，默认值是 `true` | `xai-grok-config-types/src/registry.rs:305-313`；`xai-grok-agent/src/builder.rs:852-877`；`xai-grok-shell/src/session/agent_rebuild.rs:325` |
 | 62 | 能力模式的四个取值 `read-only` / `read-write` / `execute` / `all` 属实（另有 `readonly`、`read_only`、`ReadOnly` 等别名） | `common/xai-tool-types/src/task.rs:166-185` |
 | 63 | agent frontmatter 的 `mcpInheritance` 属实：省略即 `All`，映射只允许一个键，四态 `all` / `none` / `named` / `except` 各有解析测试 | `xai-grok-agent/src/config.rs:872`、`:1040`、`:1570`、`:2727-2746` |
 | 64 | 项目级路径写 `.chaos/…` 是本分叉的正确写法：项目配置根按「已存在的 `.chaos` → 已存在的 `.grok` → 默认 `.chaos`」解析，合并时两者都读 | `xai-grok-config/src/paths.rs:60-82` |

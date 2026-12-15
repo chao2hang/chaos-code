@@ -307,7 +307,8 @@ pub const FEATURES: &[FeatureSpec] = &[
         key: "active_agent_messages",
         path: "features.active_agent_messages",
         env: "GROK_ACTIVE_AGENT_MESSAGES",
-        default_enabled: false,
+        // Chaos-fork: default ON — peer root sessions are this fork's core workflow.
+        default_enabled: true,
         remote: Some(|settings| settings.active_agent_messages_enabled),
         capability: None,
     },

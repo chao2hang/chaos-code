@@ -145,7 +145,7 @@ chaos --resume <session-id-or-title>
 列出来，再用 `send_subagent_message` 跨会话发消息。
 
 `list_sessions` 与 `send_subagent_message` 共用同一个开关（`GROK_ACTIVE_AGENT_MESSAGES`
-或 `[features] active_agent_messages`，默认关闭）。列表里的每一行给出目标会话的
+或 `[features] active_agent_messages`，默认开启）。列表里的每一行给出目标会话的
 持久化代理 ID（作为 `send_subagent_message` 的 `subagent_id` 传入即可寻址该会话）、
 会话 ID、标题、工作目录与活动状态（`working` / `idle` / `needs_input` 等），并标出
 哪一行是自己（`[self]`）。列表只收录身份已持久化、并且当前驻留在同一进程里的顶层
