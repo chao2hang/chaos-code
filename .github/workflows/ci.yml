@@ -105,6 +105,11 @@ jobs:
       # `scripts/ci/docker-entry-ci-only.tsv` records why the container does not run it.
       - name: third-party notices coverage
         run: |
+          # `cargo check` above downloads only the host target's crates, but the lock also
+          # carries crates gated on other platforms, and check-notices-coverage.py reads the
+          # whole lock through `cargo metadata --frozen`, which refuses the HTTP a cold
+          # registry would need. Fetch the whole lock first; rust-cache keeps it warm.
+          cargo fetch --locked
           python3 scripts/ci/test-check-notices-coverage.py
           python3 scripts/ci/check-notices-coverage.py
 

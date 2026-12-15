@@ -18,4 +18,3 @@
 #
 # A row is stale the moment nothing matches it, and a stale row is a failure: the code it
 # excused is gone and the exemption went with it.
-crates/codegen/xai-grok-shell/src/agent/mvp_agent/turn_end.rs::git_read	unknown-helper	built by tokio::process::Command::from(xai_tty_utils::git_command()); from() resolves ambiguously here, and the next statement sets kill_on_drop(true), so the budget kills the child

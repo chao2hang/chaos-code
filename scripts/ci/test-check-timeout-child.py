@@ -23,6 +23,10 @@ Decisions pinned here, in the order the cases appear:
   `kill_on_drop(false)` is a finding of its own, because that is the default.
 - a mutator or a builder is read from its body, which is how most correct sites in this
   repository are correct; a call with no readable body is reported instead of assumed fine.
+- a `Command::from(..)` conversion is read through to the expression inside it: tokio's
+  `From<std::process::Command>` copies the program and the arguments and leaves the kill flag
+  at its default, so same-named `from` helpers elsewhere in the tree cannot make the
+  conversion ambiguous; the answer is the inner builder's plus the chain after the binding.
 - helper names resolve inside the calling crate first, so two crates may define `git_command`
   with different answers; two such definitions inside one crate are reported rather than
   resolved by whichever one the scanner reached last, and a method of the same name is excluded
@@ -422,6 +426,62 @@ pub async fn run_it(cwd: &std::path::Path) -> std::io::Result<()> {
 }
 """
         self.green({"app/src/lib.rs": source})
+
+    def test_a_from_conversion_reads_through_to_the_inner_builder(self) -> None:
+        """The shipped tree reaches its commands through `tokio::process::Command::from`, and
+        `From` impls whose signatures mention Command are helpers like any other fn: two of
+        them with different answers used to read the whole conversion as ambiguous even with
+        kill_on_drop(true) set on the chain right below it."""
+        tree = {
+            "crates/xai-tty-utils/src/lib.rs": """
+pub fn git_command() -> std::process::Command {
+    std::process::Command::new("git")
+}
+""",
+            "crates/a/src/lib.rs": """
+pub fn from(cmd: std::process::Command) -> tokio::process::Command {
+    let _ = cmd;
+    let mut converted = tokio::process::Command::new("git");
+    converted.kill_on_drop(true);
+    converted
+}
+""",
+            "crates/b/src/lib.rs": """
+pub fn from(cmd: std::process::Command) -> tokio::process::Command {
+    let _ = cmd;
+    tokio::process::Command::new("git")
+}
+""",
+            "app/src/lib.rs": HEAD + """
+async fn run_it() -> std::io::Result<()> {
+    let mut cmd = tokio::process::Command::from(xai_tty_utils::git_command());
+    cmd.current_dir(".").kill_on_drop(true);
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(1), cmd.output()).await;
+    Ok(())
+}
+""",
+        }
+        self.green(tree)
+
+    def test_a_from_conversion_still_needs_the_flag_on_the_path(self) -> None:
+        """Reading through the conversion is not an exemption: the inner builder's answer is
+        only half of it, and without kill_on_drop(true) anywhere on the path the site stays
+        a finding."""
+        tree = {
+            "crates/xai-tty-utils/src/lib.rs": """
+pub fn git_command() -> std::process::Command {
+    std::process::Command::new("git")
+}
+""",
+            "app/src/lib.rs": HEAD + """
+async fn run_it() -> std::io::Result<()> {
+    let mut cmd = tokio::process::Command::from(xai_tty_utils::git_command());
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(1), cmd.output()).await;
+    Ok(())
+}
+""",
+        }
+        self.red(tree, "no-kill-on-drop", "app/src/lib.rs::run_it")
 
 
 class CommandKind(Tree):

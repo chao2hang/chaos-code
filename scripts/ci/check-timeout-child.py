@@ -484,6 +484,22 @@ def source_verdict(source: str, helpers: Helpers, crate: str, tokio_import: bool
     call = CALL_HEAD.match(source.strip())
     if call:
         quals = [q for q in (call.group("quals") or "").split("::") if q]
+        if call.group("name") == "from" and quals and quals[-1] == "Command":
+            # `tokio::process::Command::from(std_cmd)` copies the program, the arguments and
+            # the environment, and the kill flag starts from its default: the conversion has
+            # no answer of its own, so the expression inside is the one to read, and the
+            # statements after the binding still count. `From` impls are fns like any other,
+            # so without this branch every conversion reads as unknown-helper -- or worse, as
+            # `from()` "defined more than once" -- even when the chain right below sets
+            # kill_on_drop(true).
+            inner, _ = balanced(source.strip(), call.end() - 1)
+            verdict, category, detail, _std = source_verdict(
+                inner, helpers, crate, tokio_import, std_import)
+            if category:
+                return NO_ANSWER, category, detail, False
+            if verdict == "plain" and KILL_TRUE.search(source):
+                return "kills", "", detail, False
+            return verdict, "", detail, False
         helper = helpers.lookup(quals, call.group("name"), crate)
         if helper is None:
             return (NO_ANSWER, "unknown-helper",
