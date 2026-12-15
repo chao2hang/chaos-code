@@ -1569,6 +1569,8 @@ async fn function_tools_reasoning_400_retries_once_on_first_and_later_turns() {
     use axum::response::IntoResponse;
     use xai_grok_sampling_types::{ReasoningEffort, ToolSpec};
 
+    type ObservedRequests = Arc<std::sync::Mutex<Vec<(String, serde_json::Value)>>>;
+
     let observed = Arc::new(std::sync::Mutex::new(
         Vec::<(String, serde_json::Value)>::new(),
     ));
@@ -1576,7 +1578,7 @@ async fn function_tools_reasoning_400_retries_once_on_first_and_later_turns() {
         .route(
             "/v1/chat/completions",
             post(
-                |State(observed): State<Arc<std::sync::Mutex<Vec<(String, serde_json::Value)>>>>,
+                |State(observed): State<ObservedRequests>,
                  headers: HeaderMap,
                  axum::Json(body): axum::Json<serde_json::Value>| async move {
                     let identity = headers
