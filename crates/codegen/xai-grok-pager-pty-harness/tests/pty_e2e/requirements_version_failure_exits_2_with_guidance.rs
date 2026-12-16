@@ -28,7 +28,9 @@ async fn requirements_version_failure_exits_2_with_guidance() {
     )
     .expect("spawn pager");
 
-    let msg = "Update Grok to a version the policy allows";
+    // The guidance was localized with the rest of the TUI (xai-grok-pager-bin main):
+    // assert the stable fragment of the current Chinese line, not the old English wording.
+    let msg = "请将 Chaos 更新到策略允许的版本";
     // The observed flake was an empty screen and empty raw output (the child had produced no bytes
     // yet), not a wrong exit or guidance.
     let deadline = Instant::now() + Duration::from_secs(120);

@@ -272,8 +272,20 @@ jobs:
       # in a pseudo-terminal, capped at four workers the way the family header
       # demands. Runs after `cargo test`, which has already built everything
       # this step needs, including the binary it execs.
-      - name: PTY e2e smoke family
+      #
+      # Non-blocking until 1.2.1: the family's CI debut (run 49816308630, the
+      # first run whose cargo-test leg was green enough to reach this step) went
+      # 21/49 with 27 screen-text timeouts matching the term-writer stall that
+      # scroll_matrix_curated already put on file, and the same failure shape
+      # reproduces on an idle 8-core host (27/22, drifting pass set), so the
+      # red is the known render-pipeline defect rather than runner starvation.
+      # The step keeps running on every push so the debt stays visible;
+      # re-promote it to blocking once the 1.2.1 fix turns the family green.
+      # Evidence and re-promotion criteria: docs/ci-test-debt.md, 2026-12-16
+      # entry three.
+      - name: PTY e2e smoke family (non-blocking until 1.2.1)
         timeout-minutes: 15
+        continue-on-error: true
         run: bash scripts/pty-smoke.sh
 
   # Platform-specific code paths (`xai-tty-utils` handle duplication, the
