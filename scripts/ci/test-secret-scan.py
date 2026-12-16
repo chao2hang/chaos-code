@@ -21,8 +21,17 @@ the worst case, so these fixtures pin both directions:
 On its first run the canary caught a third blindness path that stacked on the
 mawk ones: the binary-skip check passed `grep -q $'\0'`, and bash cannot put
 a NUL in an argv string, so that was an empty pattern matching every
-non-empty file -- every small text file was skipped as "binary" and the
-content rules only ever ran on files big enough to SIGPIPE the pipeline.
+non-empty file -- every small text file was skipped as "binary". The
+`grep -qI ''` replacement then opened a fourth: under pipefail, any file
+bigger than the pipe buffer SIGPIPEd cat and 141 read as "binary", so large
+text files were skipped too -- pinned below by a canary past the 8 KiB head
+window. The check is now a pure-bash NUL probe that no pipeline component
+can flip, and when a canary still escapes, the failure dumps the resolved
+path and version of every tool in the pipeline: the suite's first CI round
+on GitHub's ubuntu-26.04 image (run 49855161911) escaped while the
+resolute archive's grep 3.12 and gawk 5.3.2 passed these same probes under
+Debian's coreutils, so the environment itself had to become part of the
+report.
 
 Run them wherever the scan itself runs: an awk that cannot do intervals fails
 the canary (mawk-as-literals) or the floor (mawk-20250131), and the failure
@@ -34,6 +43,7 @@ names the environment rather than letting a clean verdict through.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -55,6 +65,35 @@ def scan(files: list[str], cwd: Path) -> subprocess.CompletedProcess:
     )
 
 
+def toolchain_dump() -> str:
+    """Resolved path and version of everything the content rules run through.
+
+    A canary that escapes is an environment claim, not just a failure: the
+    first CI round on GitHub's ubuntu-26.04 image escaped with the same
+    grep/gawk binaries passing these probes under Debian, so the report has
+    to carry the environment with it.
+    """
+    lines = []
+    for tool, args in (
+        ("bash", ("--version",)),
+        ("cat", ("--version",)),
+        ("head", ("--version",)),
+        ("grep", ("--version",)),
+        ("awk", ("-W", "version")),
+        ("gawk", ("-W", "version")),
+    ):
+        path = shutil.which(tool)
+        if path is None:
+            lines.append(f"{tool}: not on PATH")
+            continue
+        proc = subprocess.run(
+            (path, *args), capture_output=True, text=True, timeout=15
+        )
+        first = (proc.stdout or proc.stderr).strip().splitlines()
+        lines.append(f"{tool}: {path} [{first[0] if first else 'no version output'}]")
+    return "\n".join(lines)
+
+
 @unittest.skipIf(os.name == "nt", "the scanner is a bash script")
 class SecretScanTests(unittest.TestCase):
     """The scanner is driven over a generated tree; the repository is read-only."""
@@ -71,7 +110,9 @@ class SecretScanTests(unittest.TestCase):
         path.write_text(body, encoding="utf-8")
 
     def assert_caught(self, rel: str, proc: subprocess.CompletedProcess) -> None:
-        self.assertNotEqual(proc.returncode, 0, f"canary escaped\nstdout: {proc.stdout}")
+        self.assertNotEqual(
+            proc.returncode, 0, f"canary escaped\nstdout: {proc.stdout}\ntoolchain:\n{toolchain_dump()}"
+        )
         self.assertIn(rel, proc.stderr)
         self.assertRegex(proc.stderr, r"line \d+")
         self.assertNotIn("sk-supersecret", proc.stderr, "findings must print line numbers only")
@@ -84,9 +125,9 @@ class SecretScanTests(unittest.TestCase):
         # that treats `{n,}` as literals fails here with zero findings.
         self.write(
             "src/config.rs",
-            'let conf = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789";\n'
-            'let key = "sk-abcdefghijklmnopqrstuvwxyz0123456789";\n'
-            "XAI_API_KEY=abcdefghijklmnopqrstuvwxyz012345\n",
+            'let conf = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789";\n'  # secret-scan:allow: deliberate canary -- shape alone cannot tell a fixture from a leak.
+            'let key = "sk-abcdefghijklmnopqrstuvwxyz0123456789";\n'  # secret-scan:allow: deliberate canary -- shape alone cannot tell a fixture from a leak.
+            "XAI_API_KEY=abcdefghijklmnopqrstuvwxyz012345\n",  # secret-scan:allow: deliberate canary -- shape alone cannot tell a fixture from a leak.
         )
         proc = scan(["src/config.rs"], self.tree)
         self.assert_caught("src/config.rs", proc)
@@ -94,10 +135,10 @@ class SecretScanTests(unittest.TestCase):
     def test_line_numbers_are_reported_without_the_match(self):
         # Findings print paths and line numbers only; the matched text stays
         # out of the report so a CI log cannot become the spread it prevents.
-        self.write("src/one.rs", 'let a = "sk-abcdefghijklmnopqrstuvwxyz0123456789";\n')
-        self.write("src/two.rs", 'let b = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345";\n')
+        self.write("src/one.rs", 'let a = "sk-abcdefghijklmnopqrstuvwxyz0123456789";\n')  # secret-scan:allow: deliberate canary -- shape alone cannot tell a fixture from a leak.
+        self.write("src/two.rs", 'let b = "Authorization: Bearer abcdefghijklmnopqrstuvwxyz012345";\n')  # secret-scan:allow: deliberate canary -- shape alone cannot tell a fixture from a leak.
         proc = scan(["src/one.rs", "src/two.rs"], self.tree)
-        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(proc.returncode, 1, f"canary escaped\nstdout: {proc.stdout}\ntoolchain:\n{toolchain_dump()}")
         self.assertIn("src/one.rs", proc.stderr)
         self.assertIn("src/two.rs", proc.stderr)
         self.assertNotIn("abcdefghijklmnopqrstuvwxyz", proc.stderr)
@@ -154,7 +195,7 @@ class SecretScanTests(unittest.TestCase):
         # The PATH_RE half runs through grep, not awk, so it never depended on
         # interval support -- pin it anyway: this is the rule that catches a
         # committed private key regardless of what the content half is doing.
-        self.write("id_ed25519", "-----BEGIN OPENSSH PRIVATE KEY-----\n")
+        self.write("id_ed25519", "-----BEGIN OPENSSH PRIVATE KEY-----\n")  # secret-scan:allow: deliberate path-rule fixture body -- shape alone cannot tell a fixture from a leak.
         proc = scan(["id_ed25519"], self.tree)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("credential path", proc.stderr)
@@ -172,10 +213,26 @@ class SecretScanTests(unittest.TestCase):
         # the NUL so the test discriminates: if the skip ever regresses, the
         # sk- rule bites and this goes red.
         (self.tree / "src" / "blob.bin").write_bytes(
-            b"sk-abcdefghijklmnopqrstuvwxyz0123456789\x00\x01\x02"
+            b"sk-abcdefghijklmnopqrstuvwxyz0123456789\x00\x01\x02"  # secret-scan:allow: deliberate canary -- shape alone cannot tell a fixture from a leak.
         )
         proc = scan(["src/blob.bin"], self.tree)
         self.assertEqual(proc.returncode, 0, f"stderr: {proc.stderr}")
+
+    def test_large_text_files_are_not_skipped_as_binary(self):
+        # The fourth blindness path: under pipefail the old binary check
+        # (`cat | head -c 8192 | grep -qI ''`) turned any file bigger than
+        # the pipe buffer into a cat SIGPIPE (141), which read as "binary"
+        # and skipped it. The canary sits past the 8 KiB head window, so
+        # this also proves the scan reads the whole file, not the first
+        # chunk. Caught locally with a 330 KB fixture on 2026-12-17.
+        (self.tree / "src" / "big.rs").write_text(
+            "let filler = 0;\n" * 7000
+            + 'let k = "sk-abcdefghijklmnopqrstuvwxyz0123456789";\n',  # secret-scan:allow: deliberate canary -- shape alone cannot tell a fixture from a leak.
+            encoding="utf-8",
+        )
+        proc = scan(["src/big.rs"], self.tree)
+        self.assertNotEqual(proc.returncode, 0, f"large canary escaped\nstdout: {proc.stdout}\ntoolchain:\n{toolchain_dump()}")
+        self.assertIn("src/big.rs", proc.stderr)
 
 
 if __name__ == "__main__":

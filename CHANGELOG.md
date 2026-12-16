@@ -155,7 +155,7 @@ app_name 等）。
 修复让全族连续两轮转绿后恢复阻塞。证据链与恢复条件见
 `docs/ci-test-debt.md` 2026-12-16 条目三。
 
-### 修复：secret-scan 内容规则在 CI 与容器静默失效（mawk 区间量词）
+### 修复：secret-scan 内容规则在 CI 与容器静默失效（mawk 区间量词 + 二进制检查）
 
 宿主首次全量跑 verify-gates 揭出扫描器的致命盲区：内容规则全部依赖 ERE
 开区间量词（`{20,}` 等），而两代 mawk 对它的实现互相错向——Debian
@@ -164,13 +164,19 @@ trixie 的 mawk 1.3.4（build 20250131）把 `{n,}` 退化为近似 `{0,}`
 的 mawk 则把花括号当字面量、规则从不触发。即扫描器在两个权威环境报
 「clean (4878 files)」的同时，树里躺着一个 25 字符的 `sk-` 形状真命中
 （telemetry 测试夹具）——安全检查静默失效，内容规则自接入起从未在
-权威环境真正执行过。处置：`secret-scan.sh` 优先 gawk（`AWK_BIN`
-探测）；新增 `scripts/ci/test-secret-scan.py` 自测（三行 canary 必咬、
-阈值之下保持安静、pragma 两种位置、占位与路径腿各有用例，并拒绝认证
-一个区间量词咬不动的 awk，防止扫描器再次无声变瞎）；CI 的 secret-scan
-job 先装 gawk、先跑自测再信 clean 结论；verify-in-docker 门禁与镜像
-同步接线。telemetry 夹具落 `secret-scan:allow` pragma——按形状无法
-区分夹具与泄漏，注释写明故意。
+权威环境真正执行过。二进制跳过检查先后又揭出两条静默失明路径：空模式
+`grep -q $'\0'` 把所有装得进管道缓冲的小文本文件当二进制跳过；修复形
+`grep -qI ''` 在 pipefail 下把任何大于管道缓冲的文本文件当二进制跳过
+（cat SIGPIPE）。处置：`secret-scan.sh` 优先 gawk（`AWK_BIN` 探测）并在
+启动时自证——区间量词咬不动的 awk 直接退出点名环境，拒绝伪造 clean；
+二进制检查重写为纯 bash NUL 探针（`read -d ''`，pipefail 子壳内），管道
+里任何组件的 SIGPIPE 与退出噪声都不再能翻转判定；新增
+`scripts/ci/test-secret-scan.py` 自测（11 用例：三行 canary 必咬、大文件
+不被当二进制跳过、阈值之下保持安静、pragma 两种位置、占位与路径腿各有
+用例，canary 逃逸时转储管线各工具的解析路径与版本——逃逸现场自带环境
+画像）；CI 的 secret-scan job 先装 gawk、先跑自测再信 clean 结论，并留档
+扫描工具链版本；verify-in-docker 门禁与镜像同步接线。telemetry 夹具落
+`secret-scan:allow` pragma——按形状无法区分夹具与泄漏，注释写明故意。
 
 ### 工程：platform-tests 首秀 8 例存量 Windows 债降级为不阻塞
 

@@ -2267,6 +2267,49 @@ CI runner 与 verify 容器的老 mawk 把花括号当字面量（规则从不�
   上方加标注（历史正文不动）。修复后全树扫描 `clean (4878 files)`——这个
   clean 首次同时满足「规则真的会咬」与「文件真的被扫」。
 
+**2026-12-17 续：CI 第五轮咬出第四条失明路径——pipefail 把大文件判成二进制；
+「修复后全树 clean」证伪。** 第五轮 CI（49855161911，341b8dd13）的 secret-scan
+job 自测 10 例红 2，恰好是仅有的两例「必须咬中」（canary 三类规则、Bearer 行
+号），8 例「必须放过」全绿——内容腿在 ubuntu-26.04 runner 上整条哑火。本地取
+证三线：
+
+- **gawk/grep 无罪**：从 resolute 存档（release/updates/security 三口袋）取
+  runner 同版用户态（grep 3.12-1、gawk 5.3.2-1ubuntu1.1、mawk 1.3.4.20260129、
+  bash 5.3-2、coreutils 9.5）在 Debian 侧以 ld.so+shim 执行：gawk 5.3.2 动态
+  区间正则咬中 canary，grep 3.12 对 `grep -qI ''` 的精确管道形态报 0，全套自测
+  10/10 绿（配 Debian head/cat）。Ubuntu coreutils 因 PT_INTERP 差异无法在
+  trixie 执行，head/cat 行为待 round-6 现场留档（ci.yml 已加 toolchain
+  versions 步）。
+- **第四条失明路径（真实，本仓引入）**：二进制检查
+  `read_file | head -c 8192 | grep -qI ''` 在 pipefail 下把任何大于管道缓冲的
+  文本文件判为二进制跳过——cat 吃 SIGPIPE 141，`if ! 141` 成立；330 KiB 夹具
+  尾部的 canary 实证逃逸。二分取证顺带实证了脆弱性本体：检查管道里任一组件
+  非零退出（如缺库 127）都会静默跳过文件——这正是 runner 故障的候选形态。
+- **上一段「修复后全树 clean (4878)」证伪**：内容腿真实工作时，扫描器咬中
+  `test-secret-scan.py` 自身的 canary 字面量（87/88/89 行起，且单文件报告被
+  head -3 截断）——该 clean 来自内容腿仍处于瞎态的某次执行，结论作废；
+  canary 源行本轮已按 telemetry 夹具同规落 `secret-scan:allow` pragma（注释
+  写明 deliberate）。
+
+处置（修复三件 + 诊断两件）：
+
+- `secret-scan.sh` 二进制检查重写为纯 bash NUL 探针
+  `(set +o pipefail; read_file | head -c 8192 | { IFS= read -r -d '' _; })`：
+  `read -d ''` 恰在首个 NUL 停，自身退出码即全部判定；pipefail 子壳使
+  SIGPIPE 与组件失败不再能翻转判定，组件失败的方向翻向「按文本扫」，fail
+  loud 落在咬中侧。
+- 扫描器启动自证：resolve AWK_BIN 后先以无形状探针（`/^[a-z]{10}$/`）验证
+  区间量词引擎，咬不动即退出 2 点名环境拒绝伪造 clean——旧 mawk 字面量形态
+  从「静默 clean」变「响亮拒扫」。
+- 自测扩到 11 例：新增「大文件不被当二进制跳过」（canary 放在 8 KiB head 窗
+  口之外、105 KB 文件尾部）；canary 逃逸时断言消息转储 bash/cat/head/grep/
+  awk/gawk 的解析路径与版本——49855161911 的教训写进测试本身：逃逸现场自带
+  环境画像。
+- ci.yml secret-scan job 加「scanner toolchain versions」步骤，绿红都留档。
+
+修复后本地（trixie + gawk）11/11 绿；runner 侧以 round-6 自测与留档为准，
+届时补记。
+
 **platform-tests 首秀 8 例：两个月没上机的腿带着存量债见光。** 上次全绿
 run 37385014006（91b18c95）之后每个 run 都死在更早的门上，macos/windows 矩阵
 两个月没有真正执行。首秀（49830044419）红 8 例：7 个沙箱 `command::violation`

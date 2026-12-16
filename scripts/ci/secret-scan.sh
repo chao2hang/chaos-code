@@ -10,8 +10,10 @@
 #   secret-scan.sh                 # scan all tracked files at HEAD
 #   printf '%s\n' f1 f2 | secret-scan.sh --stdin
 #
-# Exit 0 = clean, 1 = findings. Findings print paths and line numbers only,
-# never matched text: echoing a secret into CI logs is the spread this prevents.
+# Exit 0 = clean, 1 = findings, 2 = the environment cannot run the rules and
+# the scan refuses to fabricate a verdict. Findings print paths and line
+# numbers only, never matched text: echoing a secret into CI logs is the
+# spread this prevents.
 set -uo pipefail
 
 # --- Path shapes that are never source --------------------------------------
@@ -69,6 +71,18 @@ ALLOW_RE='CANARY|LEAK[A-Z]*|EXAMPLE|REDACTED|PLACEHOLDER|DUMMY|FAKE|NOTAREAL|sec
 # an awk that cannot, instead of letting the scanner go quietly blind again.
 AWK_BIN="$(command -v gawk || command -v awk)"
 
+# Refuse to run blind. Every content rule below leans on an ERE interval
+# (`{20,}` and friends); an awk that treats the braces as literals (stock
+# mawk on GitHub runners and in the verify container) or fails to execute
+# at all would leave the rules silent while the scan still reports clean.
+# Probe the capability itself -- an interval match with no secret shape in
+# it -- and fail loudly instead of fabricating a verdict.
+# scripts/ci/test-secret-scan.py pins the same contract end to end.
+if ! printf 'abcdefghij\n' | "$AWK_BIN" '$0 ~ /^[a-z]{10}$/ { exit 0 } { exit 1 }' 2>/dev/null; then
+    echo "secret-scan: refusing to scan: $AWK_BIN cannot execute or cannot match ERE intervals (install gawk)" >&2
+    exit 2
+fi
+
 # --staged reads blob content from the index rather than the working tree, so a
 # partially staged file (git add -p) is judged by what is actually being
 # committed. The hook uses it; CI, which has no index of its own, does not.
@@ -107,19 +121,18 @@ for path in "${files[@]}"; do
 
     # Skip binaries. awk has no equivalent of grep -I, and feeding it a 780 KB
     # notice blob or a lockfile is both slow and prone to nonsense matches.
-    # Detection is `grep -qI ''`: -I makes grep report "no match" on binary
-    # input -- a NUL byte, the same heuristic git itself uses -- so the exit
-    # flips to "skip" for binaries and empty files, and stays "scan" for any
-    # file with a line. The previous form passed `grep -q $'\0'`, but bash
-    # cannot put a NUL in an argv string, so that was an empty pattern, which
-    # matches every non-empty input: every small text file was skipped as
-    # "binary", and only files big enough to SIGPIPE the pipeline (surfacing
-    # grep's real verdict through pipefail) were ever scanned -- a third
-    # silent-blindness path next to the two mawk interval bugs, caught by the
-    # canary in scripts/ci/test-secret-scan.py on its first run. pipefail
-    # keeps the new direction safe: with `!`, SIGPIPE noise from `read_file`
-    # lands on the scan side, and grep's verdict stays the rightmost failure.
-    if ! read_file "$path" | head -c 8192 | LC_ALL=C grep -qI '' 2>/dev/null; then
+    # Detection is a NUL probe: `read -d ''` stops exactly at the first NUL
+    # byte -- the heuristic git itself uses -- so its own exit status is the
+    # whole verdict, and the subshell drops pipefail so nothing else in the
+    # pipeline can flip it. Both earlier forms failed exactly there: `grep -q
+    # $'\0'` was an empty pattern (bash cannot put a NUL in an argv string),
+    # which matches every non-empty input and skipped every small text file;
+    # `grep -qI ''` under pipefail skipped every file bigger than the pipe
+    # buffer (cat SIGPIPE -> 141) and, on GitHub's ubuntu-26.04 image, let
+    # plain ASCII canaries escape in run 49855161911. The self-test pins
+    # both directions, a >pipe-buffer canary among them, and dumps the
+    # toolchain when a canary still escapes.
+    if (set +o pipefail; read_file "$path" | head -c 8192 | { IFS= read -r -d '' _; }); then
         continue
     fi
 

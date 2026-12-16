@@ -556,6 +556,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # 49855161911: the canary suite went red on this image while the
+      # resolute-archive copies of the same grep 3.12 / gawk 5.3.2 passed
+      # the same probes under Debian's coreutils. Whatever color a round
+      # ends up, the log must carry the exact toolchain the scan ran on.
+      - name: scanner toolchain versions
+        run: |
+          for t in bash grep head cat awk gawk; do
+            p="$(command -v "$t" 2>/dev/null || true)"
+            if [ -n "$p" ]; then
+              echo "$t: $p [$( "$t" --version 2>&1 | head -1 || true )]"
+            else
+              echo "$t: not on PATH"
+            fi
+          done
       # The scanner's content rules lean on ERE interval quantifiers (`{20,}`
       # and friends), and the runner's stock mawk treats the braces as literal
       # text -- so on this image the rules never fire: the check reported
