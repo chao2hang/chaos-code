@@ -14,8 +14,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   # Only supersede a pull request. Cancelling an in-flight main push throws
   # away the only full-run evidence for that commit: `platform-tests` has
-  # `needs: rust` and starts last, so a rapid push sequence leaves it cancelled
-  # and never produces a macOS/Windows result at all.
+  # `needs: [rust-lint, rust-test]` and starts last, so a rapid push sequence
+  # leaves it cancelled and never produces a macOS/Windows result at all.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -23,21 +23,23 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
-  # Compiles and tests the Rust workspace. Without this job, test-target
+  # Compiles and lints the Rust workspace (and guards the build-graph
+  # artifacts derived from it). Without a compile of test targets, test-target
   # breakage is invisible: `release.yml` only runs `cargo build`, which does
   # not compile `#[cfg(test)]` code, so test code can drift out of sync with
-  # production structs indefinitely.
-  rust:
-    name: rust check / clippy / test
+  # production structs indefinitely. This job runs in parallel with
+  # `rust-test`, which owns `cargo test` and the PTY smoke.
+  rust-lint:
+    name: rust fmt / clippy
     runs-on: ubuntu-latest
-    # A cold-cache run compiles clippy's lint pass and then every test binary
-    # from zero: on 2026-12-15 `cargo check` + clippy + a still-unfinished
-    # `cargo test` burned past 120 minutes and the cap killed the run inside
-    # the test suite, skipping the PTY smoke entirely. Warm runs take a
-    # fraction of this, the cache is banked even on red (cache-on-failure),
-    # and each killed run resumes the build from what it banked, so this cap
-    # only has to cover the worst single cold pass.
-    timeout-minutes: 240
+    # A cold pass compiles every target once under clippy-driver: about half
+    # an hour on a 4-core hosted runner. The cache is banked even on red
+    # (cache-on-failure), so a red run's retry starts warm. The old serial
+    # layout ran `cargo check` before clippy, which bought "earlier red" in a
+    # single job; with lint and test in parallel jobs that second full compile
+    # bought nothing and the step is gone -- clippy --all-targets reports
+    # every type error the check pass used to catch.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -101,21 +103,25 @@ jobs:
           # invisible here. A reason string is what makes the skip auditable.
           python3 scripts/ci/ignored-tests.py --require-reasons
           python3 scripts/ci/ignored-tests.py --check-baseline scripts/ci/ignored-tests-baseline.tsv
-      # --all-targets is the point of this step: it compiles tests, benches and
-      # examples, which a plain `cargo check` skips.
-      - name: cargo check (all targets)
-        run: cargo check --workspace --all-targets --locked
+      # clippy --all-targets IS the compile check for this job: `--all-targets`
+      # builds tests, benches and examples (which a plain `cargo check` skips),
+      # every type error the removed check pass used to catch is reported here,
+      # and the lint failures come with it. The old separate `cargo check`
+      # bought only "earlier red" in the serial layout; in the parallel
+      # split it would cost a second full compile for nothing.
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # THIRD-PARTY-NOTICES is a legal artifact and it had drifted: 135 shipped packages had no
       # entry, 28 entries named a version no longer in the build, 191 described packages nothing
       # ships. None of that is visible in a diff, because the stale entry reads perfectly well and
       # the missing one is absent. Only comparing against what the build resolves can catch it, and
       # `cargo metadata --frozen` needs the registry, which is why this sits here -- after
-      # `cargo check`, when the cache is warm -- rather than with the text-only gates below.
+      # `cargo clippy`, when the cache is warm -- rather than with the text-only gates below.
       # `scripts/ci/docker-entry-ci-only.tsv` records why the container does not run it.
       - name: third-party notices coverage
         run: |
-          # `cargo check` above downloads only the host target's crates, but the lock also
+          # Clippy above compiles only the host target's crates, but the lock also
           # carries crates gated on other platforms, and check-notices-coverage.py reads the
           # whole lock through `cargo metadata --frozen`, which refuses the HTTP a cold
           # registry would need. Fetch the whole lock first; rust-cache keeps it warm.
@@ -140,9 +146,6 @@ jobs:
           python3 scripts/gen-sbom.py --output "$RUNNER_TEMP/again.cdx.json"
           cmp "$RUNNER_TEMP/chaos.cdx.json" "$RUNNER_TEMP/again.cdx.json"
 
-      - name: cargo clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
       # Cargo resolves features per build AND per target, so a dependency feature
       # that arrives through a target-gated dependency quietly vanishes on the
       # other targets -- same source, different dependency capabilities, no
@@ -160,6 +163,72 @@ jobs:
           python3 scripts/ci/test-check-load-bearing-features.py
           python3 scripts/ci/check-load-bearing-features.py
 
+  # Runs the workspace test suite and the PTY smoke family. Split from
+  # `rust-lint` so the ~40-minute test-binary build and the lint pass run in
+  # parallel instead of serially: the wall clock of the pair is the slower
+  # leg, not the sum. The compile itself stays in `rust-lint`, which is what
+  # stops test code drifting out of sync with production structs.
+  rust-test:
+    name: rust test / pty smoke
+    runs-on: ubuntu-latest
+    # A cold pass builds every test binary from zero (~40 min on a 4-core
+    # hosted runner) and then runs the suite; warm passes are a fraction of
+    # that. The cache is banked even on red (cache-on-failure), so retries
+    # and freeze-killed runs resume warm. This cap only has to cover the
+    # worst single cold pass plus one watchdog-diagnosed freeze (6 min to
+    # the dump, 1 min recheck, then fail-fast).
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libssl-dev ca-certificates ripgrep
+
+      # apt's protobuf-compiler on ubuntu is too old for proto3 optional;
+      # pin the same major as bin/protoc and release.yml.
+      - name: Install dotslash
+        run: |
+          curl -fsSL https://github.com/facebook/dotslash/releases/download/v0.5.3/dotslash-linux-musl.x86_64.v0.5.3.tar.gz -o /tmp/dotslash.tar.gz
+          tar -xzf /tmp/dotslash.tar.gz -C /tmp
+          sudo install -m 0755 /tmp/dotslash /usr/local/bin/dotslash
+      - name: Install protoc
+        run: |
+          bin/protoc --version
+
+      - name: Read pinned toolchain
+        id: toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          channel="$(sed -n 's/^channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+          test -n "$channel" || { echo "no channel pinned in rust-toolchain.toml" >&2; exit 1; }
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: chaos-ci
+          # A red or cancelled run must still bank the compilation so the
+          # retry starts warm; a freeze-killed run especially so.
+          cache-on-failure: true
+
+      # Ubuntu's yama ptrace_scope refused the watchdog's gdb attach on the
+      # first diagnosed freeze (run 49735204256: "Could not attach to
+      # process"), so the dumps carried /proc summaries but no native stacks.
+      # Hosted runners ship passwordless sudo; lift the scope up front so the
+      # next freeze's dumps include `thread apply all bt` on the first try.
+      # The watchdog also retries under sudo as a belt-and-braces fallback.
+      - name: Lift yama ptrace_scope for watchdog backtraces
+        run: sudo sysctl -w kernel.yama.ptrace_scope=0
+
       # Scoped, not `--all-targets`. The workspace is now covered by
       # `cargo test --workspace`. Non-ignored tests are green. Tests that
       # don't apply to the Chaos fork (billing, subscription, gh-CLI mock,
@@ -173,8 +242,9 @@ jobs:
       # in docs/ignored-audit-2026q4-summary.md and the baseline gate; do not
       # rely on the historical counts from the original reintegration audit.
       #
-      # `check --all-targets` and `clippy` above still cover every crate, which
-      # is what stops test code drifting out of sync with production structs.
+      # `rust-lint`'s clippy pass still compiles every crate and test target,
+      # which is what stops test code drifting out of sync with production
+      # structs.
       - name: cargo test
         env:
           # A handful of large xai-grok-shell actor tests exceed the default
@@ -183,11 +253,16 @@ jobs:
         run: |
           # The Linux suite froze twice at the same position (8597/10429
           # printed, four workers stuck mid-string-parse; unreproducible off
-          # the runner). The stall watchdog turns a third freeze into a
-          # self-diagnosing event: gdb thread backtraces after 15 min of
-          # silence, then fail-fast (exit 124) instead of burning the job.
+          # the runner), and a third freeze (run 49735204256) hung one test
+          # binary with zero output and every thread asleep. The stall
+          # watchdog distinguishes a frozen suite from a silent link/compile
+          # phase by CPU: a stall only counts when output has been silent for
+          # --stall-minutes AND the process tree used <5% of that wall time.
+          # A frozen suite is dumped twice (with per-thread wchan and gdb
+          # backtraces) and then fails fast with 124 instead of burning the
+          # job budget; a busy compile just keeps the wait going.
           sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
-          python3 scripts/ci/test-stall-watchdog.py --stall-minutes 15 -- \
+          python3 scripts/ci/test-stall-watchdog.py --stall-minutes 6 --recheck-minutes 1 -- \
             cargo test --workspace --locked --no-fail-fast
 
       # The PTY e2e family is the only automated real-terminal coverage the TUI
@@ -208,7 +283,7 @@ jobs:
   # macos-15 and windows-latest; this job runs the same crates' tests there.
   platform-tests:
     name: platform tests (${{ matrix.os }})
-    needs: rust
+    needs: [rust-lint, rust-test]
     runs-on: ${{ matrix.os }}
     # 45 was a guess made when the leg was written (da5e1ee0) and it was never
     # enough for Windows: on f585f59d the macos-14 job finished in 31m17s while

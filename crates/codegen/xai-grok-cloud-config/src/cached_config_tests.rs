@@ -59,7 +59,9 @@ fn sign_in(
 #[test]
 fn reader_uses_only_the_entry_fetched_from_the_endpoint_its_campaigns_name() {
     let endpoint = format!("[endpoints]\ncli_chat_proxy_base_url = \"{LOCAL_PROXY}\"\n");
-    let fetch_on = layers(&endpoint);
+    // The fork resolves `[features] remote_fetch` to false by default (BYOK has
+    // no remote settings source), so the "on" fixture must opt in explicitly.
+    let fetch_on = layers(&format!("{endpoint}[features]\nremote_fetch = true\n"));
     let fetch_off = layers(&format!("{endpoint}[features]\nremote_fetch = false\n"));
     let settings = RemoteSettings {
         leader_mode: Some(true),
@@ -169,8 +171,9 @@ fn read_cached_remote(grok_home: &Path, reader_layers: &ConfigLayers) -> CachedR
 
 #[test]
 fn stale_entry_can_only_turn_vendor_hooks_off() {
+    // Opt in: the fork resolves `[features] remote_fetch` to false by default.
     let reader_layers = layers(&format!(
-        "[endpoints]\ncli_chat_proxy_base_url = \"{LOCAL_PROXY}\"\n"
+        "[endpoints]\ncli_chat_proxy_base_url = \"{LOCAL_PROXY}\"\n[features]\nremote_fetch = true\n"
     ));
     let writer_config = CampaignOverlay::new(&reader_layers, &CampaignSources::default()).effective;
     let token_expires_at = Utc::now() + Duration::hours(1);
@@ -201,8 +204,9 @@ fn stale_entry_can_only_turn_vendor_hooks_off() {
 
 #[test]
 fn signed_in_account_without_an_entry_is_unavailable() {
+    // Opt in: the fork resolves `[features] remote_fetch` to false by default.
     let reader_layers = layers(&format!(
-        "[endpoints]\ncli_chat_proxy_base_url = \"{LOCAL_PROXY}\"\n"
+        "[endpoints]\ncli_chat_proxy_base_url = \"{LOCAL_PROXY}\"\n[features]\nremote_fetch = true\n"
     ));
     let writer_config = CampaignOverlay::new(&reader_layers, &CampaignSources::default()).effective;
     for (signed_in, expected) in [(true, "unavailable"), (false, "not applicable")] {

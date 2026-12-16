@@ -217,10 +217,11 @@ pub(crate) mod test_support {
     /// `current_phase_span()` when its thread's parent stack is empty, and a phase span created
     /// under a concurrently running startup test's subscriber cannot be cloned into this layer's
     /// registry.
+    /// Callers that touch the startup-span globals serialize themselves on
+    /// `spans::startup::SERIAL` (see `startup_tests.rs`); taking that lock
+    /// here deadlocks them — the startup children-fold test already holds it
+    /// when it calls in, and `std::sync::Mutex` is not reentrant.
     pub(crate) fn folded_with_layer(f: impl FnOnce()) -> String {
-        let _serial = crate::startup::SERIAL
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
         let profile: &'static SpanProfile = Box::leak(Box::new(SpanProfile {
             output: std::path::PathBuf::from("/tmp"),
             label: "test",

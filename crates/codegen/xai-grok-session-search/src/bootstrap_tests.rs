@@ -128,7 +128,10 @@ async fn test_claimant_reindexes_even_when_marker_exists() {
     let epoch_before = recovery::current_epoch();
     let progress = Arc::new(BootstrapProgress::default());
 
-    let source = FakeSource::empty();
+    // One session, not `FakeSource::empty()`: upstream added the total>0
+    // assert below together with this fixture, and the merge kept the fork's
+    // empty source, which made the assert structurally unsatisfiable.
+    let source = FakeSource::with_session_ids(&["s1"]);
     bootstrap_with_lease_inner(
         tmp.path(),
         &source,

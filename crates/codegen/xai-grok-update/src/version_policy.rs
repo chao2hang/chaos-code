@@ -16,7 +16,7 @@ enum RequiredRangeDecision {
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum VersionPolicyError {
     #[error(
-        "Cannot install Grok {target}: the minimum allowed version is {minimum}. \
+        "Cannot install Chaos {target}: the minimum allowed version is {minimum}. \
          Run `chaos update` to install the latest allowed version."
     )]
     TargetBelowFloor { target: String, minimum: String },
@@ -78,13 +78,13 @@ fn required_range_message(decision: &RequiredRangeDecision) -> Option<String> {
     match decision {
         RequiredRangeDecision::InRange => None,
         RequiredRangeDecision::Below { current, minimum } => Some(format!(
-            "This version of Grok ({current}) is older than the minimum required \
+            "This version of Chaos ({current}) is older than the minimum required \
              by your organization ({minimum}).\n\n\
              Update to an approved version through your organization's approved \
              method (for example, run `chaos update`)."
         )),
         RequiredRangeDecision::Above { current, maximum } => Some(format!(
-            "This version of Grok ({current}) is newer than the maximum allowed \
+            "This version of Chaos ({current}) is newer than the maximum allowed \
              by your organization ({maximum}).\n\n\
              Install an approved version through your organization's approved \
              method (for example, run `chaos update --version {maximum}`)."

@@ -86,6 +86,12 @@ fn headless_error_report_survives_dead_stderr() {
             "plain",
             "--include-partial-messages",
         ],
-        &["warning: --include-partial-messages", "Not signed in"],
+        // The fork fails a credential-less headless run at the BYOK api-key
+        // gate ("Authentication required: Set XAI_API_KEY ...") before any
+        // sign-in check, so the pinned emitter line is the fork's own text.
+        &[
+            "warning: --include-partial-messages",
+            "Authentication required",
+        ],
     );
 }
