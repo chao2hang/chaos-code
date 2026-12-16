@@ -2365,6 +2365,43 @@ test 1 红（`restore_fetch::fetch_timeout_sigkills_term_immune_grandchild`）�
 （secret-scan 三处）、要么守卫（hooks WSL）、要么落账挂 1.2.1（egress/
 tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件。**
 
+**2026-12-17 续二：v1.2.0 发布链三轮取证——runner 失联、runner 挂死、drain 探针竞态（竞态修复，前两件环境处置）。**
+
+- **round 6（49860188509，3ab572d7f）rust-test 55 分钟红**：官方
+  check-run 注解为「The hosted runner lost communication with the
+  server」——宿主 runner 基础设施失联，日志未上传（jobs API 404，死
+  runner 无日志可取），环境瞬态非测试红。处置：rerun。该 run 的
+  secret-scan 腿照常出结果，即上文 uutils 根因留档。
+- **round 7 attempt 1（49868027068，3f0c9c981）**：cargo test 全绿
+  （401 条 test result 全 ok、0 FAILED）；PTY 冒烟步约 12 分钟触步骤超时
+  收 26 例红（term-writer 停摆族，continue-on-error 吸收，2026-12-16
+  条目在案）。**runner agent 挂死**：19:50:39Z 孤儿清理段（bash/cargo/
+  pty_e2e_smoke-*/chaos/timeout 进程名单落盘在案）与 Post 步骤完成后，
+  job 45+ 分钟无结论、API 恒报 in_progress（假象）；cancel 才收回，job
+  记 50m6s（最后心跳）。runner 侧新观测：**杀泊住的 PTY 进程树会把
+  runner agent 一起挂死**——挂死发生在 job 层，continue-on-error 挡不
+  住；与 1.2.1 的 term-writer 停摆族同案处置（渲染修复落地后清理段不
+  再有泊住的进程树可杀）。
+- **round 7 attempt 2 failure（同一提交）**：
+  `computer::local::terminal::tests::draining_foreground_command_survives_a_kill`
+  红，`signal=Some("cancelled")`（3482 passed; 1 failed）。归因：测试用
+  固定 500ms 睡眠等 run 进入 drain 阶段再 kill，队列饥饿的 runner 上
+  kill 提前落在仍在运行的前台命令上把它取消——同树 attempt 1 全绿即
+  通过集漂移的又一形态。**指认为测试侧真竞态并修复**：重写为
+  drain-marker 探针——孤儿 1 秒后写标记并持管道，只有 reap 之后的
+  drain 读取器能把标记送进输出文件，测试轮询到标记才发 kill；标记
+  可见即证明 drain 阶段在活、kill 必落在被测窗口内，断言从「测
+  runner 的速度」变成「测 drain 存活不变量」。
+- **验证**：WSL 单测 12/12 连跑全绿；terminal 模块级回归 86 绿 + 1
+  红——红者为已知宿主/WSL 环境项
+  `cli_facing_static_shell_sites_unchanged_without_hook`（login-env
+  捕获随会话漂移，2026-12-16 条目四已挂 1.2.1，CI 全绿），与本修复
+  无关。
+- **裁决与证据链**：round 8 提交（测试修复 + 本账目 + CHANGELOG 补记）
+  的产品代码与 3f0c9c981 完全一致（改动全部位于 `#[cfg(test)]` 模块，
+  不进发布二进制）；v1.2.0 的 tag 证据链 = attempt 1 cargo test 全绿 +
+  attempt 2 红已指认并修复 + 账目如实。tag 落在 round 8。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

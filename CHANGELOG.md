@@ -195,6 +195,21 @@ runner），完结后 `gh run rerun --failed` 处置。宿主全量门禁 23 例
 四类归因，含 hooks `dev_tty` 测试的 WSL 守卫与 egress 两例挂账）记于
 `docs/ci-test-debt.md` 2026-12-16 条目四。
 
+### 修复：发布链取证揭出的 drain 探针竞态（500ms 固定睡眠改事件化）
+
+v1.2.0 发布链的 CI 取证轮把一条测试竞态钉死为真缺陷并修复：
+`computer::local::terminal::tests::draining_foreground_command_survives_a_kill`
+原用固定 500ms 睡眠等 run 进入 drain（收尾排空）阶段再 kill——队列饥饿
+的 runner 上 kill 提前落在仍在运行的前台命令上，进程被取消，
+`signal=Some("cancelled")` 红（run 49868027068 attempt 2；同一提交在
+attempt 1 全绿即通过集漂移）。重写为 drain-marker 探针：孤儿进程 1 秒后
+写标记并持住管道，只有 reap 之后的 drain 读取器能把标记送进输出文件，
+测试轮询到标记才发 kill——标记可见即证明 drain 阶段在活，kill 必落在
+被测窗口内；断言从此测 drain 存活不变量而不再测 runner 的速度。WSL
+12/12 连跑全绿。同轮的 runner 失联（round 6）与 runner 挂死取证（杀
+泊住的 PTY 进程树会把 runner agent 一起挂死，continue-on-error 挡不住）
+记账于 `docs/ci-test-debt.md` 2026-12-17 发布链取证条目。
+
 ## 1.1.0 — 2026-12-15
 
 ### 功能：对等根会话发现与跨会话消息

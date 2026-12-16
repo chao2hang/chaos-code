@@ -4729,12 +4729,38 @@ mod tests {
         let backend = std::sync::Arc::new(LocalTerminalBackend::new_with_tick_interval(
             Duration::from_millis(20),
         ));
+        // The kill must land while the actor drains the inherited pipe (child
+        // reaped, orphan still holding the write end); killing earlier cancels a
+        // still-running foreground command, and the exit-0 assertion would then
+        // test the runner's speed rather than the drain-survival invariant. A
+        // fixed 500 ms sleep lost exactly that race on a queue-starved CI runner
+        // (run 49868027068, attempt 2: `signal=Some("cancelled")`). The orphan
+        // below writes a marker one second in and keeps the pipe open; only the
+        // post-reap drain reader can deliver that marker to the output file, so
+        // seeing it proves the drain phase is live before the kill is sent.
+        let request = make_request("( sleep 1; echo draining; sleep 5 ) &\necho done");
+        let output_file = request.output_file.clone();
         let run = tokio::spawn({
             let backend = backend.clone();
-            async move { backend.run(make_request("sleep 5 &\necho done")).await }
+            async move { backend.run(request).await }
         });
 
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+        loop {
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "foreground never reached the drain phase; output so far: {:?}",
+                tokio::fs::read_to_string(&output_file).await.ok()
+            );
+            let draining = tokio::fs::read_to_string(&output_file)
+                .await
+                .map(|out| out.contains("draining"))
+                .unwrap_or(false);
+            if draining {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
         backend.kill_foreground_commands().await;
 
         let result = run.await.unwrap().expect("run returns a result");
