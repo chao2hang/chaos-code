@@ -170,7 +170,8 @@ trixie 的 mawk 1.3.4（build 20250131）把 `{n,}` 退化为近似 `{0,}`
 （cat SIGPIPE）。处置：`secret-scan.sh` 优先 gawk（`AWK_BIN` 探测）并在
 启动时自证——区间量词咬不动的 awk 直接退出点名环境，拒绝伪造 clean；
 二进制检查重写为纯 bash NUL 探针（`read -d ''`，pipefail 子壳内），管道
-里任何组件的 SIGPIPE 与退出噪声都不再能翻转判定；新增
+里任何组件的 SIGPIPE 与退出噪声都不再能翻转判定（GitHub ubuntu-26.04 镜像
+的 head/cat 已是 uutils coreutils 0.10.0，旧检查形态在该镜像整链哑火）；新增
 `scripts/ci/test-secret-scan.py` 自测（11 用例：三行 canary 必咬、大文件
 不被当二进制跳过、阈值之下保持安静、pragma 两种位置、占位与路径腿各有
 用例，canary 逃逸时转储管线各工具的解析路径与版本——逃逸现场自带环境

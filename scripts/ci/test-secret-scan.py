@@ -31,7 +31,9 @@ path and version of every tool in the pipeline: the suite's first CI round
 on GitHub's ubuntu-26.04 image (run 49855161911) escaped while the
 resolute archive's grep 3.12 and gawk 5.3.2 passed these same probes under
 Debian's coreutils, so the environment itself had to become part of the
-report.
+report. The dump then named the culprit: that image ships uutils
+coreutils 0.10.0 as head/cat, and the old `grep -qI ''` check could not
+survive its exit-code noise under pipefail.
 
 Run them wherever the scan itself runs: an awk that cannot do intervals fails
 the canary (mawk-as-literals) or the floor (mawk-20250131), and the failure

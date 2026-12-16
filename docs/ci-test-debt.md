@@ -2277,9 +2277,9 @@ job 自测 10 例红 2，恰好是仅有的两例「必须咬中」（canary 三
   runner 同版用户态（grep 3.12-1、gawk 5.3.2-1ubuntu1.1、mawk 1.3.4.20260129、
   bash 5.3-2、coreutils 9.5）在 Debian 侧以 ld.so+shim 执行：gawk 5.3.2 动态
   区间正则咬中 canary，grep 3.12 对 `grep -qI ''` 的精确管道形态报 0，全套自测
-  10/10 绿（配 Debian head/cat）。Ubuntu coreutils 因 PT_INTERP 差异无法在
-  trixie 执行，head/cat 行为待 round-6 现场留档（ci.yml 已加 toolchain
-  versions 步）。
+  10/10 绿（配 Debian head/cat）。存档的 coreutils deb 实为 uutils 迁移包
+  （版本串 `9.5-1ubuntu2+0.0.0~ubuntu25`，二进制在 trixie 无法执行），
+  head/cat 行为本地不可测——round-6 的留档步补上了这块，见下。
 - **第四条失明路径（真实，本仓引入）**：二进制检查
   `read_file | head -c 8192 | grep -qI ''` 在 pipefail 下把任何大于管道缓冲的
   文本文件判为二进制跳过——cat 吃 SIGPIPE 141，`if ! 141` 成立；330 KiB 夹具
@@ -2307,8 +2307,16 @@ job 自测 10 例红 2，恰好是仅有的两例「必须咬中」（canary 三
   环境画像。
 - ci.yml secret-scan job 加「scanner toolchain versions」步骤，绿红都留档。
 
-修复后本地（trixie + gawk）11/11 绿；runner 侧以 round-6 自测与留档为准，
-届时补记。
+修复后本地（trixie + gawk）11/11 绿。**round-6 补记（49860188509）：根因落
+定。** toolchain 留档步当场揭晓：ubuntu-26.04 镜像的 `/usr/bin/head` 与
+`/usr/bin/cat` 实为 **uutils coreutils 0.10.0**（Rust 重写；resolute 存档
+Packages 里 GNU coreutils 9.5 仍在，镜像实机用的是 uutils——这正是本地复现
+拉不到该组件行为的原因）。旧二进制检查 `cat | head | grep` 在 pipefail 下被
+uutils 的退出/SIGPIPE 行为整链翻成「全文件按二进制跳过」，即 round-5 两例
+逃逸的直接机制；新 NUL 探针把判定权收回到 `read -d ''` 自身，组件噪声无从
+置喙——同一镜像自测 11/11 绿（含 105 KB 大文件 canary），全树扫描
+`clean (4879 files)` 与本地完全一致。uutils 具体哪一步、什么退出码翻的车不再
+追究：修复的设计目标就是让这个问题的答案无关紧要。
 
 **platform-tests 首秀 8 例：两个月没上机的腿带着存量债见光。** 上次全绿
 run 37385014006（91b18c95）之后每个 run 都死在更早的门上，macos/windows 矩阵

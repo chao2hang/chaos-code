@@ -128,10 +128,11 @@ for path in "${files[@]}"; do
     # $'\0'` was an empty pattern (bash cannot put a NUL in an argv string),
     # which matches every non-empty input and skipped every small text file;
     # `grep -qI ''` under pipefail skipped every file bigger than the pipe
-    # buffer (cat SIGPIPE -> 141) and, on GitHub's ubuntu-26.04 image, let
-    # plain ASCII canaries escape in run 49855161911. The self-test pins
-    # both directions, a >pipe-buffer canary among them, and dumps the
-    # toolchain when a canary still escapes.
+    # buffer (cat SIGPIPE -> 141) and, on GitHub's ubuntu-26.04 image (whose
+    # head/cat are uutils coreutils 0.10.0, not GNU), let plain ASCII canaries
+    # escape in run 49855161911. The self-test pins both directions, a
+    # >pipe-buffer canary among them, and dumps the toolchain when a canary
+    # still escapes.
     if (set +o pipefail; read_file "$path" | head -c 8192 | { IFS= read -r -d '' _; }); then
         continue
     fi
