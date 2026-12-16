@@ -492,7 +492,7 @@ fn human_mixed_fixture_is_exact() {
             "  · byobu                        tmux\n",
             "  · ssh                          yes\n",
             "  · color                        256\n",
-            "  · themes                       2/5: groknight, grokday\n",
+            "  · themes                       3/6: groknight, grokday, terminal\n",
             "  · keyboard                     cmd=dropped, opt=native (系统救援已启用)\n",
             "  · newline                      Alt+Enter（Cursor：xterm.js 无法区分 Shift+Enter）\n",
             "\n",

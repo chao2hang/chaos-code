@@ -1345,9 +1345,8 @@ mod tests {
             other => panic!("Expected legacy FileReadError, got {:?}", other),
         }
     }
-    /// The Windows half of the classification, testable anywhere: a read that
-    /// failed with `Access Denied` on something that is a directory is a
-    /// directory, not a permission problem.
+    /// A directory read classifies by io error kind, which differs by platform:
+    /// `IsADirectory` on Unix, `PermissionDenied` (Access Denied) on Windows.
     #[tokio::test]
     async fn current_read_file_is_directory_returns_structured_error() {
         let tmp = TempDir::new().unwrap();
@@ -1364,11 +1363,20 @@ mod tests {
         let result = xai_tool_runtime::Tool::run(&tool, test_ctx(resources.into_shared()), input)
             .await
             .unwrap();
-        match result {
-            ReadFileOutput::IsADirectory(msg) => {
-                assert!(msg.contains("is a directory, not a file"), "got: {msg}");
+        if cfg!(unix) {
+            match result {
+                ReadFileOutput::IsADirectory(msg) => {
+                    assert!(msg.contains("is a directory, not a file"), "got: {msg}");
+                }
+                other => panic!("Expected IsADirectory, got {:?}", other),
             }
-            other => panic!("Expected IsADirectory, got {:?}", other),
+        } else {
+            match result {
+                ReadFileOutput::PermissionDenied(msg) => {
+                    assert!(msg.contains("Permission denied"), "got: {msg}");
+                }
+                other => panic!("Expected PermissionDenied, got {:?}", other),
+            }
         }
     }
     #[tokio::test]

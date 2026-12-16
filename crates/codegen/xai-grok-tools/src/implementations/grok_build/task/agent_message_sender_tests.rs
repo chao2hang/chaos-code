@@ -7,6 +7,7 @@ use crate::implementations::grok_build::task::active_message::{
     ActiveAgentMessageOperation, ActiveAgentMessageOutcome, ActiveAgentMessageQuotaKind,
     ActiveAgentMessageRequest, ActiveMessageTarget,
 };
+use xai_grok_test_support::recv_wait::RecvBounded;
 
 fn sender_fixture() -> (
     AgentMessageSender,
@@ -71,7 +72,7 @@ async fn local_outbound_budget_accepts_32_and_rejects_33() {
                     .await
             }
         });
-        let queued = ingress.recv().await.unwrap();
+        let queued = ingress.recv_bounded("queued agent message").await;
         queued
             .request
             .respond_to
@@ -110,7 +111,7 @@ async fn typed_targets_enter_granted_ingress() {
             let sender = sender.clone();
             async move { sender.send(request).await }
         });
-        let queued = ingress.recv().await.unwrap();
+        let queued = ingress.recv_bounded("queued agent message").await;
         assert_eq!(3, permits.available_permits());
         let ActiveMessageIngress { request, permit } = queued;
         request

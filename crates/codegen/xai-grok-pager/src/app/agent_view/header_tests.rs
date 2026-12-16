@@ -267,11 +267,11 @@ fn narrow_overlay_header_caps_title_and_keeps_location_and_buttons() {
     );
     assert!(agent.hit_dashboard.rect.is_some() && agent.hit_overlay_next.rect.is_some());
     assert!(
-        row.contains("A generated") && !row.contains("trimming here"),
+        row.contains("A gen…") && !row.contains("trimming here"),
         "the title is cut, row = {row:?}"
     );
     assert!(
-        row.contains("/grok-header") && !row.contains(PATH),
+        row.contains("/grok-heade…") && !row.contains(PATH),
         "the location is cut from the right but outlives the title, row = {row:?}"
     );
     assert!(
@@ -295,7 +295,7 @@ fn long_title_and_long_branch_leave_the_path_visible() {
     let buf = draw(&mut agent, &registry, true, header);
     let row = header_row(&agent, &buf);
     assert!(
-        row.contains("A generated") && !row.contains("trimming here"),
+        row.contains("A gene…") && !row.contains("trimming here"),
         "the title is cut, row = {row:?}"
     );
     assert!(

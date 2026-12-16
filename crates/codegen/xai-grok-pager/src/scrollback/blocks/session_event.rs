@@ -877,15 +877,12 @@ mod tests {
             elapsed: Some(Duration::from_secs(10)),
             cause: crate::scrollback::blocks::CancelledBy::SessionClosed,
         };
-        assert_eq!(
-            event.message(),
-            "Turn cancelled because the session closed in 10s."
-        );
+        assert_eq!(event.message(), "会话已关闭，本轮取消，耗时 10s。");
         let event = SessionEvent::TurnCancelled {
             elapsed: Some(Duration::from_secs(4)),
             cause: crate::scrollback::blocks::CancelledBy::Unspecified,
         };
-        assert_eq!(event.message(), "Turn cancelled in 4.0s.");
+        assert_eq!(event.message(), "本轮取消，耗时 4.0s。");
     }
 
     #[test]
@@ -1082,7 +1079,7 @@ mod tests {
                 percentage: 9,
                 reason: reason.into(),
             };
-            assert_eq!(event.message(), "Context 9% full. Compacting…");
+            assert_eq!(event.message(), "上下文已占用 9%。正在压缩…");
         }
     }
 

@@ -1079,10 +1079,14 @@ mod tests {
     }
 
     #[tokio::test]
+    // Off unix there is no FIFO to create: `make_fifo` is Err(Unsupported) and the
+    // release must still end promptly off the failed open, not hang or panic.
     async fn dropped_fifo_release_ends_without_a_reader() {
         let dir = tempfile::tempdir().expect("temp dir");
         let fifo = dir.path().join("sibling.hold");
-        make_fifo(&fifo).expect("mkfifo");
+        if let Err(error) = make_fifo(&fifo) {
+            assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+        }
         let ended = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&ended);
         let release = FifoRelease::spawn(async move {
@@ -1101,10 +1105,14 @@ mod tests {
     }
 
     #[tokio::test]
+    // Same off-unix contract as the test above: with no creatable FIFO the
+    // release has to return within the bound instead of waiting for a reader.
     async fn write_fifo_release_returns_without_a_reader() {
         let dir = tempfile::tempdir().expect("temp dir");
         let fifo = dir.path().join("sibling.hold");
-        make_fifo(&fifo).expect("mkfifo");
+        if let Err(error) = make_fifo(&fifo) {
+            assert_eq!(error.kind(), std::io::ErrorKind::Unsupported);
+        }
         let bound = crate::scaled(PROMPT_TIMEOUT) + Duration::from_secs(2);
         tokio::time::timeout(bound, write_fifo_release(&fifo))
             .await

@@ -1513,7 +1513,7 @@
             Some(ev @ SessionEvent::TurnCancelled { .. }) => {
                 assert_eq!(
                     ev.message(),
-                    "Turn cancelled because the session closed in 0.8s."
+                    "会话已关闭，本轮取消，耗时 0.8s。"
                 );
             }
             other => panic!("expected named session-close cancel, got {other:?}"),
@@ -2552,7 +2552,7 @@
         let child = app.agents.get(&AgentId(0)).unwrap().subagent_views.get(child_sid).unwrap();
         match last_session_event(&child.scrollback) {
             Some(ev @ SessionEvent::TurnCancelled { elapsed: None, .. }) => {
-                assert_eq!(ev.message(), "Turn cancelled.");
+                assert_eq!(ev.message(), "本轮取消。");
                 assert!(!ev.message().contains("0.0s"));
             }
             other => panic!("unset clock must not render 0.0s, got {other:?}"),
@@ -3658,7 +3658,7 @@
             &mut app,
         );
         let _ = handle(make_agent_chunk_with_event(turn_sid, "hi", "p-child", None), &mut app);
-        assert_eq!(Some("Responding"), label_of(&app, turn_sid).as_deref());
+        assert_eq!(Some("回复中"), label_of(&app, turn_sid).as_deref());
         assert!(handle_ext_notification(
             &xai_turn_completed_notif(turn_sid, "p-child", "end_turn", false),
             &mut app,
@@ -3678,7 +3678,7 @@
             &mut app,
         );
         let _ = handle(make_agent_chunk_with_event(pc_sid, "hi", "p-pc", None), &mut app);
-        assert_eq!(Some("Responding"), label_of(&app, pc_sid).as_deref());
+        assert_eq!(Some("回复中"), label_of(&app, pc_sid).as_deref());
         assert!(handle_ext_notification(
             &prompt_complete_ext_with_prompt_id(pc_sid, "p-pc", "end_turn"),
             &mut app,

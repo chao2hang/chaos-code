@@ -41,7 +41,7 @@ pub(crate) fn dest_paths_equivalent(a: &Path, b: &Path) -> bool {
 pub(crate) fn dest_path_contains(parent: &Path, child: &Path) -> bool {
     let parent = folded_components(parent);
     let child = folded_components(child);
-    child.len() >= parent.len() && child[..parent.len()] == parent[..]
+    child.len() >= parent.len() && child.get(..parent.len()) == Some(&parent[..])
 }
 
 #[cfg(not(windows))]
@@ -165,8 +165,12 @@ mod metadata {
         pub pruned_ids: Vec<String>,
     }
 
+    /// Grove data-dir discovery is env/platform logic, not a daemon operation,
+    /// so it stays live in the off build (only create/remove/status decline).
+    /// Same env sources the real module's `nfs::liveness::candidate_data_dirs`
+    /// used; see `data_dirs` for the platform-portable implementation.
     pub fn candidate_data_dirs() -> Vec<PathBuf> {
-        Vec::new()
+        crate::data_dirs::candidate_data_dirs()
     }
 
     pub fn nfs_record_is_dead(dest: &Path, _backing: Option<&Path>) -> bool {

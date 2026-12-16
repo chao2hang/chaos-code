@@ -359,9 +359,9 @@ fn paint_peek_config_badge(
     }
     let model_label = panel.model_name.clone().unwrap_or_default();
     let mut flags: Vec<PromptFlag> = Vec::new();
-    // Mirror the chat prompt's flag precedence: plan wins over always-approve, which wins over auto
-    // Plan mode blocks edits regardless of the underlying permission mode (the gate in xai-grok-shell)
-    // `plan` alone is therefore the honest badge even when yolo stays on underneath
+    // Mirror the chat prompt's flag precedence: plan wins over always-approve, which wins
+    // over auto. Plan still pairs with auto-review — yolo is the only flag it hides, since
+    // plan blocks the writes yolo would approve.
     match panel.mode_label {
         Some("plan") => {
             flags.push(PromptFlag {
@@ -379,21 +379,19 @@ fn paint_peek_config_badge(
         }
         _ => {}
     }
-    if flags.is_empty() {
-        if panel.auto_approve {
-            flags.push(PromptFlag {
-                text: "总是批准",
-                color: None,
-                bold: false,
-            });
-        } else if panel.auto {
-            // Auto (LLM classifier) mode. Blue `accent_system`.
-            flags.push(PromptFlag {
-                text: "自动",
-                color: Some(theme.accent_system),
-                bold: false,
-            });
-        }
+    if panel.auto_approve && panel.mode_label != Some("plan") {
+        flags.push(PromptFlag {
+            text: "总是批准",
+            color: None,
+            bold: false,
+        });
+    } else if panel.auto && !panel.auto_approve {
+        // Auto (LLM classifier) mode. Blue `accent_system`.
+        flags.push(PromptFlag {
+            text: "自动",
+            color: Some(theme.accent_system),
+            bold: false,
+        });
     }
     if model_label.is_empty() && flags.is_empty() && !multiline {
         return;
@@ -1056,8 +1054,8 @@ mod tests {
         assert_eq!(idle[(2, 1)].symbol(), "回", "status label is `回复`");
         assert_eq!(
             idle.cell((2, 1)).map(|c| c.symbol()),
-            Some("R"),
-            "status label is `Response`"
+            Some("回"),
+            "status label is `回复`"
         );
         assert_eq!(
             idle.cell((2, 1)).map(|c| c.fg),
@@ -1166,7 +1164,7 @@ mod tests {
         planp.auto_approve = false;
         let plan_auto_bottom = badge_row(&planp, 6);
         assert!(
-            plan_auto_bottom.contains("Grok 4 Fast · plan · auto-review"),
+            compact(&plan_auto_bottom).contains("Grok4Fast·计划·自动"),
             "plan must not hide auto-review: {plan_auto_bottom:?}",
         );
 

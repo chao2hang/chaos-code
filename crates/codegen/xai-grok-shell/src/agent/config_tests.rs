@@ -8569,7 +8569,9 @@ fn sampling_config_compresses_only_toward_the_advertising_proxy() {
         )
         .request_compression
     };
-    let proxy = crate::env::PROD_CLI_CHAT_PROXY_BASE_URL;
+    // A concrete URL: the fork's compiled-in proxy base is empty, which never
+    // parses as a trusted origin for the zstd advertisement.
+    let proxy = "https://proxy.example.test/v1";
     let env = crate::env::EnvVarGuard::remove("GROK_REQUEST_COMPRESSION");
     apply_remote_settings_side_effects(
         Some(&crate::util::config::RemoteSettings {

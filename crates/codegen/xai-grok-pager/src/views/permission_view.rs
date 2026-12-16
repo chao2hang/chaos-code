@@ -2050,14 +2050,19 @@ mod tests {
         let _ = render_permission_view(&mut buf, area, state, "", None, None, &theme, true);
         (0..area.height)
             .map(|row| {
-                (area.x..area.x + area.width)
-                    .map(|col| {
-                        buf.cell((col, row))
-                            .map(|c| c.symbol().to_string())
-                            .unwrap_or_default()
-                    })
-                    .collect::<String>()
-                    + "\n"
+                let mut out = String::new();
+                let mut col = area.x;
+                let end = area.x + area.width;
+                while col < end {
+                    if let Some(cell) = buf.cell((col, row)) {
+                        let s = cell.symbol();
+                        out.push_str(s);
+                        col = col.saturating_add(UnicodeWidthStr::width(s).max(1) as u16);
+                    } else {
+                        col = col.saturating_add(1);
+                    }
+                }
+                out + "\n"
             })
             .collect()
     }

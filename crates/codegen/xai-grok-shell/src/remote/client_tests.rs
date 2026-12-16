@@ -824,7 +824,8 @@ fn deployment_config_url_uses_cli_chat_proxy_when_not_overridden() {
     )
     .unwrap();
     let url = EndpointsConfig::from_config_value(&managed).resolve_managed_config_url();
-    assert_eq!(url, "https://cli-chat-proxy.grok.com/v1/deployment/config");
+    // The fork ships an empty default proxy base URL, so the default is the relative path.
+    assert_eq!(url, "/deployment/config");
     assert!(
         !url.contains("acme-corp"),
         "deployment key would be sent to the inference host: {url}"

@@ -741,61 +741,52 @@ fn cancelled_turn_event_names_passive_causes() {
     let banner = |trigger: Option<&str>, category: Option<&str>| {
         cancelled_turn_event(trigger, category, Some(d)).message()
     };
-    assert_eq!(
-        banner(Some("ctrl_c"), None),
-        "Turn cancelled by user in 10s."
-    );
-    assert_eq!(
-        banner(Some("mouse"), None),
-        "Turn cancelled by user in 10s."
-    );
+    assert_eq!(banner(Some("ctrl_c"), None), "用户在 10s 后取消了本轮。");
+    assert_eq!(banner(Some("mouse"), None), "用户在 10s 后取消了本轮。");
     assert_eq!(
         banner(Some("dashboard_stop"), None),
-        "Turn cancelled by user in 10s."
+        "用户在 10s 后取消了本轮。"
     );
     assert_eq!(
         banner(Some("session_close"), None),
-        "Turn cancelled because the session closed in 10s."
+        "会话已关闭，本轮取消，耗时 10s。"
     );
     assert_eq!(
         banner(Some("session_delete"), None),
-        "Turn cancelled because the session closed in 10s."
+        "会话已关闭，本轮取消，耗时 10s。"
     );
     assert_eq!(
         banner(Some("shutdown"), None),
-        "Turn cancelled because the session shut down in 10s."
+        "会话退出，本轮取消，耗时 10s。"
     );
     assert_eq!(
         banner(
             None,
             Some(xai_grok_shell::session::commands::MAX_TURNS_REACHED_CATEGORY)
         ),
-        "Turn cancelled after reaching the turn limit in 10s."
+        "达到轮数上限，本轮取消，耗时 10s。"
     );
     assert_eq!(
         banner(
             None,
             Some(xai_grok_shell::session::commands::PERMISSION_REJECTED_CATEGORY)
         ),
-        "Turn cancelled because a permission was denied in 10s."
+        "权限被拒绝，本轮取消，耗时 10s。"
     );
     assert_eq!(
         banner(
             None,
             Some(xai_grok_shell::session::commands::PERMISSION_CANCELLED_CATEGORY)
         ),
-        "Turn cancelled because a permission prompt was dismissed in 10s."
+        "权限提示被关闭，本轮取消，耗时 10s。"
     );
     assert_eq!(
         banner(Some("host_interrupt"), None),
-        "Turn cancelled by the agent host in 10s."
+        "宿主中断，本轮取消，耗时 10s。"
     );
-    assert_eq!(banner(None, None), "Turn cancelled in 10s.");
-    assert_eq!(banner(None, Some("MidTurnAbort")), "Turn cancelled in 10s.");
-    assert_eq!(
-        banner(Some("gateway_cancel"), None),
-        "Turn cancelled in 10s."
-    );
+    assert_eq!(banner(None, None), "本轮取消，耗时 10s。");
+    assert_eq!(banner(None, Some("MidTurnAbort")), "本轮取消，耗时 10s。");
+    assert_eq!(banner(Some("gateway_cancel"), None), "本轮取消，耗时 10s。");
 }
 
 #[test]
@@ -1271,7 +1262,7 @@ fn viewer_finalize_suppresses_send_now_cancel_marker() {
     match last_session_event(&agent.scrollback) {
         Some(ev @ SessionEvent::TurnCancelled { .. }) => {
             assert!(
-                ev.message().contains("agent host"),
+                ev.message().contains("宿主"),
                 "wire host_interrupt is authoritative: {}",
                 ev.message()
             );
@@ -1474,7 +1465,7 @@ fn classifier_cancelled_missing_elapsed_is_unset() {
     input.elapsed_ms = None;
     match terminal_marker(input) {
         Some(ev @ SessionEvent::TurnCancelled { elapsed: None, .. }) => {
-            assert_eq!(ev.message(), "Turn cancelled.");
+            assert_eq!(ev.message(), "本轮取消。");
             assert!(!ev.message().contains("0.0s"));
         }
         other => panic!("expected cancelled without a fake duration, got {other:?}"),

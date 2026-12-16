@@ -35,10 +35,31 @@ Linux CI 腿——此前该族在本分叉从未自动执行过。134 个测试�
 metric-labels、timeout-child、cwd-change、spawn-cwd、platform-gated
 五道 CI 门禁恢复绿色：6 个测试文件补上 cwd 恢复守卫并把硬编码 `/tmp`
 改为跨平台临时目录，终端工具的 unix 专属测试加 `#[cfg(unix)]` 门控，
-允许清单与基线同步更新，平台门禁台账按当前树重生成（1410 行）。
+允许清单与基线同步更新，平台门禁台账按当前树重生成（1401 行，
+`ci.yml` 与 Docker 入口两处预算钉版同步对齐）。
 三个 docker 验收实验室（install.sh 安装、npm 安装、容器门禁全量）从
 过期 72 天的台账行改为 `docker-labs.yml` 的手动调度作业，由 runner
 兑现「CI 能跑的实验室必须由 CI 跑」。
+
+### 工程：上游合并测试债清偿与 CI 冻结看门狗
+
+上游 1.0.45 合并（7bbad1596）带回的测试债按「先分类、后修复、每条
+失败要么指认一个真实缺陷、要么落进环境豁免」清偿。pager 131 处
+跨平台失败分七批修复，挖出并修复 **11 处生产缺陷**：dashboard
+「新建代理」按钮焦点走永不成立的死分支、peek 视图两个徽章共用一个
+门控、快捷键帮助挂接被冲掉、会话列表与 ACP 追踪器等多处中文文案
+回退、`clear_kept_plan` 泄漏成每次调用都清、agent 视图 overlay 整块
+重复渲染、`OpenSessions` 的 Ctrl+R 组合键丢失、子代理完成状态在分支
+判定前就提交导致输出 token 记账整条死代码。shell 侧 14 处测试修复
+（feedback 门、fork 相对端点、空 proxy 永不匹配受信基址等）与 recap
+侧调用竞态硬化（裸 `yield_now` 自旋永不 park 运行时、真实 TCP 拿不到
+墙上时间，改 30 秒期限 + 1ms sleep 驱动）；pager-minimal 修复上游
+增量引入的同线程二次加锁自死锁（CI 四用例挂死根因）与 CJK 宽字符
+续格提取器回退；测试树 84 处无界 `.recv()` 重新接上期限。Linux
+`cargo test` 两次冻结在纯字符串解析测试中途的对策落地为
+`scripts/ci/test-stall-watchdog.py`：静默 15 分钟即转储 `ps`、
+`/proc` 与全量线程回溯后以 124 快速失败——冻结从烧完时限的无声红
+变成附带两份回溯的可取证红。
 
 ## 1.1.0 — 2026-12-15
 

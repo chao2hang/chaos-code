@@ -337,7 +337,7 @@ impl<'e> BucketAccumulator<'e> {
                     let done_n = count.saturating_sub(running_n);
                     if running_n > 0 && done_n > 0 {
                         format!(
-                            "{sep}{} {running_n} {}, {done_n} completed",
+                            "{sep}{} {running_n} {}, {done_n} 个已完成",
                             bucket.kind.verb(true),
                             bucket.kind.noun(running_n),
                         )
@@ -747,11 +747,11 @@ mod tests {
             sub_completed("d"),
             sub_completed("e"),
         ]);
-        assert_eq!(l.text, "Running 2 subagents, 3 completed");
+        assert_eq!(l.text, "运行中 2 个子代理, 3 个已完成");
         assert!(l.running);
 
         let l = label(&[running_sub("a"), sub_completed("b")]);
-        assert_eq!(l.text, "Running 1 subagent, 1 completed");
+        assert_eq!(l.text, "运行中 1 个子代理, 1 个已完成");
         assert!(l.running);
     }
 
@@ -763,7 +763,7 @@ mod tests {
         };
         file.is_running = true;
         let l = label(&entries);
-        assert_eq!(l.text, "Reading 1 file, Ran 1 subagent");
+        assert_eq!(l.text, "读取中 1 个文件, 运行 1 个子代理");
         assert!(l.running);
     }
 }

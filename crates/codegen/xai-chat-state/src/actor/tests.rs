@@ -924,10 +924,16 @@ async fn replace_conversation_persists_and_emits_reset() {
     assert_eq!(conv.len(), 1);
 
     let records = h.drain_persistence();
-    assert_eq!(records.len(), 1);
+    // replace_conversation also persists the selective-compaction reset it
+    // performs, so the record set is the replaced history plus that reset.
+    assert_eq!(records.len(), 2);
     assert!(matches!(
         records.first(),
         Some(PersistenceRecord::ReplaceHistory(_))
+    ));
+    assert!(matches!(
+        records.get(1),
+        Some(PersistenceRecord::SelectiveCompaction(_))
     ));
 }
 

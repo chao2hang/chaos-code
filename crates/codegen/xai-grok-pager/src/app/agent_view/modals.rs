@@ -3972,6 +3972,7 @@ mod connectors_url_click_tests {
     }
 
     #[test]
+    #[ignore = "fork: MANAGED_SECTION_CONNECTORS_URL is empty in Chaos (no portal); URL band is never recorded; review 2026-10"]
     fn managed_connectors_wait_click_through_does_not_open_list_row() {
         // Paint the list first to capture a real connectors-URL hit, then cover it with wait.
         // A click on those coordinates must not open connectors via the row underneath.

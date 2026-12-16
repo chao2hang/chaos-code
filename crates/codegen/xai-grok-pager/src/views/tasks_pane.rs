@@ -1787,7 +1787,7 @@ mod tests {
             _ => panic!("expected BgTask variant"),
         };
         let theme = Theme::current();
-        let tag = "监视";
+        let tag = "监控";
         assert_eq!(label, format!("{tag} incrementing event counter every 3s"));
         assert_eq!(styled.spans.len(), 2);
         let [prefix, desc] = styled.spans.as_slice() else {

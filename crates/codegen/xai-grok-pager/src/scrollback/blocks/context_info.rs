@@ -945,15 +945,15 @@ mod tests {
 
         let all = all_text(&lines);
         assert!(
-            all.contains("Messages") && all.contains("205k") && all.contains("(41%)"),
+            all.contains("会话消息") && all.contains("205k") && all.contains("(41%)"),
             "Messages should show capped occupancy, not the 380k estimate:\n{all}"
         );
         assert!(
-            !all.contains("Reasoning/overhead"),
+            !all.contains("推理及其他开销") && !all.contains("Reasoning/overhead"),
             "overhead is zero when messages eat remaining occupancy:\n{all}"
         );
         assert!(
-            all.contains("Free") && all.contains("294k") && all.contains("(59%)"),
+            all.contains("可用空间") && all.contains("294k") && all.contains("(59%)"),
             "Free stays window minus occupancy:\n{all}"
         );
         assert!(

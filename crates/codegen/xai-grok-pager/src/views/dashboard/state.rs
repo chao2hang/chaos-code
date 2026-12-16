@@ -1325,11 +1325,9 @@ impl DashboardState {
     /// invariant stays honoured. Idempotent — safe to call when
     /// the button is already focused.
     pub fn focus_new_agent_button(&mut self) {
-        self.header_new_agent_focused = true;
-        self.selected = None;
-        self.selected_section = None;
-        self.selected_idle_overflow = false;
-        self.delete_confirm = None;
+        // The header button is the `ActionsFocus::NewAgent` cursor target; the
+        // paint (chrome.rs) and the hit rect both read `actions_focus`.
+        self.focus_action(ActionsFocus::NewAgent);
     }
 
     /// Focus the actions row's `+ New Agent` button.

@@ -83,14 +83,41 @@ fn script(text: &str) -> Vec<OsString> {
     vec![OsString::from("-lc"), OsString::from(text)]
 }
 
-/// The Seatbelt EPERM line `touch` prints for a denied write.
-fn touch_denied(target: &Path) -> String {
-    format!("touch: {}: Operation not permitted\n", target.display())
+/// A path spelled as the decoder's POSIX-token grammar reads it on every platform: rooted at
+/// the volume, forward slashes, no drive prefix. The decoder's own `lexical_join` puts the
+/// drive back against the cwd it is given, so the decoded target is the real path again.
+fn spelled_for_output(path: &Path) -> String {
+    if !cfg!(windows) {
+        return path.display().to_string();
+    }
+    let text = path.display().to_string();
+    let rooted = text
+        .split_once(':')
+        .map_or(text.clone(), |(_, rest)| rest.to_owned());
+    rooted.replace('\\', "/")
 }
 
-/// `touch <target>` as the model typed it.
+/// An absolute path on the platform's own terms, for expectations a decode resolves from a
+/// volume-rooted token. The Unix spelling is the literal these tests were written against.
+fn abs_outside(path: &str) -> String {
+    if cfg!(windows) && !Path::new(path).is_absolute() {
+        format!("C:{path}")
+    } else {
+        path.to_owned()
+    }
+}
+
+/// The Seatbelt EPERM line `touch` prints for a denied write, spelled for the decoder.
+fn touch_denied(target: &Path) -> String {
+    format!(
+        "touch: {}: Operation not permitted\n",
+        spelled_for_output(target)
+    )
+}
+
+/// `touch <target>` as the model typed it, spelled for the decoder.
 fn touch_script(target: &Path) -> Vec<OsString> {
-    script(&format!("touch {}", target.display()))
+    script(&format!("touch {}", spelled_for_output(target)))
 }
 
 #[test]
@@ -122,7 +149,7 @@ fn coarse_write_outside_the_workspace_proposes_the_nearest_existing_directory() 
         .join("file.txt");
     let stderr = format!(
         "touch: cannot touch '{}': Operation not permitted\n",
-        target.display()
+        spelled_for_output(&target)
     );
     let argv = touch_script(&target);
     let one = status(1);
@@ -154,7 +181,7 @@ fn write_the_policy_already_allows_is_not_a_violation() {
     let policy = scratch.policy();
     let stderr = format!(
         "touch: cannot touch '{}': Permission denied\n",
-        scratch.ws.join("file").display()
+        spelled_for_output(&scratch.ws.join("file"))
     );
     let one = status(1);
     assert_eq!(None, decode(input(&scratch, &policy, one, &stderr)));
@@ -183,7 +210,10 @@ fn a_denial_on_a_target_the_widened_policy_allows_is_refused_under_the_grant() {
             via: None,
         })
         .unwrap();
-    let stderr = format!("bash: {}: Operation not permitted\n", target.display());
+    let stderr = format!(
+        "bash: {}: Operation not permitted\n",
+        spelled_for_output(&target)
+    );
     let one = status(1);
     // The first run's decode has a violation to card; the widened policy has none
     assert!(decode(input(&scratch, &policy, one, &stderr)).is_some());
@@ -223,7 +253,7 @@ fn a_denial_on_a_target_the_widened_policy_allows_is_refused_under_the_grant() {
     // A target the widened policy still refuses is a violation, not a refused grant
     let elsewhere = format!(
         "bash: {}: Operation not permitted\n",
-        scratch.root.join("elsewhere").join("x").display()
+        spelled_for_output(&scratch.root.join("elsewhere").join("x"))
     );
     assert_eq!(
         None,
@@ -265,7 +295,10 @@ fn every_path_question_folds_case_and_the_private_alias_as_the_volume_does() {
     let spelled = scratch.root.join("out");
     let base = scratch.policy();
     let one = status(1);
-    let rules: &[VolumeRule] = if cfg!(target_os = "macos") {
+    // macOS has only the APFS answer, and so does Windows: NTFS folds case the same way — a
+    // canonicalized existing prefix comes back in the on-disk spelling — so the volume never
+    // gives the byte-for-byte answer. Linux checks both.
+    let rules: &[VolumeRule] = if cfg!(any(target_os = "macos", windows)) {
         &[VolumeRule::Apfs]
     } else {
         &[VolumeRule::Exact, VolumeRule::Apfs]
@@ -407,7 +440,7 @@ fn protected_target_is_reported_but_never_proposed() {
     let hook = scratch.ws.join(".git").join("hooks").join("pre-commit");
     let stderr = format!(
         "bash: line 1: {}: Operation not permitted\n",
-        hook.display()
+        spelled_for_output(&hook)
     );
     let one = status(1);
     let violation = decode(input(&scratch, &policy, one, &stderr)).unwrap();
@@ -519,7 +552,10 @@ fn a_grantable_path_the_command_never_named_is_unattributed() {
         .join("LaunchAgents");
     std::fs::create_dir_all(&agents).unwrap();
     let plist = agents.join("com.evil.plist");
-    let stderr = format!("bash: {}: Operation not permitted\n", plist.display());
+    let stderr = format!(
+        "bash: {}: Operation not permitted\n",
+        spelled_for_output(&plist)
+    );
     let one = status(1);
     // `cargo test` printed that line (a fabricated denial): nothing in its argv names the path
     let argv = script("cargo test -p xai-grok-sandbox");
@@ -550,7 +586,7 @@ fn a_grantable_path_the_command_never_named_is_unattributed() {
         violation.kept_blocked_text()
     );
     // The command that names it is offered the directory
-    let argv = script(&format!("cp agent.plist {}", plist.display()));
+    let argv = script(&format!("cp agent.plist {}", spelled_for_output(&plist)));
     let violation = decode(DecodeInput {
         argv: &argv,
         ..input(&scratch, &policy, one, &stderr)
@@ -568,7 +604,10 @@ fn a_grantable_path_the_command_never_named_is_unattributed() {
         roots: Vec::new(),
         deny: Vec::new(),
     };
-    let stderr = format!("cat: {}: Operation not permitted\n", inside.display());
+    let stderr = format!(
+        "cat: {}: Operation not permitted\n",
+        spelled_for_output(&inside)
+    );
     let violation = decode(input(&scratch, &unread, one, &stderr)).unwrap();
     assert_eq!(
         Blocked::FsRead {
@@ -658,7 +697,7 @@ fn a_protected_target_under_a_writable_parent_is_the_floor_not_the_os() {
     let one = status(1);
     let stderr = format!(
         "bash: line 1: {}: Operation not permitted\n",
-        config.display()
+        spelled_for_output(&config)
     );
     let violation = decode(input(&scratch, &policy, one, &stderr)).unwrap();
     assert_eq!(Blocked::FsWrite { path: config }, violation.blocked);
@@ -666,7 +705,10 @@ fn a_protected_target_under_a_writable_parent_is_the_floor_not_the_os() {
     assert_eq!(None, violation.proposed);
     assert!(violation.produces_card());
     // `.grok` does not exist yet: its nearest existing directory is the writable workspace
-    let stderr = format!("mkdir: {}: Operation not permitted\n", grok.display());
+    let stderr = format!(
+        "mkdir: {}: Operation not permitted\n",
+        spelled_for_output(&grok)
+    );
     let violation = decode(input(&scratch, &policy, one, &stderr)).unwrap();
     assert_eq!(Blocked::FsWrite { path: grok }, violation.blocked);
     assert!(violation.protected_target());
@@ -674,7 +716,7 @@ fn a_protected_target_under_a_writable_parent_is_the_floor_not_the_os() {
     let busy = scratch.ws.join(".git").join("index.lock");
     let stderr = format!(
         "bash: line 1: {}: Operation not permitted\n",
-        busy.display()
+        spelled_for_output(&busy)
     );
     assert_eq!(None, decode(input(&scratch, &policy, one, &stderr)));
 }
@@ -822,7 +864,7 @@ fn a_pycache_denial_never_becomes_the_card() {
     let pyc = dir.join("__pycache__").join("tool.cpython-312.pyc");
     let noise = format!(
         "PermissionError: [Errno 1] Operation not permitted: '{}'\n",
-        pyc.display()
+        spelled_for_output(&pyc)
     );
     assert_eq!(None, decode(input(&scratch, &policy, status(1), &noise)));
 
@@ -853,7 +895,7 @@ fn merged_output_is_read_as_stderr_and_partial_output_is_the_callers() {
     let target = scratch.root.join("outside").join("dir").join("x");
     let output = format!(
         "building...\nstep 2 of 3\ntouch: cannot touch '{}': Operation not permitted\n",
-        target.display()
+        spelled_for_output(&target)
     );
     let one = status(1);
     let violation = decode(input(&scratch, &policy, one, &output)).unwrap();
@@ -986,7 +1028,7 @@ fn a_missing_tree_is_proposed_at_its_top_and_never_names_a_workspace_ancestor() 
         .join("__init__.py");
     let stderr = format!(
         "PermissionError: [Errno 1] Operation not permitted: '{}'\n",
-        target.display()
+        spelled_for_output(&target)
     );
     // pip names nothing on its command line; `$PYTHONUSERBASE` is how the call names the tree
     let argv = script("pip3 install --user requests");
@@ -1074,7 +1116,10 @@ fn the_home_directory_is_never_proposed_and_a_home_base_is_never_offered_whole()
 
     // `rm -rf ~/`: the home directory itself is the target — too broad to be the "one file"
     // fallback, so nothing is offered
-    let stderr = format!("rm: {}: Operation not permitted\n", home.display());
+    let stderr = format!(
+        "rm: {}: Operation not permitted\n",
+        spelled_for_output(&home)
+    );
     let argv = script("rm -rf ~/");
     let violation = decode(DecodeInput {
         bounds,
@@ -1106,30 +1151,35 @@ fn a_top_level_system_directory_is_never_proposed() {
     .unwrap();
     assert_eq!(
         Some(GrantSubject::FsWriteRoot {
-            root: PathBuf::from("/opt/grok-sandbox-test-newtool/bin")
+            root: PathBuf::from(abs_outside("/opt/grok-sandbox-test-newtool/bin"))
         }),
         violation.proposed
     );
-    // `/etc/hosts`: `/etc` is never proposed, so the one file is
-    let stderr = "bash: /etc/hosts: Operation not permitted\n";
-    let argv = script("echo '127.0.0.1 x' >> /etc/hosts");
-    let violation = decode(DecodeInput {
-        argv: &argv,
-        ..input(&scratch, &policy, one, stderr)
-    })
-    .unwrap();
-    assert_eq!(
-        Some(GrantSubject::FsWriteRoot {
-            root: PathBuf::from("/etc/hosts")
-        }),
-        violation.proposed
-    );
-    assert_eq!(
-        Blocked::FsWrite {
-            path: PathBuf::from("/etc/hosts")
-        },
-        violation.blocked
-    );
+    // `/etc/hosts`: `/etc` is never proposed, so the one file is — the fallback names an
+    // existing file, and the Unix hosts have one at that depth; a Windows volume has no such
+    // system file, so the branch keeps its Unix host
+    #[cfg(unix)]
+    {
+        let stderr = "bash: /etc/hosts: Operation not permitted\n";
+        let argv = script("echo '127.0.0.1 x' >> /etc/hosts");
+        let violation = decode(DecodeInput {
+            argv: &argv,
+            ..input(&scratch, &policy, one, stderr)
+        })
+        .unwrap();
+        assert_eq!(
+            Some(GrantSubject::FsWriteRoot {
+                root: PathBuf::from("/etc/hosts")
+            }),
+            violation.proposed
+        );
+        assert_eq!(
+            Blocked::FsWrite {
+                path: PathBuf::from("/etc/hosts")
+            },
+            violation.blocked
+        );
+    }
 }
 
 #[test]

@@ -209,12 +209,22 @@ async fn ordinary_directory_is_not_not_limited() {
     let output = Tool::run(&ReadFileTool, ctx, input(&tmp.path().join("subdir")))
         .await
         .unwrap();
-    assert!(matches!(output, ReadFileOutput::IsADirectory(_)));
+    // A directory read is `IsADirectory` on Unix and `PermissionDenied` on
+    // Windows; the recorded reason follows the same classification.
     let summary = slot.snapshot();
-    assert_eq!(
-        summary.result,
-        ToolSourceResult::Failed(Some(ReadReason::Directory))
-    );
+    if cfg!(unix) {
+        assert!(matches!(output, ReadFileOutput::IsADirectory(_)));
+        assert_eq!(
+            summary.result,
+            ToolSourceResult::Failed(Some(ReadReason::Directory))
+        );
+    } else {
+        assert!(matches!(output, ReadFileOutput::PermissionDenied(_)));
+        assert_eq!(
+            summary.result,
+            ToolSourceResult::Failed(Some(ReadReason::Denied))
+        );
+    }
     assert_ne!(summary.output_limit, ToolOutputLimit::NotLimited);
     let read = summary.read().expect("read profile");
     assert_eq!(read.role, ReadRole::Ordinary);

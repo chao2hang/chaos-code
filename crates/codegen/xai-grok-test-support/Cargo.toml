@@ -42,7 +42,8 @@ pretty_assertions = { workspace = true }
 reqwest = { workspace = true }
 # `test-util` enables `#[tokio::test(start_paused = true)]`, which the `recv_wait`
 # tests use to pin how a bound interacts with an auto-advancing clock.
-# `test-util` enables the paused clock the recorder's deadline tests run on.tokio = { workspace = true, features = ["test-util"] }
+# `test-util` enables the paused clock the recorder's deadline tests run on.
+tokio = { workspace = true, features = ["test-util"] }
 [features]
 default = []
 default-bazel = []

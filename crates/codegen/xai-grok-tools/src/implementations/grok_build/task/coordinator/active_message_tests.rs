@@ -454,13 +454,7 @@ async fn unregistered_granted_child_is_not_active_and_releases_capacity() {
                 .await
         }
     });
-    let ingress = coordinator
-        .active_message_ingress
-        .as_mut()
-        .unwrap()
-        .recv()
-        .await
-        .unwrap();
+    let ingress = recv_with_timeout(coordinator.active_message_ingress.as_mut().unwrap()).await;
     coordinator.handle_send_active_message(ingress);
     assert_eq!(
         ActiveAgentMessageOutcome::NotActiveOrFinalizing,

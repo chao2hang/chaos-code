@@ -2992,10 +2992,7 @@ async fn mrtr_declined_elicitation_is_noted_ahead_of_the_call_result() {
     client.set_elicitation_tx(Some(inbox.clone()));
 
     let decline = tokio::spawn(async move {
-        let job = inbox
-            .recv()
-            .await
-            .expect("elicitation job reaches the inbox");
+        let job = within_option(inbox.recv(), "elicitation job reaches the inbox").await;
         let _ = job.response_tx.send(decline_result());
     });
     let ew = xai_grok_session_events::EventWriter::noop();
@@ -3159,10 +3156,7 @@ async fn mrtr_declined_elicitation_is_noted_after_transport_recovery() {
     client.set_elicitation_tx(Some(inbox.clone()));
 
     let decline = tokio::spawn(async move {
-        let job = inbox
-            .recv()
-            .await
-            .expect("elicitation job reaches the inbox");
+        let job = within_option(inbox.recv(), "elicitation job reaches the inbox").await;
         let _ = job.response_tx.send(decline_result());
     });
     let ew = xai_grok_session_events::EventWriter::noop();

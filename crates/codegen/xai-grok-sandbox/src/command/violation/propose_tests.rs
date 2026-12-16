@@ -59,6 +59,17 @@ fn write(path: PathBuf) -> Blocked {
     Blocked::FsWrite { path }
 }
 
+/// An absolute path on the platform's own terms, for env values and expectations that flow
+/// through the canonicalizer. The Unix spelling is the literal these tests were written
+/// against; Windows needs a drive prefix for the path to be absolute at all.
+fn abs_outside(path: &str) -> String {
+    if cfg!(windows) && !Path::new(path).is_absolute() {
+        format!("C:{path}")
+    } else {
+        path.to_owned()
+    }
+}
+
 fn root_of(subject: Option<GrantSubject>) -> PathBuf {
     match subject {
         Some(GrantSubject::FsWriteRoot { root } | GrantSubject::FsRead { root }) => root,
@@ -303,16 +314,19 @@ fn breadth_caps_hold_for_typed_folders_too() {
 #[test]
 fn env_bases_come_from_pythonuserbase_and_xdg_data_home_only() {
     let vars = [
-        ("PYTHONUSERBASE", "/opt/ws-fixture/dev/pyuser"),
-        ("XDG_DATA_HOME", "/opt/ws-fixture/dev/.local/share"),
-        ("PATH", "/usr/bin"),
-        ("HOME", "/opt/ws-fixture/dev"),
+        ("PYTHONUSERBASE", abs_outside("/opt/ws-fixture/dev/pyuser")),
+        (
+            "XDG_DATA_HOME",
+            abs_outside("/opt/ws-fixture/dev/.local/share"),
+        ),
+        ("PATH", "/usr/bin".to_owned()),
+        ("HOME", "/opt/ws-fixture/dev".to_owned()),
     ]
     .map(|(k, v)| (OsString::from(k), OsString::from(v)));
     assert_eq!(
         vec![
-            PathBuf::from("/opt/ws-fixture/dev/pyuser"),
-            PathBuf::from("/opt/ws-fixture/dev/.local/share")
+            PathBuf::from(abs_outside("/opt/ws-fixture/dev/pyuser")),
+            PathBuf::from(abs_outside("/opt/ws-fixture/dev/.local/share"))
         ],
         bases_from_env(vars)
     );

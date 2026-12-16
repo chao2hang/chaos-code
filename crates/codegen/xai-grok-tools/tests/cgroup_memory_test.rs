@@ -402,11 +402,17 @@ async fn test_no_config_no_enforcement() {
     let backend = LocalTerminalBackend::new();
     tokio::time::sleep(Duration::from_millis(200)).await;
 
-    // Allocate 64 MiB — would be killed with a 32 MiB limit, but should succeed here
-    let alloc_cmd = r#"python3 -c "
+    // Allocate 64 MiB — would be killed with a 32 MiB limit, but should succeed here.
+    // The Windows PowerShell-family shells cannot parse the multi-line `python3`
+    // command, and `python3` does not resolve there (`python` does).
+    let alloc_cmd = if cfg!(windows) {
+        r#"python -c "data = bytearray(64*1024*1024); print('Allocated 64 MiB without limits')""#
+    } else {
+        r#"python3 -c "
 data = bytearray(64 * 1024 * 1024)
 print('Allocated 64 MiB without limits')
-""#;
+""#
+    };
 
     let result = backend
         .run(make_request(alloc_cmd, 10))

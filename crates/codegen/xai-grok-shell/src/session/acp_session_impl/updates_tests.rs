@@ -4,6 +4,7 @@ use super::support::{
 use super::*;
 use crate::session::storage::prepare_replay_lines;
 use crate::test_support::lsp_runtime::test_gateway;
+use xai_grok_test_support::recv_wait::RecvBounded;
 use xai_grok_tools::implementations::grok_build::task::{
     backend::ChannelBackend, types::SubagentEvent,
 };
@@ -503,7 +504,7 @@ async fn replayed_attempt_orphan_heal_closes_record_and_persists_finish() {
             .await;
             respond.await.expect("inspect responder");
             let SessionCommand::XaiSessionNotification { notification } =
-                cmd_rx.recv().await.expect("orphan finish")
+                cmd_rx.recv_bounded("orphan finish").await
             else {
                 panic!("expected subagent notification");
             };

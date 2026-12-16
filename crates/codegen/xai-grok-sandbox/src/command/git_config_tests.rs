@@ -50,6 +50,18 @@ fn scratch(tag: &str) -> PathBuf {
     dunce::canonicalize(&root).unwrap()
 }
 
+/// An absolute path outside every fixture root, on the platform's own terms. The Unix
+/// spelling is the literal these tests were written against; Windows needs a drive
+/// prefix for the path to be absolute at all, and the same helper feeds both the config
+/// and the expectation, so the walker's resolution is exercised identically.
+fn abs_outside(path: &str) -> String {
+    if cfg!(windows) && !Path::new(path).is_absolute() {
+        format!("C:{path}")
+    } else {
+        path.to_owned()
+    }
+}
+
 /// `core.hooksPath` is resolved as git resolves it — `~/…` under the user's home, relative under
 /// the working tree — and a global one in `~/.gitconfig` or `~/.config/git/config` is protected
 /// too; a `~` value with no home to resolve it names nothing rather than a folder in the workspace.
@@ -464,27 +476,50 @@ fn a_config_line_git_rejects_leaves_the_file_unread() {
 /// stay), `info` (its files stay) or `config` (nothing stays) the workspace itself; an include of
 /// `..`, `~` or `/` names a directory, which git cannot read; `~user` names the own home and the
 /// sibling one, here holding the workspace; a link leading to the home is narrowed as the home.
+/// Where the OS itself refuses to open a directory — Windows has no directory read — the floor
+/// holds it as unread, fail-closed as for any file it cannot read, where Unix opens it, sees a
+/// directory and reads no config from it. Windows reports the home `~` joins to — a path
+/// ending in its own separator — as missing, so it skips that include as Unix skips it after
+/// opening it.
 #[test]
 fn every_git_path_at_or_above_a_write_root_is_narrowed() {
     let root = scratch("over-roots");
     let home = root.join("users/me");
     std::fs::create_dir_all(&home).unwrap();
     let covered = |got: &[Protected], probe: &Path| got.iter().any(|entry| entry.covers(probe));
-    let with_config = |ws: &Path, config: &str, write_roots: &[PathBuf]| {
-        std::fs::create_dir_all(ws.join(".git")).unwrap();
-        std::fs::write(ws.join(".git/config"), config).unwrap();
-        git_entries(ws, Some(&home), write_roots)
-    };
+    // The last flag marks a config git reads to the end while what it names — an include, or the
+    // git directory's own `config` — is a directory
+    let with_config =
+        |ws: &Path, config: &str, write_roots: &[PathBuf], unread_on_windows: bool| {
+            std::fs::create_dir_all(ws.join(".git")).unwrap();
+            std::fs::write(ws.join(".git/config"), config).unwrap();
+            let got = entries(ws, Some(&home), write_roots);
+            assert_eq!(
+                cfg!(windows) && unread_on_windows,
+                !got.unread.is_empty(),
+                "{:?}",
+                got.unread
+            );
+            got.protected
+        };
 
-    for (entry, kept) in [
-        ("hooks", Some("pre-commit")),
-        ("info", Some("exclude")),
-        ("config", None),
+    for (entry, kept, unread_on_windows) in [
+        ("hooks", Some("pre-commit"), false),
+        ("info", Some("exclude"), false),
+        // The git directory's `config` is the workspace's own directory here
+        ("config", None, true),
     ] {
         let ws = root.join("gitdir").join(entry);
         std::fs::create_dir_all(&ws).unwrap();
         std::fs::write(ws.join(".git"), "gitdir: ..\n").unwrap();
-        let got = git_entries(&ws, Some(&home), &[]);
+        let got = entries(&ws, Some(&home), &[]);
+        assert_eq!(
+            cfg!(windows) && unread_on_windows,
+            !got.unread.is_empty(),
+            "{entry}: {:?}",
+            got.unread
+        );
+        let got = got.protected;
         assert!(got.contains(&path(ws.join(".git"))), "{entry}: {got:?}");
         assert!(!covered(&got, &ws.join("src/main.rs")), "{entry}: {got:?}");
         assert!(
@@ -494,8 +529,16 @@ fn every_git_path_at_or_above_a_write_root_is_narrowed() {
     }
 
     let ws = root.join("ws");
-    for include in ["..", "~", "/"] {
-        let got = with_config(&ws, &format!("[include]\n\tpath = {include}\n"), &[]);
+    // Windows refuses to open every directory path it is handed — `..` plain, the volume root
+    // `/` resolves to with its own forward slash — so the floor holds each unread; only `~`,
+    // joined to the home as a trailing separator, does it report missing and skip
+    for (include, unread_on_windows) in [("..", true), ("~", false), ("/", true)] {
+        let got = with_config(
+            &ws,
+            &format!("[include]\n\tpath = {include}\n"),
+            &[],
+            unread_on_windows,
+        );
         for probe in [ws.join("src/main.rs"), home.join("proj")] {
             assert!(!covered(&got, &probe), "{include}: {got:?}");
         }
@@ -503,7 +546,7 @@ fn every_git_path_at_or_above_a_write_root_is_narrowed() {
 
     let sibling = root.join("users/alice");
     let in_sibling = sibling.join("ws");
-    let got = with_config(&in_sibling, "[core]\n\thooksPath = ~alice\n", &[]);
+    let got = with_config(&in_sibling, "[core]\n\thooksPath = ~alice\n", &[], false);
     for probe in [in_sibling.join("src/main.rs"), home.join("proj")] {
         assert!(!covered(&got, &probe), "{got:?}");
     }
@@ -513,9 +556,9 @@ fn every_git_path_at_or_above_a_write_root_is_narrowed() {
 
     let hooks_over_cache = "[core]\n\thooksPath = ../cache\n";
     let cache = root.join("cache/registry");
-    let got = with_config(&ws, hooks_over_cache, &[]);
+    let got = with_config(&ws, hooks_over_cache, &[], false);
     assert!(got.contains(&path(root.join("cache"))), "{got:?}");
-    let got = with_config(&ws, hooks_over_cache, std::slice::from_ref(&cache));
+    let got = with_config(&ws, hooks_over_cache, std::slice::from_ref(&cache), false);
     assert!(!covered(&got, &cache.join("index")), "{got:?}");
     assert!(
         got.contains(&path(root.join("cache/pre-commit"))),
@@ -848,13 +891,16 @@ fn a_submodule_hooks_path_is_resolved_against_its_own_worktree() {
         std::fs::write(nested.join("HEAD"), "ref: refs/heads/main\n").unwrap();
         std::fs::write(
             nested.join("config"),
-            "[core]\n\tworktree = ../../../../../lib/nested\n\thooksPath = /opt/ws-fixture/abs-hooks\n",
+            format!(
+                "[core]\n\tworktree = ../../../../../lib/nested\n\thooksPath = {}\n",
+                abs_outside("/opt/ws-fixture/abs-hooks")
+            ),
         )
         .unwrap();
         let got = git_entries(&ws, None, &[]);
         for expected in [
             ws.join("lib/sub-hooks"),
-            PathBuf::from("/opt/ws-fixture/abs-hooks"),
+            PathBuf::from(abs_outside("/opt/ws-fixture/abs-hooks")),
         ] {
             assert!(
                 got.contains(&path(expected.clone())),

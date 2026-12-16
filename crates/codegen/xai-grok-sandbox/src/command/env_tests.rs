@@ -138,5 +138,18 @@ fn set_only_never_removes_anything() {
         Some(&Some(OsString::from("kept in observe"))),
         envs.get(&OsString::from("TOOL_API_KEY"))
     );
-    assert_eq!(1 + default_policy().set.len(), envs.len());
+    // Windows' Command keeps env names case-insensitively, so a policy that spells both cases
+    // of one name lands as one entry: compare the names the policy sets and the one it must
+    // keep, folded as the platform compares them, and nothing else
+    let mut expected: std::collections::BTreeSet<String> = default_policy()
+        .set
+        .keys()
+        .map(|name| name.to_lowercase())
+        .collect();
+    expected.insert("tool_api_key".to_owned());
+    let seen: std::collections::BTreeSet<String> = envs
+        .keys()
+        .map(|name| name.to_string_lossy().to_lowercase())
+        .collect();
+    assert_eq!(expected, seen);
 }

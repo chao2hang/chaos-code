@@ -2591,6 +2591,9 @@ async fn upload_trace_missing_intent_with_global_consent_stays_compatible() {
         let mut cfg = agent.cfg.borrow_mut();
         cfg.features.telemetry = Some(crate::agent::config::TelemetryMode::Enabled);
         cfg.telemetry.trace_upload = Some(true);
+        // The fork ships feedback off by default; this legacy-consent path needs it on.
+        cfg.feature_values
+            .insert(crate::agent::config::Feature::Feedback, true);
     }
     insert_resident_session(&agent, "sess", tmp.path());
     assert!(!agent.feedback_trace_offer());
@@ -2621,6 +2624,12 @@ async fn upload_trace_exact_intent_requires_and_consumes_a_matching_grant() {
     let _env = trace_gate_env(tmp.path());
     let agent = build_agent_with_auth(personal_xai_oauth_auth());
     make_trace_card_eligible(&agent);
+    // The fork ships feedback off by default; the grant flow sits behind that gate.
+    agent
+        .cfg
+        .borrow_mut()
+        .feature_values
+        .insert(crate::agent::config::Feature::Feedback, true);
     insert_resident_session(&agent, "sess", tmp.path());
     let missing = upload_trace_error(
         &agent,
@@ -2666,6 +2675,12 @@ async fn upload_trace_exact_intent_cannot_bypass_residency() {
     let _env = trace_gate_env(tmp.path());
     let agent = build_agent_with_auth(personal_xai_oauth_auth());
     make_trace_card_eligible(&agent);
+    // The fork ships feedback off by default; this gate-order probe needs it on.
+    agent
+        .cfg
+        .borrow_mut()
+        .feature_values
+        .insert(crate::agent::config::Feature::Feedback, true);
     let err = upload_trace_error(
         &agent,
         serde_json::json!({ "sessionId": "sess", "intent": "send_this_session" }),
@@ -2681,6 +2696,12 @@ async fn upload_trace_checks_residency_before_the_offer_gate() {
     let tmp = tempfile::tempdir().unwrap();
     let _env = trace_gate_env(tmp.path());
     let agent = build_agent_with_auth(personal_xai_oauth_auth());
+    // The fork ships feedback off by default; this gate-order probe needs it on.
+    agent
+        .cfg
+        .borrow_mut()
+        .feature_values
+        .insert(crate::agent::config::Feature::Feedback, true);
     let err = upload_trace_error(&agent, serde_json::json!({ "sessionId": "sess" }), None).await;
     assert!(err.to_string().contains("session not found"), "got: {err}");
 }
@@ -2752,6 +2773,12 @@ async fn upload_trace_archive_failure_uses_an_isolated_directory() {
     std::fs::create_dir(&session_dir).unwrap();
     let agent = build_agent_with_auth(personal_xai_oauth_auth());
     make_trace_card_eligible(&agent);
+    // The fork ships feedback off by default; the archive path sits behind that gate.
+    agent
+        .cfg
+        .borrow_mut()
+        .feature_values
+        .insert(crate::agent::config::Feature::Feedback, true);
     insert_resident_session(&agent, "sess", tmp.path());
     let token = agent.issue_feedback_trace_upload_grant(acp::SessionId::new("sess"));
     let err = upload_trace_error(
@@ -2806,6 +2833,12 @@ async fn upload_trace_upload_failure_uses_an_isolated_directory() {
     std::fs::write(session_dir.join("summary.json"), "{}").unwrap();
     let agent = build_agent_with_auth(personal_xai_oauth_auth());
     make_trace_card_eligible(&agent);
+    // The fork ships feedback off by default; the upload path sits behind that gate.
+    agent
+        .cfg
+        .borrow_mut()
+        .feature_values
+        .insert(crate::agent::config::Feature::Feedback, true);
     agent.cfg.borrow_mut().endpoints.cli_chat_proxy_base_url = Some(format!("http://{addr}"));
     insert_resident_session(&agent, "sess", tmp.path());
     let token = agent.issue_feedback_trace_upload_grant(acp::SessionId::new("sess"));
@@ -8869,6 +8902,13 @@ async fn polled_settings_apply_refreshes_accept_request_encodings() {
     use xai_grok_sampler::RequestCompression;
     let _env = crate::env::EnvVarGuard::remove("GROK_REQUEST_COMPRESSION");
     let agent = build_minimal_agent_for_tests();
+    // The fork's compiled-in proxy base is empty; the zstd-origin cache needs a
+    // URL that parses, so pin the proxy this test advertises and matches.
+    agent
+        .cfg
+        .borrow_mut()
+        .endpoints
+        .cli_chat_proxy_base_url = Some("https://proxy.example.test/v1".into());
     let proxy = agent.cfg.borrow().endpoints.proxy_url();
     let mut stored = settings_with(Some(vec![ann("old")]));
     stored.accept_request_encodings = vec![RemoteRequestEncoding::Zstd];
@@ -9250,11 +9290,12 @@ async fn set_session_model_reloads_disk_catalog_on_unknown_id() {
 
     // `grok_home()` is OnceLock-cached per process: an earlier test may have
     // pinned it to its (now-deleted) tempdir, so seeding `GROK_HOME` alone is
-    // not enough. Set the env anyway (first initializer wins with our dir),
-    // then always write/read through the RESOLVED home so the test is
-    // self-consistent even when the cache was poisoned.
+    // not enough. The production reload reads the LIVE `$GROK_HOME` (the
+    // config loader resolves the env var, never the OnceLock), so the test
+    // must write through the live env path too — writing through the stale
+    // OnceLock home would seed a file the reload never reads.
     let _env = EnvGuard::set("GROK_HOME", tempfile::tempdir().unwrap().path());
-    let home = crate::util::grok_home::grok_home();
+    let home = std::path::PathBuf::from(std::env::var("GROK_HOME").unwrap());
     // Seed a config with one provider model, then build the agent so its
     // in-memory catalog only knows that entry.
     std::fs::create_dir_all(&home).unwrap();

@@ -179,13 +179,19 @@ fn protected_table_is_pinned() {
     .into_iter()
     .map(path)
     .collect();
-    // every submodule's git directory, present or future
+    // every submodule's git directory, present or future: where the workspace path cannot be a
+    // glob's literal the floor enumerates the git directories it finds, and no pattern exists
+    let dot_git = canonical_path(&ws.join(".git"));
     for entry in ["hooks", "config", "config.worktree", "info"] {
-        expected.push(glob(format!("/opt/ws-fixture/ws/.git/modules/**/{entry}")));
+        if let Some(pattern) = glob_under(&dot_git.join("modules"), &format!("**/{entry}")) {
+            expected.push(pattern);
+        }
     }
     // every linked worktree's pointer files and per-worktree config, present or future
     for file in ["commondir", "gitdir", "config.worktree"] {
-        expected.push(glob(format!("/opt/ws-fixture/ws/.git/worktrees/*/{file}")));
+        if let Some(pattern) = glob_under(&dot_git.join("worktrees"), &format!("*/{file}")) {
+            expected.push(pattern);
+        }
     }
     // the whole grok home, every session directory and all of the own one but its command
     // directory; the own grant files named too, for the hard-link check
@@ -636,11 +642,20 @@ fn tree_except_covers_component_wise() {
 }
 
 /// A submodule's git directory (`.git/modules/<name>`) carries hooks and a config of
-/// its own; the pattern covers a submodule added after the policy was built and a nested one.
+/// its own; the pattern covers a submodule added after the policy was built and a nested one,
+/// and where no pattern can be spelled the enumerated git directories cover the same entries.
 #[test]
 fn submodule_git_dirs_are_protected_by_pattern() {
-    let ws = Path::new("/opt/ws-fixture/ws");
-    let got = git_entries(ws, None, &[]).protected;
+    let root = scratch("submodules");
+    let ws = root.join("ws");
+    for rel in [
+        ".git/modules/lib",
+        ".git/modules/lib/modules/nested",
+        ".git/worktrees/feature",
+    ] {
+        std::fs::create_dir_all(ws.join(rel)).unwrap();
+    }
+    let got = git_entries(&ws, None, &[]).protected;
     for rel in [
         ".git/modules/lib/hooks/post-checkout",
         ".git/modules/lib/config",
@@ -670,6 +685,7 @@ fn submodule_git_dirs_are_protected_by_pattern() {
     ] {
         assert!(!is_protected(&ws.join(rel), &got), "{rel} stays writable");
     }
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// A workspace whose path no glob can spell literally (a bracket class, a brace, a backslash)
@@ -741,8 +757,9 @@ fn linked_worktree_git_file_gitdir_and_commondir_are_protected() {
     std::fs::write(
         common.join("config"),
         format!(
+            // A Windows path in a git config value meets the parser as escapes: `\` spelled `\\`
             "[core]\n\trepositoryformatversion = 0\n\thooksPath = {}\n",
-            custom_hooks.display()
+            custom_hooks.display().to_string().replace('\\', "\\\\")
         ),
     )
     .unwrap();
@@ -854,7 +871,12 @@ fn reaches_into_selects_the_carve_outs_of_a_root() {
     let ws_carve: Vec<&Protected> = got.iter().filter(|e| e.reaches_into(ws)).collect();
     assert!(ws_carve.contains(&&path(ws.join(".git/hooks"))));
     assert!(ws_carve.contains(&&path(ws.join(".grok"))));
-    assert!(ws_carve.contains(&&glob(format!("{}/.git/modules/**/hooks", ws.display()))));
+    if let Some(pattern) = glob_under(
+        &canonical_path(&ws.join(".git")).join("modules"),
+        "**/hooks",
+    ) {
+        assert!(ws_carve.contains(&&pattern));
+    }
     assert!(!ws_carve.iter().any(|e| e.covers(&home.join(".bashrc"))));
     let home_carve: Vec<&Protected> = got.iter().filter(|e| e.reaches_into(home)).collect();
     assert!(home_carve.contains(&&path(home.join(".bashrc"))));

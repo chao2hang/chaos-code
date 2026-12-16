@@ -3597,7 +3597,7 @@ mod tests {
 
     #[test]
     fn hero_box_prompt_grows_into_the_flex_gap_and_holds_the_box_still() {
-        let area = Rect::new(0, 0, 90, 50);
+        let area = Rect::new(0, 0, 120, 50);
         let input = |prompt_height| WelcomeLayoutInput {
             content_area: area,
             menu_height: 4,
@@ -3620,8 +3620,8 @@ mod tests {
 
     #[test]
     fn hero_box_moves_up_only_once_the_flex_gap_is_gone() {
-        // 90x26: an 11-row box, a one-row flex gap and an 11-row prompt fit exactly (min_content_height 25)
-        let area = Rect::new(0, 0, 90, 26);
+        // 110x28: a 14-row box, a one-row flex gap and a 10-row prompt fit exactly (min_content_height 27)
+        let area = Rect::new(0, 0, 110, 28);
         let input = |prompt_height| WelcomeLayoutInput {
             content_area: area,
             menu_height: 4,
@@ -3629,18 +3629,18 @@ mod tests {
             ..Default::default()
         };
         let one_line = WelcomeLayout::compute(input(None));
-        let tall = WelcomeLayout::compute(input(Some(PROMPT_HEIGHT + 8)));
+        let tall = WelcomeLayout::compute(input(Some(PROMPT_HEIGHT + 7)));
         assert!(one_line.has_hero_box() && tall.has_hero_box());
         assert_eq!(one_line.hero_box.y, 3, "centered with the one-line prompt");
         assert_eq!(tall.hero_box.y, 1, "clamped to the real slack");
         assert_eq!(tall.hero_box.height, one_line.hero_box.height);
-        assert_places_every_row(&tall, &input(Some(PROMPT_HEIGHT + 8)));
+        assert_places_every_row(&tall, &input(Some(PROMPT_HEIGHT + 7)));
     }
 
     #[test]
     fn hero_box_yields_to_stacked_when_the_draft_needs_its_rows() {
-        // 26 rows fit the 11-row box beside a one-line prompt, not beside a 13-row draft
-        let area = Rect::new(0, 0, 90, 26);
+        // 26 rows fit the 14-row box beside a one-line prompt, not beside a 13-row draft
+        let area = Rect::new(0, 0, 110, 26);
         let input = |prompt_height| WelcomeLayoutInput {
             content_area: area,
             menu_height: 4,
@@ -3657,10 +3657,10 @@ mod tests {
         assert_places_every_row(&tall, &input(Some(max)));
     }
 
-    /// iTerm2's default 80x25 (content 22): the compact logo stays while the column fits and steps down only when it does not.
+    /// 80x24 content: the compact logo stays while the column fits and steps down only when it does not.
     #[test]
     fn stacked_logo_keeps_its_tier_until_the_column_overflows() {
-        let area = Rect::new(0, 0, 80, 22);
+        let area = Rect::new(0, 0, 80, 24);
         let input = |prompt_height| WelcomeLayoutInput {
             content_area: area,
             menu_height: 4,
@@ -3669,12 +3669,12 @@ mod tests {
         };
         let one_line = WelcomeLayout::compute(input(None));
         assert_eq!(one_line.logo_tier, LogoTier::Compact);
-        // Compact logo 5 + gap 1 + menu 4 + flex 1 + prompt + version 2 = 13 + prompt: fits up to a 9-row draft
-        // The one-line layout has a 5-row flex gap, so the first 4 extra rows move nothing; the next two shift the column up
-        for extra in 1..=6u16 {
+        // Compact logo 5 + gap 1 + menu 4 + flex 1 + prompt + version 2 = 13 + prompt: fits up to an 11-row draft
+        // The one-line layout has a 6-row flex gap, so the first 5 extra rows move nothing; the next two shift the column up
+        for extra in 1..=7u16 {
             let layout = WelcomeLayout::compute(input(Some(PROMPT_HEIGHT + extra)));
             assert_eq!(layout.logo_tier, LogoTier::Compact, "{extra} extra rows");
-            if extra <= 4 {
+            if extra <= 5 {
                 assert_eq!(
                     layout.logo, one_line.logo,
                     "{extra} extra rows: the logo holds still"
@@ -3686,23 +3686,23 @@ mod tests {
             } else {
                 assert_eq!(
                     layout.logo.y,
-                    one_line.logo.y - (extra - 4),
+                    one_line.logo.y - (extra - 5),
                     "{extra} extra rows"
                 );
             }
             assert_places_every_row(&layout, &input(Some(PROMPT_HEIGHT + extra)));
         }
         let max = prompt_max_height(&input(None));
-        assert_eq!(max, 11);
+        assert_eq!(max, 12);
         let tall = WelcomeLayout::compute(input(Some(max)));
         assert_eq!(tall.logo_tier, LogoTier::Hidden);
         assert_places_every_row(&tall, &input(Some(max)));
     }
 
-    /// 80x33: the full logo fits beside every draft up to the cap, so it never steps down.
+    /// 80x36: the full logo fits beside every draft up to the cap, so it never steps down.
     #[test]
     fn stacked_full_logo_survives_the_whole_draft_range_when_it_fits() {
-        let area = Rect::new(0, 0, 80, 33);
+        let area = Rect::new(0, 0, 80, 36);
         let input = |prompt_height| WelcomeLayoutInput {
             content_area: area,
             menu_height: 4,
@@ -3759,8 +3759,8 @@ mod tests {
     /// A draft that no longer fits beside the full logo steps the reserved rows AND the painted art down together.
     #[test]
     fn stacked_logo_art_matches_the_rows_reserved_for_a_tall_draft() {
-        // Full logo 7 + gap 1 + menu 4 + flex 1 + prompt + version 2 = 15 + prompt: 26 rows fit an 11-row draft under the full logo; 13 rows need the compact one
-        let area = Rect::new(0, 0, 60, 26);
+        // Full logo 10 + gap 1 + menu 4 + flex 1 + prompt + version 2 = 18 + prompt: 34 rows fit a 16-row draft under the full logo; 17 rows need the compact one
+        let area = Rect::new(0, 0, 60, 34);
         let input = |prompt_height| WelcomeLayoutInput {
             content_area: area,
             menu_height: 4,
@@ -3771,11 +3771,11 @@ mod tests {
         assert_eq!(one_line.logo_tier, LogoTier::Full);
         assert_eq!(one_line.logo.height, logo::full_logo_line_count());
 
-        let tall = WelcomeLayout::compute(input(Some(13)));
+        let tall = WelcomeLayout::compute(input(Some(17)));
         assert_eq!(tall.logo_tier, LogoTier::Compact);
         assert_eq!(tall.logo.height, logo::compact_logo_line_count());
         assert_eq!(tall.logo.height, tall.logo_tier.rows());
-        assert_places_every_row(&tall, &input(Some(13)));
+        assert_places_every_row(&tall, &input(Some(17)));
     }
 
     #[test]
@@ -3798,9 +3798,9 @@ mod tests {
     /// The consent screen passes 0 prompt rows and must sit exactly where it did before the composer could grow.
     #[test]
     fn zero_row_prompt_is_not_charged_for_a_one_line_box_when_centering() {
-        // 80x28, a 9-row body, a 2-row menu: full logo 7 + gap 1 + gap 1 + body 9 leaves 10 rows
-        // (10 - 4 - 2) / 3 = 1 with the zero-row box; a phantom 3-row box would give (10 - 4 - 5) / 3 = 0
-        let area = Rect::new(0, 0, 80, 28);
+        // 80x34, a 9-row body, a 2-row menu: full logo 10 + gap 1 + gap 1 + body 9 leaves 13 rows
+        // (13 - 4 - 2) / 3 = 2 with the zero-row box; a phantom 3-row box would give (13 - 4 - 5) / 3 = 1
+        let area = Rect::new(0, 0, 80, 34);
         let layout = WelcomeLayout::compute_stacked(WelcomeLayoutInput {
             content_area: area,
             error_height: 9,
@@ -3809,7 +3809,7 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(layout.logo_tier, LogoTier::Full);
-        assert_eq!(layout.logo.y, 1);
+        assert_eq!(layout.logo.y, 2);
         assert_eq!(layout.prompt.height, 0);
     }
 
@@ -3859,7 +3859,8 @@ mod tests {
         }
     }
 
-    /// Rows of the painted buffer that hold braille logo art.
+    /// Rows of the painted buffer that hold shade-glyph logo art.
+    /// The prompt's scrollbar thumb paints solid/fractional blocks, so only the shade family counts.
     fn painted_logo_rows(buf: &Buffer) -> u16 {
         let area = buf.area;
         (area.top()..area.bottom())
@@ -3869,7 +3870,7 @@ mod tests {
                         .map(|c| c.symbol())
                         .unwrap_or("")
                         .chars()
-                        .any(|c| ('\u{2800}'..='\u{28FF}').contains(&c))
+                        .any(|c| ('\u{2591}'..='\u{2593}').contains(&c))
                 })
             })
             .count() as u16
@@ -3881,9 +3882,9 @@ mod tests {
         let auth = AuthState::Done;
         let trust = TrustState::Done;
         let params = render_params(&auth, &trust, None);
-        // 60 cols keeps the stacked layout; the top bar and margins take 3 rows, so 29 rows give the 26-row content area
-        // whose full logo fits beside an 11-row draft but not the 13-row cap
-        let area = Rect::new(0, 0, 60, 29);
+        // 60 cols keeps the stacked layout; the top bar and margins take 3 rows, so 37 rows give the 34-row content area
+        // whose full logo fits beside a 16-row draft but not the 17-row cap
+        let area = Rect::new(0, 0, 60, 37);
         let mut picker = PickerState::default();
         let mut prompt = PromptWidget::new();
 
@@ -3894,7 +3895,7 @@ mod tests {
         prompt.set_text(&["line"; 30].join("\n"));
         let mut buf = Buffer::empty(area);
         let tall = render_welcome(area, &mut buf, &params, &mut prompt, &mut picker);
-        assert_eq!(tall.prompt_rect.map(|r| r.height), Some(13));
+        assert_eq!(tall.prompt_rect.map(|r| r.height), Some(17));
         assert_eq!(painted_logo_rows(&buf), logo::compact_logo_line_count());
     }
 
@@ -4219,10 +4220,13 @@ mod tests {
         let area = *buf.area();
         let mut out = String::new();
         for y in area.y..area.y + area.height {
-            for x in area.x..area.x + area.width {
-                if let Some(cell) = buf.cell((x, y)) {
-                    out.push_str(cell.symbol());
-                }
+            let mut x = area.x;
+            while x < area.x + area.width {
+                // Advance by display width so wide (CJK) glyphs don't leave a
+                // phantom space from their continuation cell.
+                let symbol = buf[(x, y)].symbol();
+                out.push_str(symbol);
+                x = x.saturating_add(UnicodeWidthStr::width(symbol).max(1) as u16);
             }
             out.push('\n');
         }
@@ -4474,7 +4478,7 @@ the usual channels. "
     /// A growing draft never reflows the announcement: the hero box keeps the slot the one-line layout gave it, or yields to stacked whole.
     #[test]
     fn draft_never_shrinks_the_hero_announcement() {
-        let area = Rect::new(0, 0, 100, 32);
+        let area = Rect::new(0, 0, 120, 32);
         let ann = xai_grok_announcements::RemoteAnnouncement {
             title: Some("Upgrade".into()),
             message: Some("SuperGrok Heavy is available for your team today.".into()),
@@ -4514,13 +4518,13 @@ the usual channels. "
             }
             assert_places_every_row(&layout, &input(Some(prompt_height)));
         }
-        assert!(saw_stacked, "the cap must push the box out at 100x32");
+        assert!(saw_stacked, "the cap must push the box out at 120x32");
     }
 
     /// The stacked announcement outranks the logo and the draft: the cap reserves its rows, and the logo steps down before it would yield.
     #[test]
     fn stacked_announcement_stays_visible_for_every_draft_height() {
-        let area = Rect::new(0, 0, 70, 30);
+        let area = Rect::new(0, 0, 70, 34);
         let ann = long_ann();
         let input = |prompt_height| WelcomeLayoutInput {
             content_area: area,
@@ -4547,7 +4551,7 @@ the usual channels. "
         }
         assert!(
             saw_logo_yield,
-            "the cap must be high enough to push the logo out at 70x30"
+            "the cap must be high enough to push the logo out at 70x34"
         );
     }
 

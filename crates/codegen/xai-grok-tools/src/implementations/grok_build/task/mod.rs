@@ -1484,7 +1484,7 @@ mod tests {
         });
         let shared = resources_for_task(backend).into_shared();
         let handle = tokio::spawn(async move {
-            let request = unwrap_spawn(rx.recv().await.expect("spawn"));
+            let request = unwrap_spawn(rx.recv_bounded("spawn").await);
             assert_eq!(request.subagent_type, "explore");
             request
                 .respond_with(|request| SubagentResult {
@@ -1518,7 +1518,7 @@ mod tests {
         }));
         let shared = resources.into_shared();
         let handle = tokio::spawn(async move {
-            let request = unwrap_spawn(rx.recv().await.expect("spawn"));
+            let request = unwrap_spawn(rx.recv_bounded("spawn").await);
             assert_eq!(request.subagent_type, "explore");
             request
                 .respond_with(|request| SubagentResult {
@@ -1556,7 +1556,7 @@ mod tests {
         }));
         let shared = resources.into_shared();
         let handle = tokio::spawn(async move {
-            let request = unwrap_spawn(rx.recv().await.expect("spawn"));
+            let request = unwrap_spawn(rx.recv_bounded("spawn").await);
             assert_eq!("general-purpose", request.subagent_type);
             request
                 .respond_with(|request| SubagentResult {
@@ -1649,7 +1649,7 @@ mod tests {
         }));
         let shared = resources.into_shared();
         let handle = tokio::spawn(async move {
-            let request = unwrap_spawn(rx.recv().await.expect("spawn"));
+            let request = unwrap_spawn(rx.recv_bounded("spawn").await);
             assert_eq!(request.subagent_type, "general-purpose");
             request
                 .respond_with(|request| SubagentResult {
@@ -1694,7 +1694,7 @@ mod tests {
         });
         let shared = resources_for_task(backend).into_shared();
         let handle = tokio::spawn(async move {
-            let request = unwrap_spawn(rx.recv().await.expect("spawn"));
+            let request = unwrap_spawn(rx.recv_bounded("spawn").await);
             assert_eq!(request.subagent_type, "explore");
             request
                 .respond_with(|request| SubagentResult {
@@ -1722,7 +1722,7 @@ mod tests {
         }));
         let shared = resources.into_shared();
         let handle = tokio::spawn(async move {
-            let request = unwrap_spawn(rx.recv().await.expect("spawn"));
+            let request = unwrap_spawn(rx.recv_bounded("spawn").await);
             assert_eq!(request.subagent_type, "general-purpose");
             assert_eq!(request.resume_from.as_deref(), Some("prev-id"));
             request
@@ -3663,7 +3663,7 @@ mod tests {
         let resources = resources_for_task(backend);
 
         let drain = tokio::spawn(async move {
-            let mut spawn = unwrap_spawn(rx.recv().await.expect("spawn event"));
+            let mut spawn = unwrap_spawn(rx.recv_bounded("spawn event").await);
             spawn.notify_registered();
             spawn
         });

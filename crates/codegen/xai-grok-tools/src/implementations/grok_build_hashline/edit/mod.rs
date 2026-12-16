@@ -348,7 +348,27 @@ impl xai_tool_runtime::Tool for HashlineEditTool {
                     if input.edits.len() == 1
                         && let Some(HashlineOp::Write { content }) = input.edits.first()
                     {
-                        if let Err(e) = fs.write_file(&joined_path, content.as_bytes()).await {
+                        // New-file writes route through the memory-v2 policy
+                        // first (preflight, snapshot, manifest refresh); plain
+                        // fs writes only happen for paths outside the policy.
+                        let is_memory_write = match crate::types::memory_v2::write_memory_v2_file(
+                            &resources,
+                            &policy_path,
+                            content.as_bytes(),
+                        )
+                        .await
+                        {
+                            Ok(crate::types::memory_v2::MemoryV2Write::Written { .. }) => true,
+                            Ok(crate::types::memory_v2::MemoryV2Write::Outside) => false,
+                            Err(error) => {
+                                return Ok(
+                                    crate::types::output::SearchReplaceOutput::InvalidInput(error),
+                                );
+                            }
+                        };
+                        if !is_memory_write
+                            && let Err(e) = fs.write_file(&joined_path, content.as_bytes()).await
+                        {
                             let display_path = crate::util::fs::join_announced_path(
                                 &display_dcwd,
                                 std::path::Path::new(&input.file_path),

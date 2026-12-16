@@ -1300,7 +1300,7 @@ fn free_usage_upsell_shows_three_options_with_exact_labels() {
         )
     ));
     let q = first_question(qv);
-    assert_eq!(q.question, "You hit your free usage limit.");
+    assert_eq!(q.question, "当前免费额度已用尽。");
     let expected = [
         (
             "配置 Provider",
@@ -1440,14 +1440,12 @@ fn restricted_command_submit_opens_two_option_upsell() {
         )
     ));
     let q = first_question(qv);
-    assert_eq!(q.question, "Unlock all features with SuperGrok.");
-    assert_eq!(q.options.len(), 3);
-    assert_eq!(option_at(q, 0).label, "Upgrade to SuperGrok");
+    assert_eq!(q.question, "此功能需要可用的 Provider 配置。");
+    assert_eq!(q.options.len(), 2);
+    assert_eq!(option_at(q, 0).label, "配置 Provider");
     assert_eq!(option_at(q, 0).id.as_deref(), Some(UPSELL_URL_UPGRADE));
-    assert_eq!(option_at(q, 1).label, "Upgrade to SuperGrok Plus");
+    assert_eq!(option_at(q, 1).label, "查看用量说明");
     assert_eq!(option_at(q, 1).id.as_deref(), Some(UPSELL_URL_UPGRADE));
-    assert_eq!(option_at(q, 2).label, "Upgrade to SuperGrok Heavy");
-    assert_eq!(option_at(q, 2).id.as_deref(), Some(UPSELL_URL_UPGRADE));
 }
 
 /// Aliases of a restricted command hit the same upsell (deny-list matching covers aliases via the registry).

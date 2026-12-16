@@ -828,7 +828,13 @@ async fn hand_off_takes_awaited_foreground_reply_before_caller_drops() {
     );
 
     let _ = harness.finish.send(());
-    assert!(harness.completions.recv().await.unwrap().backgrounded);
+    assert!(
+        harness
+            .completions
+            .recv_bounded("completion")
+            .await
+            .backgrounded
+    );
     harness.actor.abort();
 }
 
@@ -1497,9 +1503,8 @@ async fn workflow_cancel_waits_for_drain_and_hides_owned_children() {
     assert!(
         harness
             .wake_runs
-            .recv()
+            .recv_bounded("workflow run")
             .await
-            .expect("workflow run")
             .6
             .is_none()
     );
@@ -1851,7 +1856,8 @@ async fn panic_keeps_request_uuid_as_resume_identity() {
         let backend = harness.backend.clone();
         async move { backend.spawn(resume, None).await }
     });
-    let SubagentResumeLookup::Completed(source) = harness.resume_sources.recv().await.unwrap()
+    let SubagentResumeLookup::Completed(source) =
+        harness.resume_sources.recv_bounded("resume source").await
     else {
         panic!("expected completed resume source")
     };
@@ -1885,7 +1891,7 @@ async fn divergent_child_session_id_disables_sender_authority() {
         request.subagent_type = "divergent-session".to_owned();
         async move { backend.spawn(request, None).await }
     });
-    let run = harness.wake_runs.recv().await.expect("child run");
+    let run = harness.wake_runs.recv_bounded("child run").await;
     let sender = run.6.expect("coordinator minted sender");
     assert_eq!(harness.started.recv().await.as_deref(), Some(id.as_str()));
     assert_eq!(
@@ -1935,7 +1941,8 @@ async fn completed_resume_source_uses_request_uuid_as_agent_id() {
         let backend = harness.backend.clone();
         async move { backend.spawn(resume, None).await }
     });
-    let SubagentResumeLookup::Completed(source) = harness.resume_sources.recv().await.unwrap()
+    let SubagentResumeLookup::Completed(source) =
+        harness.resume_sources.recv_bounded("resume source").await
     else {
         panic!("expected completed resume source")
     };
@@ -1982,7 +1989,8 @@ async fn resolved_subagent_type_is_what_resume_source_returns() {
         let backend = harness.backend.clone();
         async move { backend.spawn(resume, None).await }
     });
-    let SubagentResumeLookup::Completed(source) = harness.resume_sources.recv().await.unwrap()
+    let SubagentResumeLookup::Completed(source) =
+        harness.resume_sources.recv_bounded("resume source").await
     else {
         panic!("expected completed resume source")
     };
@@ -2831,7 +2839,7 @@ async fn spawn_child_with(
     let backend = parent_backend(harness);
     // Background: resolves at completion, which no caller of this helper awaits.
     let _child = tokio::spawn(async move { backend.spawn(child, None).await });
-    harness.requests.recv().await.expect("child observed");
+    harness.requests.recv_bounded("child observed").await;
     if wait_before_start {
         let _ = harness.start.send(());
     }
@@ -2848,7 +2856,7 @@ async fn spawn_nested(
         let backend = backend.clone();
         async move { backend.spawn(nested, None).await }
     });
-    let observed = harness.requests.recv().await.expect("nested observed");
+    let observed = harness.requests.recv_bounded("nested observed").await;
     assert_eq!(observed.parent_session_id, "parent");
     assert!(!observed.surface_completion);
     join
@@ -2928,7 +2936,7 @@ async fn nested_spawner_can_query_and_cancel_queued_grandchild() {
         async move { backend.spawn(request("grandchild", true), None).await }
     });
     // Admission is keyed to the root: its one slot is held by the spawner.
-    let notice = notices.recv().await.expect("queued notice");
+    let notice = notices.recv_bounded("queued notice").await;
     assert_eq!(
         (notice.parent_session_id.as_str(), notice.running),
         ("parent", 1)
@@ -3110,7 +3118,7 @@ async fn nested_grandchild_completion_buffers_for_spawner_not_root() {
     let (mut harness, grandchild) = running_nested_pair(request("grandchild", true)).await;
     let _ = harness.finish_one.send("grandchild".to_owned());
     assert!(grandchild.await.unwrap().unwrap().success);
-    let disposition = harness.completions.recv().await.expect("grandchild done");
+    let disposition = harness.completions.recv_bounded("grandchild done").await;
     assert!(!disposition.should_surface, "the root is not woken");
     assert_eq!(
         buffered_completion_ids(&harness, Some("child")).await,
@@ -3128,10 +3136,10 @@ async fn nested_grandchild_completion_buffers_for_spawner_not_root() {
 async fn nested_grandchild_completion_not_buffered_when_spawner_finished_first() {
     let (mut harness, grandchild) = running_nested_pair(request("grandchild", true)).await;
     let _ = harness.finish_one.send("child".to_owned());
-    harness.completions.recv().await.expect("child done");
+    harness.completions.recv_bounded("child done").await;
     let _ = harness.finish_one.send("grandchild".to_owned());
     assert!(grandchild.await.unwrap().unwrap().success);
-    harness.completions.recv().await.expect("grandchild done");
+    harness.completions.recv_bounded("grandchild done").await;
     assert!(
         buffered_completion_ids(&harness, Some("child"))
             .await
@@ -3147,9 +3155,9 @@ async fn spawner_finish_purges_buffered_grandchild_completion() {
     let (mut harness, grandchild) = running_nested_pair(request("grandchild", true)).await;
     let _ = harness.finish_one.send("grandchild".to_owned());
     assert!(grandchild.await.unwrap().unwrap().success);
-    harness.completions.recv().await.expect("grandchild done");
+    harness.completions.recv_bounded("grandchild done").await;
     let _ = harness.finish_one.send("child".to_owned());
-    harness.completions.recv().await.expect("child done");
+    harness.completions.recv_bounded("child done").await;
     assert!(
         buffered_completion_ids(&harness, Some("child"))
             .await
@@ -3179,7 +3187,7 @@ async fn cancelled_spawner_does_not_receive_grandchild_completion() {
 
     let _ = harness.finish_one.send("grandchild".to_owned());
     assert!(grandchild.await.unwrap().unwrap().success);
-    harness.completions.recv().await.expect("grandchild done");
+    harness.completions.recv_bounded("grandchild done").await;
     assert!(
         buffered_completion_ids(&harness, Some("child"))
             .await
@@ -3187,7 +3195,7 @@ async fn cancelled_spawner_does_not_receive_grandchild_completion() {
     );
 
     let _ = harness.finish.send(());
-    harness.completions.recv().await.expect("spawner done");
+    harness.completions.recv_bounded("spawner done").await;
     harness.actor.abort();
 }
 
@@ -3198,7 +3206,7 @@ async fn harness_internal_nested_spawn_does_not_surface_to_spawner() {
     let (mut harness, grandchild) = running_nested_pair(quiet).await;
     let _ = harness.finish_one.send("grandchild".to_owned());
     assert!(grandchild.await.unwrap().unwrap().success);
-    harness.completions.recv().await.expect("grandchild done");
+    harness.completions.recv_bounded("grandchild done").await;
     assert!(buffered_completion_ids(&harness, None).await.is_empty());
     harness.actor.abort();
 }
@@ -3213,7 +3221,7 @@ async fn workflow_nested_grandchild_completion_still_buffers_for_spawner() {
         let backend = child_backend.clone();
         async move { backend.spawn(request("grandchild", true), None).await }
     });
-    let observed = harness.requests.recv().await.expect("grandchild observed");
+    let observed = harness.requests.recv_bounded("grandchild observed").await;
     assert!(
         observed.owner.is_workflow(),
         "reparent inherits workflow ownership"
@@ -3222,7 +3230,7 @@ async fn workflow_nested_grandchild_completion_still_buffers_for_spawner() {
 
     let _ = harness.finish_one.send("grandchild".to_owned());
     assert!(grandchild.await.unwrap().unwrap().success);
-    harness.completions.recv().await.expect("grandchild done");
+    harness.completions.recv_bounded("grandchild done").await;
     assert_eq!(
         buffered_completion_ids(&harness, Some("child")).await,
         ["grandchild"]
@@ -3242,7 +3250,7 @@ async fn direct_workflow_child_completion_is_not_buffered() {
     child.owner = SubagentOwner::workflow("wf-1");
     let _child_backend = spawn_child_with(&mut harness, false, child).await;
     let _ = harness.finish_one.send("child".to_owned());
-    harness.completions.recv().await.expect("child done");
+    harness.completions.recv_bounded("child done").await;
     assert!(buffered_completion_ids(&harness, None).await.is_empty());
     harness.actor.abort();
 }

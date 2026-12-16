@@ -327,6 +327,7 @@ async fn cmd_db(tx: &xai_acp_lib::AcpAgentTx, command: WorktreeDbCommand) -> Res
 mod tests {
     use super::*;
     use crate::app::worktree_session::{CREATE_METHOD, create_worktree_params};
+    use xai_grok_test_support::recv_wait::RecvBounded;
     /// Answers every extension call with `reply` and forwards each `(method, params)` it saw.
     fn spawn_ext_agent(
         reply: serde_json::Value,
@@ -372,7 +373,7 @@ mod tests {
         };
         let mut out = Vec::new();
         cmd_create(&tx, &launch_cwd, &spec, &mut out).await.unwrap();
-        let (method, params) = seen.recv().await.unwrap();
+        let (method, params) = seen.recv_bounded("ext-agent create request").await;
         assert_eq!(CREATE_METHOD, method);
         let worktree_id = params.get("newSessionId").and_then(|v| v.as_str()).unwrap();
         assert!(worktree_id.starts_with("pager-"), "{worktree_id}");

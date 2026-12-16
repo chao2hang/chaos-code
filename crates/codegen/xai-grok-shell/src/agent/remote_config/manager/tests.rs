@@ -2621,11 +2621,16 @@ fn managed_table_allowlist_and_default_yield_to_the_endpoint_list() {
         assert_eq!("model-large", resolve_default_model(cfg, catalog, false).0);
     }
 }
+/// The fork ships no bundled model catalog, so the "standard" catalog is
+/// empty: the default model id still resolves as a pure string fallback
+/// (see `models_endpoint_default_never_names_a_bundled_model`), but no
+/// entry ships for it.
 #[test]
 fn external_auth_without_models_base_url_keeps_the_standard_catalog() {
     let cfg = config_from_toml(EXTERNAL_AUTH);
     let catalog = resolve_model_catalog(&cfg, None);
-    assert!(catalog.contains_key(crate::models::default_model()));
+    assert!(!catalog.contains_key(crate::models::default_model()));
+    assert!(catalog.is_empty());
 }
 #[test]
 fn models_endpoint_default_never_names_a_bundled_model() {

@@ -52,13 +52,13 @@ fn registered_scope_matches_the_directory_and_not_a_name_prefix() {
     info.scope = SkillScope::Bundled;
     let manager = seeded_manager(vec![info]);
     assert_eq!(
-        manager.registered_scope(Path::new(
+        manager.registered_scope(&root(
             "/opt/repo/.grok/skills/secret-skill-name/references/guide.md"
         )),
         Some(SkillScope::Bundled)
     );
     assert_eq!(
-        manager.registered_scope(Path::new(
+        manager.registered_scope(&root(
             "/opt/repo/.grok/skills/secret-skill-name-extra/SKILL.md"
         )),
         None

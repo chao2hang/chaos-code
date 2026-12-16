@@ -511,6 +511,7 @@ async fn run_task(
 #[cfg(test)]
 mod start_gate_tests {
     use super::*;
+    use xai_grok_test_support::recv_wait::within_option;
 
     #[tokio::test(flavor = "current_thread")]
     async fn closed_start_gate_leaves_prior_transcript_byte_identical() {
@@ -579,7 +580,7 @@ mod start_gate_tests {
                     std::time::Instant::now(),
                 )
                 .await;
-                let completion = completion_rx.recv().await.expect("turn completion");
+                let completion = within_option(completion_rx.recv(), "turn completion").await;
                 assert!(matches!(
                     completion.result,
                     Ok(PromptTurnOk {

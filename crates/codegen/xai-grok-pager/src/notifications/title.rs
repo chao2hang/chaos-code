@@ -630,7 +630,7 @@ mod tests {
         assert!(first.is_some());
         assert_eq!(mgr.last_title, "Chaos Code");
         assert_eq!(mgr.update(&state), None);
-        assert_eq!(mgr.last_title, "grok");
+        assert_eq!(mgr.last_title, "Chaos Code");
     }
 
     #[test]

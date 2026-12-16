@@ -2973,11 +2973,11 @@ fn open_managed_connectors_starts_wait_when_modal_open() {
             .is_some_and(|modal| modal.is_managed_connectors_wait())
     );
     let recorded = std::fs::read_to_string(&url_file).unwrap_or_default();
+    // Chaos is BYOK: `managed_connectors_url` stays empty (no connectors portal), so the
+    // open no-ops and the opener seam records nothing.
     assert!(
-        recorded
-            .lines()
-            .any(|line| line == crate::views::mcps_modal::managed_connectors_url(None)),
-        "opener seam must record the connectors URL; got {recorded:?}"
+        recorded.trim().is_empty(),
+        "opener seam must not record a connectors URL; got {recorded:?}"
     );
     unsafe { std::env::remove_var("GROK_TEST_OPEN_URL_FILE") };
     let _ = std::fs::remove_file(&url_file);

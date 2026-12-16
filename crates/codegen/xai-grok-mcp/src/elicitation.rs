@@ -611,7 +611,7 @@ mod tests {
         let task = tokio::spawn(async move {
             bridge_elicit(&bridge, "srv", params, AskGuard::unowned()).await
         });
-        let mut job = inbox.recv().await.expect("job");
+        let mut job = within_option(inbox.recv(), "job").await;
         task.abort();
         let _ = task.await;
         tokio::time::timeout(std::time::Duration::from_secs(1), job.response_tx.closed())
@@ -794,7 +794,7 @@ mod tests {
         let responder = {
             let inbox = inbox.clone();
             tokio::spawn(async move {
-                let job = inbox.recv().await.expect("job");
+                let job = within_option(inbox.recv(), "job").await;
                 let _ = job.response_tx.send(answer);
             })
         };
@@ -856,7 +856,7 @@ mod tests {
             let ask = call.begin_answer_ask();
             async move { bridge_elicit(&bridge, "srv", url_params("e"), ask).await }
         });
-        let _job = inbox.recv().await.expect("job");
+        let _job = within_option(inbox.recv(), "job").await;
         task.abort();
         let _ = task.await;
         assert_eq!(

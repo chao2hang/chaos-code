@@ -5,6 +5,7 @@ use crate::implementations::grok_build::task::admission::{LimitBehavior, Subagen
 use crate::implementations::grok_build::task::backend::{ChannelBackend, SubagentBackend};
 use crate::implementations::grok_build::task::types::*;
 use tokio::sync::oneshot;
+use xai_grok_test_support::recv_wait::RecvBounded;
 
 const CHILD_ID: &str = "019b0000-0000-7000-8000-000000000001";
 
@@ -171,15 +172,11 @@ async fn completed_wake_waits_for_terminal_publication() {
         let backend = backend.clone();
         async move { backend.spawn(request("identity-source", true), None).await }
     });
-    harness.wake_runs.recv().await.expect("initial run");
-    harness.started.recv().await.expect("initial start");
+    harness.wake_runs.recv_bounded("initial run").await;
+    harness.started.recv_bounded("initial start").await;
     let _ = harness.finish.send(());
     assert!(spawn.await.unwrap().unwrap().success);
-    harness
-        .completions
-        .recv()
-        .await
-        .expect("initial completion");
+    harness.completions.recv_bounded("initial completion").await;
 
     let send = tokio::spawn({
         let backend = backend.clone();
@@ -195,13 +192,12 @@ async fn completed_wake_waits_for_terminal_publication() {
     assert!(harness.wake_runs.try_recv().is_err());
     assert!(!send.is_finished());
 
-    harness
+    (harness
         .terminal_publications
-        .recv()
-        .await
-        .expect("publication callback")();
-    harness.wake_runs.recv().await.expect("wake run");
-    harness.started.recv().await.expect("wake start");
+        .recv_bounded("publication callback")
+        .await)();
+    harness.wake_runs.recv_bounded("wake run").await;
+    harness.started.recv_bounded("wake start").await;
     assert!(matches!(
         send.await.unwrap(),
         ActiveAgentMessageOutcome::Accepted { .. }
@@ -250,11 +246,10 @@ async fn stopped_session_refuses_parked_wake_before_publication() {
         send.await.unwrap(),
         ActiveAgentMessageOutcome::NotActiveOrFinalizing
     );
-    harness
+    (harness
         .terminal_publications
-        .recv()
-        .await
-        .expect("publication callback")();
+        .recv_bounded("publication callback")
+        .await)();
     tokio::task::yield_now().await;
     assert!(harness.wake_runs.try_recv().is_err());
     harness.actor.abort();
@@ -286,11 +281,10 @@ async fn deleted_session_refuses_parked_wake_before_publication() {
         send.await.unwrap(),
         ActiveAgentMessageOutcome::NotActiveOrFinalizing
     );
-    harness
+    (harness
         .terminal_publications
-        .recv()
-        .await
-        .expect("publication callback")();
+        .recv_bounded("publication callback")
+        .await)();
     tokio::task::yield_now().await;
     assert!(harness.wake_runs.try_recv().is_err());
     harness.actor.abort();
@@ -309,7 +303,7 @@ async fn completed_agent_message_wakes_same_id_and_queues_next_turn() {
             let backend = backend.clone();
             async move { backend.spawn(request(CHILD_ID, true), None).await }
         });
-        let first_run = harness.wake_runs.recv().await.expect("initial run");
+        let first_run = harness.wake_runs.recv_bounded("initial run").await;
         assert_eq!(
             (
                 &first_run.0,
@@ -326,7 +320,7 @@ async fn completed_agent_message_wakes_same_id_and_queues_next_turn() {
         assert_eq!(harness.started.recv().await.as_deref(), Some(CHILD_ID));
         let _ = harness.finish.send(());
         spawn.await.unwrap().unwrap();
-        harness.completions.recv().await.unwrap();
+        harness.completions.recv_bounded("completion").await;
 
         let send = tokio::spawn({
             let backend = backend.clone();
@@ -343,7 +337,7 @@ async fn completed_agent_message_wakes_same_id_and_queues_next_turn() {
                     .await
             }
         });
-        let wake_run = harness.wake_runs.recv().await.expect("wake run");
+        let wake_run = harness.wake_runs.recv_bounded("wake run").await;
         assert_eq!(
             (&wake_run.0, &wake_run.2, &wake_run.3, wake_run.4),
             (
@@ -372,7 +366,7 @@ async fn completed_agent_message_wakes_same_id_and_queues_next_turn() {
         );
 
         let _ = harness.finish.send(());
-        harness.completions.recv().await.unwrap();
+        harness.completions.recv_bounded("completion").await;
         harness.actor.abort();
     }
 }
@@ -383,15 +377,14 @@ async fn complete_child(harness: &mut Harness, backend: &ChannelBackend, id: &st
         let request = request(id, true);
         async move { backend.spawn(request, None).await }
     });
-    harness.wake_runs.recv().await.expect("run observed");
+    harness.wake_runs.recv_bounded("run observed").await;
     assert_eq!(harness.started.recv().await.as_deref(), Some(id));
     let _ = harness.finish.send(());
     assert!(spawn.await.unwrap().unwrap().success);
     harness
         .completions
-        .recv()
-        .await
-        .expect("completion observed");
+        .recv_bounded("completion observed")
+        .await;
 }
 
 #[derive(Clone, Copy)]
@@ -437,12 +430,12 @@ async fn run_pre_start_wake_restore_scenario(origin: WakeAdmissionOrigin, exit: 
                 let backend = backend.clone();
                 async move { backend.spawn(request(CHILD_ID, true), None).await }
             });
-            harness.wake_runs.recv().await.expect("source run observed");
+            harness.wake_runs.recv_bounded("source run observed").await;
             let _ = harness.start.send(());
-            harness.started.recv().await.expect("source started");
+            harness.started.recv_bounded("source started").await;
             let _ = harness.finish.send(());
             assert!(source.await.unwrap().unwrap().success);
-            harness.completions.recv().await.expect("source completion");
+            harness.completions.recv_bounded("source completion").await;
         }
         let _ = buffered_completions(&harness, Some("parent")).await;
 
@@ -452,11 +445,11 @@ async fn run_pre_start_wake_restore_scenario(origin: WakeAdmissionOrigin, exit: 
                 let backend = backend.clone();
                 async move { backend.spawn(request("held", true), None).await }
             });
-            harness.wake_runs.recv().await.expect("held run observed");
+            harness.wake_runs.recv_bounded("held run observed").await;
             if !is_failure {
                 let _ = harness.start.send(());
             }
-            harness.started.recv().await.expect("held started");
+            harness.started.recv_bounded("held started").await;
             held = Some(spawn);
         }
 
@@ -472,7 +465,7 @@ async fn run_pre_start_wake_restore_scenario(origin: WakeAdmissionOrigin, exit: 
         });
         match origin {
             WakeAdmissionOrigin::Direct => {
-                harness.wake_runs.recv().await.expect("wake run observed");
+                harness.wake_runs.recv_bounded("wake run observed").await;
             }
             WakeAdmissionOrigin::Dequeued => {
                 await_queued(&harness.backend, 1).await;
@@ -485,12 +478,11 @@ async fn run_pre_start_wake_restore_scenario(origin: WakeAdmissionOrigin, exit: 
                         .unwrap()
                         .success
                 );
-                harness.completions.recv().await.expect("held completion");
+                harness.completions.recv_bounded("held completion").await;
                 harness
                     .wake_runs
-                    .recv()
-                    .await
-                    .expect("dequeued wake observed");
+                    .recv_bounded("dequeued wake observed")
+                    .await;
             }
         }
 
@@ -580,12 +572,11 @@ async fn failed_wake_refuses_sends_until_runner_teardown_completes() {
                     .await
             }
         });
-        harness.wake_runs.recv().await.expect("failed wake run");
+        harness.wake_runs.recv_bounded("failed wake run").await;
         harness
             .failed_wake_teardown_ready
-            .recv()
-            .await
-            .expect("failed wake teardown held");
+            .recv_bounded("failed wake teardown held")
+            .await;
         assert_eq!(
             backend
                 .send_active_message(
@@ -621,15 +612,15 @@ async fn failed_wake_refuses_sends_until_runner_teardown_completes() {
                     .await
             }
         });
-        harness.wake_runs.recv().await.expect("retry wake run");
-        harness.started.recv().await.expect("retry wake started");
+        harness.wake_runs.recv_bounded("retry wake run").await;
+        harness.started.recv_bounded("retry wake started").await;
         assert!(matches!(
             retry.await.unwrap(),
             ActiveAgentMessageOutcome::Accepted { .. }
         ));
         assert_eq!(harness.backend.registry_counts().await.active, 1);
         let _ = harness.finish.send(());
-        harness.completions.recv().await.expect("retry completion");
+        harness.completions.recv_bounded("retry completion").await;
         harness.actor.abort();
     })
     .await
@@ -653,18 +644,18 @@ async fn completed_wake_queues_at_concurrent_limit_until_slot_frees() {
         let backend = backend.clone();
         async move { backend.spawn(request("identity-source", true), None).await }
     });
-    harness.wake_runs.recv().await.unwrap();
-    harness.started.recv().await.unwrap();
+    harness.wake_runs.recv_bounded("wake run").await;
+    harness.started.recv_bounded("start").await;
     let _ = harness.finish.send(());
     source.await.unwrap().unwrap();
-    harness.completions.recv().await.unwrap();
+    harness.completions.recv_bounded("completion").await;
 
     let held = tokio::spawn({
         let backend = backend.clone();
         async move { backend.spawn(request("held", true), None).await }
     });
-    harness.wake_runs.recv().await.unwrap();
-    harness.started.recv().await.unwrap();
+    harness.wake_runs.recv_bounded("wake run").await;
+    harness.started.recv_bounded("start").await;
 
     let wake = tokio::spawn({
         let backend = backend.clone();
@@ -691,8 +682,8 @@ async fn completed_wake_queues_at_concurrent_limit_until_slot_frees() {
 
     let _ = harness.finish.send(());
     held.await.unwrap().unwrap();
-    harness.completions.recv().await.unwrap();
-    let wake_run = harness.wake_runs.recv().await.expect("wake run");
+    harness.completions.recv_bounded("completion").await;
+    let wake_run = harness.wake_runs.recv_bounded("wake run").await;
     assert_eq!(
         (&wake_run.0, &wake_run.2, &wake_run.3, wake_run.4),
         (
@@ -703,7 +694,7 @@ async fn completed_wake_queues_at_concurrent_limit_until_slot_frees() {
         )
     );
     let wake_message_id = wake_run.5.expect("wake message id");
-    harness.started.recv().await.unwrap();
+    harness.started.recv_bounded("start").await;
     assert_eq!(
         wake.await.unwrap(),
         ActiveAgentMessageOutcome::Accepted {
@@ -712,7 +703,7 @@ async fn completed_wake_queues_at_concurrent_limit_until_slot_frees() {
     );
 
     let _ = harness.finish.send(());
-    harness.completions.recv().await.unwrap();
+    harness.completions.recv_bounded("completion").await;
     harness.actor.abort();
 }
 
@@ -724,18 +715,18 @@ async fn completed_wake_rejects_at_concurrent_limit_without_losing_terminal_reco
         let backend = backend.clone();
         async move { backend.spawn(request("identity-source", true), None).await }
     });
-    harness.wake_runs.recv().await.unwrap();
-    harness.started.recv().await.unwrap();
+    harness.wake_runs.recv_bounded("wake run").await;
+    harness.started.recv_bounded("start").await;
     let _ = harness.finish.send(());
     source.await.unwrap().unwrap();
-    harness.completions.recv().await.unwrap();
+    harness.completions.recv_bounded("completion").await;
 
     let held = tokio::spawn({
         let backend = backend.clone();
         async move { backend.spawn(request("held", true), None).await }
     });
-    harness.wake_runs.recv().await.unwrap();
-    harness.started.recv().await.unwrap();
+    harness.wake_runs.recv_bounded("wake run").await;
+    harness.started.recv_bounded("start").await;
 
     assert_eq!(
         backend
@@ -763,6 +754,6 @@ async fn completed_wake_rejects_at_concurrent_limit_without_losing_terminal_reco
 
     let _ = harness.finish.send(());
     held.await.unwrap().unwrap();
-    harness.completions.recv().await.unwrap();
+    harness.completions.recv_bounded("completion").await;
     harness.actor.abort();
 }

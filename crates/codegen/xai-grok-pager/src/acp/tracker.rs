@@ -53,7 +53,7 @@ pub enum WaitingReason {
     /// This covers the gap before the first token after the prompt is sent, and the gap after a tool completes before the next inference step begins.
     Model,
     /// Blocked on a running foreground subagent (`task` / `spawn_subagent`).
-    /// Only the view sets `display`, to `Waiting for subagent` or `Waiting for N subagents`.
+    /// Only the view sets `display`, to `等待子代理` or `等待 N 个子代理`.
     Subagent { display: Option<String> },
     /// Blocked polling/awaiting a background task's output (`get_command_or_subagent_output` / `get_task_output`). The
     /// tracker itself always leaves it `None`.
@@ -95,9 +95,9 @@ pub fn clamp_activity_subject(s: &str) -> String {
 pub fn waiting_on_subagents_subject(n: usize) -> String {
     let n = n.max(1);
     if n == 1 {
-        "Waiting for subagent".to_string()
+        "等待子代理".to_string()
     } else {
-        format!("Waiting for {n} subagents")
+        format!("等待 {n} 个子代理")
     }
 }
 /// Shared in-progress subject label (clamped description/command) used by turn-status, title bar, and dashboard/subagent activity columns.

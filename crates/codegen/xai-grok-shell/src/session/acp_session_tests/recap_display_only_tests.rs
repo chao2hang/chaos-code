@@ -1012,11 +1012,15 @@ async fn turn_summary_generate_persists_and_broadcasts() {
             );
 
             // Drive the LocalSet until the task finishes and clears its slot.
-            for _ in 0..200 {
-                if actor.turn_summary_task.borrow().is_none() {
+            // A bare yield_now spin never parks the current_thread runtime, so
+            // the mock-server TCP round trip would get no wall-clock time; the
+            // short sleep forces parks and lets the spawned task's I/O run.
+            let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+            while actor.turn_summary_task.borrow().is_some() {
+                if tokio::time::Instant::now() >= deadline {
                     break;
                 }
-                tokio::task::yield_now().await;
+                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
             }
             assert!(
                 actor.turn_summary_task.borrow().is_none(),
@@ -1304,11 +1308,15 @@ async fn messages_side_calls_preserve_completed_reasoning() {
             assert_messages_rides_parent_prefix(&body, parent.clone(), "/btw");
 
             actor.maybe_refresh_title();
-            for _ in 0..200 {
-                if actor.title_refresh_task.borrow().is_none() {
+            // Sleep-driven wait: a bare yield_now spin never parks the
+            // current_thread runtime, so the mock-server TCP round trip would
+            // get no wall-clock time.
+            let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+            while actor.title_refresh_task.borrow().is_some() {
+                if tokio::time::Instant::now() >= deadline {
                     break;
                 }
-                tokio::task::yield_now().await;
+                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
             }
             assert!(
                 actor.title_refresh_task.borrow().is_none(),
@@ -1393,11 +1401,15 @@ async fn messages_side_calls_strip_reasoning_without_supported_thinking_effort()
                 assert_messages_reasoning_stripped(&body, "recap");
 
                 actor.maybe_refresh_title();
-                for _ in 0..200 {
-                    if actor.title_refresh_task.borrow().is_none() {
+                // Sleep-driven wait: a bare yield_now spin never parks the
+                // current_thread runtime, so the mock-server TCP round trip
+                // would get no wall-clock time.
+                let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+                while actor.title_refresh_task.borrow().is_some() {
+                    if tokio::time::Instant::now() >= deadline {
                         break;
                     }
-                    tokio::task::yield_now().await;
+                    tokio::time::sleep(std::time::Duration::from_millis(1)).await;
                 }
                 assert!(
                     actor.title_refresh_task.borrow().is_none(),

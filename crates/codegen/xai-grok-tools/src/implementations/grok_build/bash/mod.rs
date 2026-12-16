@@ -2657,6 +2657,7 @@ mod tests {
     /// Build resources backed by the *real* `LocalTerminalBackend` so the
     /// terminal actor emits `BashOutputChunk`s. Returns the `TempDir` too so
     /// the caller keeps the session/cwd directory alive for the test.
+    #[cfg(unix)]
     fn make_real_resources(output_byte_limit: Option<usize>) -> (Resources, tempfile::TempDir) {
         let tmp = tempfile::TempDir::new().unwrap();
         let mut resources = Resources::new();
@@ -3567,9 +3568,14 @@ mod tests {
     #[tokio::test]
     async fn cmd_prefix_prepended() {
         // We can test this via the static helper
+        // `chain_separator()` is `&&` on unix and `;` on windows.
         assert_eq!(
             BashTool::get_prefixed_command(&Some("source ~/.bashrc".to_string()), "ls"),
-            "source ~/.bashrc && ls"
+            if cfg!(unix) {
+                "source ~/.bashrc && ls"
+            } else {
+                "source ~/.bashrc ; ls"
+            }
         );
         assert_eq!(BashTool::get_prefixed_command(&None, "ls"), "ls");
     }
@@ -5016,9 +5022,15 @@ mod tests {
                 exported.get("required"),
                 Some(&serde_json::json!(["command", "description"]))
             );
+            // `command`'s schema description is cfg-split in `BashToolInput`:
+            // "bash command" on unix, plain "command" elsewhere.
             assert_eq!(
                 property_desc(&exported, "command"),
-                "The bash command to run."
+                if cfg!(unix) {
+                    "The bash command to run."
+                } else {
+                    "The command to run."
+                }
             );
             assert_eq!(
                 property_desc(&exported, "description"),
@@ -5384,6 +5396,7 @@ mod tests {
             BashTool::rendered_description(None, &renderer(reminders), params, BashVersion::Current)
         }
 
+        #[cfg(unix)]
         const CURRENT_DESCRIPTION_PRODUCT: &str = "Run a bash command and return its output.\n\nUsage notes:\n  - You can specify an optional block_until_ms in milliseconds (up to 36000000ms). A foreground command still running at block_until_ms is moved to the background instead of killed; once backgrounded it runs until it exits (background cap 10h). You will receive a task id; wait for it with get_task_output. `block_until_ms: 0` runs the command in the background immediately.\n  - Background commands run until they exit, until you stop them with kill_task, or until the 10h background cap. kill_task sends SIGTERM to the process group, then SIGKILL after ~1s; processes that did not detach via `setsid` / `nohup` are killed with it.\n  - If the output exceeds {max_output_bytes} characters, the middle is truncated (you keep the beginning and end) and the result includes the path to a log file with the full output, which you can read or search.\n  - Set `block_until_ms` to 0 to run the command in the background (e.g., dev servers, long builds): it returns a task id immediately and keeps running in the background. You are notified when it completes, so you can keep working; only poll it with get_task_output when it needs close monitoring (long-running jobs that can hang or degrade before finishing), and poll later if you end up blocked on the result. You do not need to use '&' at the end of the command when using this parameter.";
 
         /// The `current` description is the two-knob text with `block_until_ms` in place of `timeout` and `is_background`.
@@ -5480,10 +5493,17 @@ mod tests {
                     && out.contains("Set `wait_ms` to 0"),
                 "{out}"
             );
+            // The kill sentence branches on `is_windows` (Job Object vs SIGTERM);
+            // what is pinned here is the renamed kill tool inside it.
+            let kill_semantics = if cfg!(not(unix)) {
+                "kill_command_or_subagent terminates the child's Job Object"
+            } else {
+                "kill_command_or_subagent sends SIGTERM"
+            };
             assert!(
                 out.contains("wait for it with get_command_or_subagent_output")
                     && out.contains("stop them with kill_command_or_subagent")
-                    && out.contains("kill_command_or_subagent sends SIGTERM"),
+                    && out.contains(kill_semantics),
                 "{out}"
             );
             assert!(!out.contains("block_until_ms"), "{out}");

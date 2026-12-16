@@ -71,7 +71,7 @@ fn build_entries_dedupes_identically_rendered_alt_keys() {
         .iter()
         .find_map(|e| match e {
             ShortcutsHelpEntry::Hint { item, .. }
-                if item.description.as_deref() == Some("Cycle dispatch mode") =>
+                if item.description.as_deref() == Some("循环调度模式") =>
             {
                 Some(item)
             }
@@ -186,12 +186,12 @@ fn filter_finds_stash_by_natural_queries() {
         })
     };
 
-    for query in ["pop stash", "stash pop", "pop a stash", "unstash"] {
+    for query in ["恢复 暂存", "暂存 恢复", "暂存 一份 草稿", "提示草稿"] {
         let filtered = filter_entries(&entries, query, false, &no_collapsed());
         assert!(stash_row(&filtered), "{query:?} must find the stash row");
     }
 
-    let filtered = filter_entries(&entries, "stash zzz", false, &no_collapsed());
+    let filtered = filter_entries(&entries, "暂存 zzz", false, &no_collapsed());
     assert!(
         !stash_row(&filtered),
         "a word matching nothing must exclude the row",
@@ -266,9 +266,9 @@ fn build_entries_groups_by_category() {
             _ => None,
         })
         .collect();
-    assert!(headers.contains(&"Essentials"));
-    assert!(headers.contains(&"Conversation Navigation"));
-    assert!(headers.contains(&"Panels"));
+    assert!(headers.contains(&"常用"));
+    assert!(headers.contains(&"会话导航"));
+    assert!(headers.contains(&"面板"));
 }
 
 #[test]
@@ -296,11 +296,8 @@ fn mouse_reporting_shortcut_is_under_panels_when_enabled() {
         .find(ActionId::ToggleMouseCapture)
         .expect("ToggleMouseCapture action must be registered when config-enabled");
     assert_eq!(def.category, Category::Panels);
-    assert_eq!(def.label, "mouse reporting");
-    assert_eq!(
-        def.description,
-        "Toggle mouse reporting (native copy/paste)",
-    );
+    assert_eq!(def.label, "鼠标上报");
+    assert_eq!(def.description, "切换鼠标上报（原生复制/粘贴）",);
 
     let entries = build_entries(&all_contexts(), &registry, true);
     let mut in_panels = false;
@@ -309,11 +306,11 @@ fn mouse_reporting_shortcut_is_under_panels_when_enabled() {
     for entry in &entries {
         match entry {
             ShortcutsHelpEntry::SectionHeader { label, .. } => {
-                in_panels = *label == "Panels";
-                in_essentials = *label == "Essentials";
+                in_panels = *label == "面板";
+                in_essentials = *label == "常用";
             }
             ShortcutsHelpEntry::Hint { item, .. } => {
-                if item.label == "mouse reporting" {
+                if item.label == "鼠标上报" {
                     assert!(
                         in_panels,
                         "mouse reporting row must be in Panels, not Essentials"
@@ -324,7 +321,7 @@ fn mouse_reporting_shortcut_is_under_panels_when_enabled() {
                     );
                     assert_eq!(
                         item.description.as_deref(),
-                        Some("Toggle mouse reporting (native copy/paste)"),
+                        Some("切换鼠标上报（原生复制/粘贴）"),
                     );
                     let key_text = hint_key_pretty(item);
                     assert!(
@@ -440,19 +437,19 @@ fn build_entries_includes_new_pane_actions() {
     let has_todos = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, .. } if item.label == "todos"
+            ShortcutsHelpEntry::Hint { item, .. } if item.label == "待办"
         )
     });
     let has_sessions = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, .. } if item.label == "sessions"
+            ShortcutsHelpEntry::Hint { item, .. } if item.label == "会话"
         )
     });
     let has_queue = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, .. } if item.label == "queue"
+            ShortcutsHelpEntry::Hint { item, .. } if item.label == "队列"
         )
     });
     assert!(has_todos, "should include toggle todos");
@@ -465,7 +462,7 @@ fn has_scrollback_search(entries: &[ShortcutsHelpEntry]) -> bool {
         matches!(
             e,
             ShortcutsHelpEntry::Hint { item, .. }
-                if item.label == "search" && item.keys.iter().any(|k| k.display() == "/")
+                if item.label == "搜索" && item.keys.iter().any(|k| k.display() == "/")
         )
     })
 }
@@ -579,7 +576,7 @@ fn build_entries_includes_paste() {
                     item,
                     action_id: None,
                     ..
-                } if item.label == "paste"
+                } if item.label == "粘贴"
             )
         })
         .expect("cheatsheet should list paste");
@@ -593,7 +590,7 @@ fn build_entries_includes_paste() {
     assert!(
         item.description
             .as_deref()
-            .is_some_and(|d| d.to_lowercase().contains("image")),
+            .is_some_and(|d| d.contains("图片")),
         "description should mention image for search"
     );
     assert_eq!(*long_help, Some(PASTE_LONG_HELP));
@@ -655,7 +652,7 @@ fn pseudo_dimmed(entries: &[ShortcutsHelpEntry], label: &str) -> Option<bool> {
 fn build_entries_dims_editor_pseudo_rows_outside_prompt_and_dashboard() {
     let registry = ActionRegistry::defaults();
     // paste / undo / redo share the same host lit/dim policy.
-    for label in ["paste", "undo", "redo"] {
+    for label in ["粘贴", "undo", "redo"] {
         assert_eq!(
             pseudo_dimmed(
                 &build_entries(
@@ -700,7 +697,7 @@ fn build_entries_dims_out_of_context_actions() {
     let nav_dimmed = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, dimmed: true, .. } if item.label == "nav"
+            ShortcutsHelpEntry::Hint { item, dimmed: true, .. } if item.label == "导航"
         )
     });
     assert!(
@@ -711,7 +708,7 @@ fn build_entries_dims_out_of_context_actions() {
     let quit_bright = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, dimmed: false, .. } if item.label == "quit"
+            ShortcutsHelpEntry::Hint { item, dimmed: false, .. } if item.label == "退出"
         )
     });
     assert!(quit_bright, "quit should not be dimmed (When::Always)");
@@ -719,7 +716,7 @@ fn build_entries_dims_out_of_context_actions() {
     let cancel_bright = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, dimmed: false, .. } if item.label == "cancel"
+            ShortcutsHelpEntry::Hint { item, dimmed: false, .. } if item.label == "取消"
         )
     });
     assert!(
@@ -737,7 +734,7 @@ fn build_entries_dims_both_pane_contexts_from_side_pane() {
     let send_dimmed = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, dimmed: true, .. } if item.label == "send"
+            ShortcutsHelpEntry::Hint { item, dimmed: true, .. } if item.label == "发送"
         )
     });
     assert!(
@@ -748,7 +745,7 @@ fn build_entries_dims_both_pane_contexts_from_side_pane() {
     let nav_dimmed = entries.iter().any(|e| {
         matches!(
             e,
-            ShortcutsHelpEntry::Hint { item, dimmed: true, .. } if item.label == "nav"
+            ShortcutsHelpEntry::Hint { item, dimmed: true, .. } if item.label == "导航"
         )
     });
     assert!(
@@ -771,12 +768,12 @@ fn build_entries_dims_dashboard_list_vs_overlay() {
     // Dashboard LIST: list shortcuts lit, overlay shortcuts dimmed.
     let list = build_entries(&[When::DashboardFocused, When::Always], &registry, true);
     assert_eq!(
-        dimmed_of(&list, "pin"),
+        dimmed_of(&list, "固定"),
         Some(false),
         "list `pin` must be lit on the dashboard list",
     );
     assert_eq!(
-        dimmed_of(&list, "prev session"),
+        dimmed_of(&list, "上一会话"),
         Some(true),
         "overlay `prev session` must be dimmed on the dashboard list",
     );
@@ -788,12 +785,12 @@ fn build_entries_dims_dashboard_list_vs_overlay() {
         true,
     );
     assert_eq!(
-        dimmed_of(&overlay, "prev session"),
+        dimmed_of(&overlay, "上一会话"),
         Some(false),
         "overlay `prev session` must be lit inside the overlay",
     );
     assert_eq!(
-        dimmed_of(&overlay, "pin"),
+        dimmed_of(&overlay, "固定"),
         Some(true),
         "list `pin` must be dimmed inside the overlay",
     );
@@ -845,7 +842,7 @@ fn build_entries_overlay_stop_wins_dedup_and_shadows_cheatsheet_ctrl_x() {
         entries
             .iter()
             .find_map(|e| match e {
-                ShortcutsHelpEntry::Hint { item, .. } if item.label == "shortcuts" => {
+                ShortcutsHelpEntry::Hint { item, .. } if item.label == "快捷键" => {
                     Some(item.keys.clone())
                 }
                 _ => None,
@@ -857,7 +854,7 @@ fn build_entries_overlay_stop_wins_dedup_and_shadows_cheatsheet_ctrl_x() {
     let list = build_entries(&[When::DashboardFocused, When::Always], &registry, true);
     assert_eq!(
         stop_rows(&list),
-        vec![("Stop / Delete agent".to_string(), false)],
+        vec![("停止 / 关闭 Agent".to_string(), false)],
     );
     assert_eq!(
         stop_id(&list),
@@ -877,10 +874,7 @@ fn build_entries_overlay_stop_wins_dedup_and_shadows_cheatsheet_ctrl_x() {
     );
     assert_eq!(
         stop_rows(&overlay),
-        vec![(
-            "Stop agent, close session (back to dashboard)".to_string(),
-            false
-        )],
+        vec![("停止 Agent、关闭会话（返回仪表盘）".to_string(), false)],
         "the overlay must show exactly the overlay `stop`, lit",
     );
     assert_eq!(
@@ -1098,7 +1092,7 @@ fn click_from_search_opens_detail_and_clears_query() {
 fn modal_footer_advertises_detail() {
     let footer = modal_footer(false);
     assert!(
-        footer.iter().any(|s| s.label.contains("details")),
+        footer.iter().any(|s| s.label.contains("详情")),
         "browse footer must advertise Enter details"
     );
 }
@@ -1114,7 +1108,7 @@ fn modal_footer_advertises_i_search_under_vim() {
         "vim-mode cheatsheet footer must advertise `i search`"
     );
     assert!(
-        footer.iter().any(|s| s.label == "/ search"),
+        footer.iter().any(|s| s.label == "/ 搜索"),
         "`/ search` must remain regardless of vim-mode"
     );
 }
@@ -1376,7 +1370,7 @@ fn enter_on_search_pseudo_row_opens_detail() {
                     action_id: None,
                     long_help: Some(_),
                     ..
-                } if item.label == "search"
+                } if item.label == "搜索"
             )
         })
         .expect("vim-mode entries include the `/`-search pseudo-row");
@@ -1421,7 +1415,7 @@ fn enter_on_paste_pseudo_row_opens_detail() {
                     action_id: None,
                     long_help: Some(_),
                     ..
-                } if item.label == "paste"
+                } if item.label == "粘贴"
             )
         })
         .expect("paste pseudo-row with long_help");
@@ -1770,7 +1764,7 @@ fn build_entries_vim_off_keeps_arrow_alt_without_vim_key() {
     let nav = entries
         .iter()
         .find_map(|e| match e {
-            ShortcutsHelpEntry::Hint { item, dimmed, .. } if item.label == "nav" => {
+            ShortcutsHelpEntry::Hint { item, dimmed, .. } if item.label == "导航" => {
                 Some((item, *dimmed))
             }
             _ => None,
@@ -1818,7 +1812,7 @@ fn build_entries_vim_on_shows_both_vim_and_arrow_keys() {
     let nav_keys: Vec<String> = entries
         .iter()
         .find_map(|e| match e {
-            ShortcutsHelpEntry::Hint { item, .. } if item.label == "nav" => {
+            ShortcutsHelpEntry::Hint { item, .. } if item.label == "导航" => {
                 Some(item.keys.iter().map(|k| k.display().to_string()).collect())
             }
             _ => None,
@@ -1858,14 +1852,14 @@ fn build_entries_surfaces_interject_ctrl_i_fallback() {
     let registry = ActionRegistry::defaults();
     let entries = build_entries(&all_contexts(), &registry, true);
     // Action label is compact "send now" wording (interject under the hood).
-    assert_cheatsheet_row_has_key(&entries, "send now", "Ctrl+i");
+    assert_cheatsheet_row_has_key(&entries, "立即发送", "Ctrl+i");
 }
 
 #[test]
 fn build_entries_surfaces_queue_ctrl_apostrophe_fallback() {
     let registry = ActionRegistry::defaults();
     let entries = build_entries(&all_contexts(), &registry, true);
-    assert_cheatsheet_row_has_key(&entries, "queue", "Ctrl+'");
+    assert_cheatsheet_row_has_key(&entries, "队列", "Ctrl+'");
 }
 
 /// A section whose entries are all filtered out should have its header dropped, not rendered as a dead row.
@@ -1896,7 +1890,7 @@ fn build_entries_sets_action_id_on_registry_hints() {
             item,
             action_id: Some(id),
             ..
-        } if item.description.as_deref() == Some("Keyboard shortcuts") => Some(*id),
+        } if item.description.as_deref() == Some("键盘快捷键") => Some(*id),
         _ => None,
     });
     assert_eq!(
@@ -1920,8 +1914,8 @@ fn build_entries_sets_action_id_on_registry_hints() {
             continue;
         };
         let is_pseudo = match item.label.as_ref() {
-            "search" => item.keys.contains(&search_key),
-            "paste" => item.keys.contains(&paste_key),
+            "搜索" => item.keys.contains(&search_key),
+            "粘贴" => item.keys.contains(&paste_key),
             "undo" => item.keys.contains(&undo_key),
             "redo" => item.keys.contains(&redo_key),
             "history" => item.keys.contains(&history_key),
@@ -2057,7 +2051,7 @@ fn search_pseudo_row_expands() {
             matches!(
                 e,
                 ShortcutsHelpEntry::Hint { item, action_id: None, .. }
-                    if item.label == "search"
+                    if item.label == "搜索"
             )
         })
         .expect("vim-mode entries include the `/`-search pseudo-row");
@@ -2077,7 +2071,7 @@ fn search_pseudo_row_expands() {
         );
         assert_eq!(
             out,
-            ShortcutsHelpOutcome::ToggleExpand(ExpandKey::Pseudo("search")),
+            ShortcutsHelpOutcome::ToggleExpand(ExpandKey::Pseudo("搜索")),
             "search pseudo-row must expand for {code:?}, got {out:?}"
         );
     }
@@ -2099,11 +2093,11 @@ fn vim_l_expands_and_h_collapses_paste() {
                     action_id: None,
                     long_help: Some(_),
                     ..
-                } if item.label == "paste"
+                } if item.label == "粘贴"
             )
         })
         .expect("paste pseudo-row with long_help");
-    let key_id = ExpandKey::Pseudo("paste");
+    let key_id = ExpandKey::Pseudo("粘贴");
     assert_eq!(entries.get(paste_idx).and_then(expand_key), Some(key_id));
     let mut state = build_initial_picker_state(&entries);
     state.selected = paste_idx;

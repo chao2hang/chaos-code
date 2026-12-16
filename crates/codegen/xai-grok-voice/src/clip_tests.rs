@@ -11,6 +11,7 @@ use crate::event::TaggedVoiceEvent;
 use crate::pipeline::SessionEvents;
 use crate::transcriber::{ClipTranscriber, TranscribeError};
 use crate::wav::WAV_HEADER_LEN;
+use xai_grok_test_support::recv_wait::RecvBounded;
 
 const RATE: u32 = 16_000;
 
@@ -93,7 +94,7 @@ impl ScriptedTranscriber {
             .await
             .unwrap();
         release.send(index + 1).unwrap();
-        events.recv().await.unwrap().event
+        events.recv_bounded("clip event").await.event
     }
 }
 

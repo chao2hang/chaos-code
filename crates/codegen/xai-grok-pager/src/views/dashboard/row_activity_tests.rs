@@ -119,7 +119,7 @@ fn live_turn_wake_command_loading_and_dispatch_keep_activity() {
         let expected = match case {
             0 => {
                 agent.session.state = AgentState::TurnRunning;
-                "Waiting for response…"
+                "等待回复…"
             }
             1 => {
                 agent.note_streaming_wake_turn("wake");
@@ -142,7 +142,7 @@ fn live_turn_wake_command_loading_and_dispatch_keep_activity() {
             }
             _ => {
                 add_running_execute(&mut agent);
-                "Running: sleep 5"
+                "运行: sleep 5"
             }
         };
         let row = row(agent);

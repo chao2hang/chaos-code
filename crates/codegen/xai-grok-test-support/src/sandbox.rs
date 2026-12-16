@@ -345,6 +345,9 @@ fn baseline_env_from_parent(
         ("DISABLE_TELEMETRY", "1"),
         ("DISABLE_FEEDBACK_COMMAND", "1"),
         ("GROK_DISABLE_AUTOUPDATER", "1"),
+        // The in-app changelog fetch would open live TLS connections to github.com at
+        // startup; sandboxed children must stay hermetic.
+        ("GROK_CHANGELOG_OFFLINE", "1"),
         ("GROK_PROMPT_SUGGESTIONS", "false"),
         // Every sandbox has an empty `GROK_HOME`, so without this the agent id is
         // recomputed per test; on Windows that is a ~30s `powershell Get-WmiObject`

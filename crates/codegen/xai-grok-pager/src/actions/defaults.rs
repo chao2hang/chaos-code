@@ -577,7 +577,9 @@ pub(super) fn default_actions(
             label: "会话",
             description: "打开会话列表",
             default_key: key!(F(3)),
-            alt_keys: vec![],
+            // Ctrl+R is the agent-screen chord the opt-in ToggleMouseCapture
+            // re-takes while scrollback is focused; F3 stays the advertised key.
+            alt_keys: vec![key!('r', CONTROL)],
             category: Category::Session,
             context: When::AgentScreen,
             hint_priority: None,

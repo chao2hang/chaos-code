@@ -24,7 +24,10 @@ cd "$(dirname "$0")/.."
 
 cargo build --locked -p xai-grok-pager-bin --bin chaos
 
-binary="${CARGO_TARGET_DIR:-target}/debug/chaos"
+# The harness checks PAGER_BINARY from the test binary's own working directory
+# (the harness crate root), so a repo-relative path never resolves there; hand
+# it an absolute path.
+binary="$(cd "${CARGO_TARGET_DIR:-target}" && pwd -P)/debug/chaos"
 if [ ! -f "$binary" ] && [ -f "${binary}.exe" ]; then
   binary="${binary}.exe"
 fi

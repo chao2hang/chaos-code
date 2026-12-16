@@ -763,7 +763,7 @@ mod tests {
             ),
             (WaitingReason::TasksComplete, "等待任务完成…"),
             (WaitingReason::Sleep, "休眠中…"),
-            (WaitingReason::PromptAck, "等待接收提示…"),
+            (WaitingReason::PromptAck, "等待代理接收提示…"),
         ];
         for (reason, expected) in cases {
             let (_, label, is_tool) = compute_activity(
@@ -1286,12 +1286,12 @@ mod tests {
         };
         let wide = render(PHASE_TIMER_MIN_WIDTH);
         assert!(
-            wide.contains("Waiting for response… 4m0s") && wide.contains("11s"),
+            wide.contains("等 待 回 复 … 4m0s") && wide.contains("11s"),
             "a wide row keeps both timers, got: {wide:?}"
         );
         let narrow = render(PHASE_TIMER_MIN_WIDTH - 1);
         assert!(
-            narrow.contains("Waiting for response…") && narrow.contains("11s"),
+            narrow.contains("等 待 回 复 …") && narrow.contains("11s"),
             "the narrow row keeps the label and turn timer, got: {narrow:?}"
         );
         assert!(

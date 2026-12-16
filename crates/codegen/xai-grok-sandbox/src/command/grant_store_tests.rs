@@ -86,10 +86,31 @@ fn grant(id: &str, subject: GrantSubject, scope: GrantScope, expires: Expiry) ->
     }
 }
 
+/// An absolute path outside every fixture root, on the platform's own terms. The Unix
+/// spelling is the literal these tests were written against; Windows needs a drive
+/// prefix for the path to be absolute at all, and the same helper feeds both the
+/// grant and the expectation, so the policy logic is exercised identically.
+fn abs_outside(path: &str) -> String {
+    if cfg!(windows) && !Path::new(path).is_absolute() {
+        format!("C:{path}")
+    } else {
+        path.to_owned()
+    }
+}
+
+/// A grant's subject root in the spelling the store keeps it in, so both sides of an
+/// [`assert_eq!`] and a raw-text expectation meet the store's own canonical form.
 fn write_root(root: &str) -> GrantSubject {
     GrantSubject::FsWriteRoot {
-        root: PathBuf::from(root),
+        root: canonical_path(&PathBuf::from(abs_outside(root))),
     }
+}
+
+/// The text the store persists a [`write_root`] row's root as, for the raw-string expectations.
+fn on_disk_root(root: &str) -> String {
+    canonical_path(&PathBuf::from(abs_outside(root)))
+        .display()
+        .to_string()
 }
 
 /// A lock held elsewhere (a sandboxed command can `flock` the readable sidecar) fails the edit
@@ -147,6 +168,11 @@ async fn an_edit_behind_a_lock_held_elsewhere_fails_instead_of_waiting_forever()
 /// A writer in this process re-taking the lock the moment each edit released it (a second store's
 /// burst) cannot starve this store's edits: each one's turn comes at the next release. The burst is
 /// the store's own write path, holding the lock a tenth of the wait per edit, until three are in.
+///
+/// Unix's turnstile — the dev-and-inode queue of `protected::lock_in_turn` — is the guarantee
+/// under test; off unix the wait is a plain poll that loses every round of a back-to-back
+/// re-taker by design, bounded by the wait itself.
+#[cfg(unix)]
 #[tokio::test]
 async fn edits_are_not_starved_by_a_writer_re_taking_the_lock_back_to_back() {
     let home = Home::new("back-to-back");
@@ -351,8 +377,11 @@ fn fixture_round_trips_and_pins_the_file_shape() {
     let file: GrantFile = toml::from_str(FIXTURE).expect("fixture parses");
     assert_eq!(3, file.grants.len());
     let first = file.grants.first().unwrap();
+    // The fixture's literal text, raw on every platform: the shipped file pins the Unix spelling
     assert_eq!(
-        write_root("/opt/ws-fixture/s/proj/node_modules"),
+        GrantSubject::FsWriteRoot {
+            root: PathBuf::from("/opt/ws-fixture/s/proj/node_modules")
+        },
         first.subject
     );
     assert_eq!(
@@ -1033,7 +1062,7 @@ async fn expired_rows_are_invisible_and_dropped_on_the_next_persist() {
     );
     let on_disk = std::fs::read_to_string(home.grok_home.join(GLOBAL_GRANTS_FILENAME)).unwrap();
     assert!(
-        on_disk.contains("/opt/fixture/elsewhere/short"),
+        on_disk.contains(&on_disk_root("/opt/fixture/elsewhere/short")),
         "expired row lingers until the next persist"
     );
     store
@@ -1046,9 +1075,9 @@ async fn expired_rows_are_invisible_and_dropped_on_the_next_persist() {
         .await
         .unwrap();
     let on_disk = std::fs::read_to_string(home.grok_home.join(GLOBAL_GRANTS_FILENAME)).unwrap();
-    assert!(!on_disk.contains("/opt/fixture/elsewhere/short"));
-    assert!(on_disk.contains("/opt/fixture/elsewhere/long"));
-    assert!(on_disk.contains("/opt/fixture/elsewhere/third"));
+    assert!(!on_disk.contains(&on_disk_root("/opt/fixture/elsewhere/short")));
+    assert!(on_disk.contains(&on_disk_root("/opt/fixture/elsewhere/long")));
+    assert!(on_disk.contains(&on_disk_root("/opt/fixture/elsewhere/third")));
 }
 
 #[tokio::test]
@@ -1125,7 +1154,11 @@ async fn protected_rows_are_refused_on_add_and_dropped_at_load() {
 
 /// The floor names submodule hooks by pattern (`<ws>/.git/modules/**/hooks`): a row naming a
 /// match, or a folder beneath the pattern's literal prefix that could hold one, is refused on
-/// add and dropped at load like a row naming a listed path.
+/// add and dropped at load like a row naming a listed path. Where the pattern cannot be spelled
+/// as a glob's literal (a workspace path with a backslash), the floor lists the entries of the
+/// git directories it finds instead: the match itself is still refused, while the folder above
+/// it is grantable with those entries carved out of its allow, so only the pattern's own
+/// prefix rule is gated to the platforms that spell patterns.
 #[tokio::test]
 async fn rows_the_floor_glob_reaches_are_refused_on_add_and_dropped_at_load() {
     let home = Home::new("protected-glob");
@@ -1139,7 +1172,7 @@ async fn rows_the_floor_glob_reaches_are_refused_on_add_and_dropped_at_load() {
             grant(
                 "0192c1a0-0000-7000-8000-000000000040",
                 GrantSubject::FsWriteRoot {
-                    root: submodule.clone(),
+                    root: submodule.join("hooks"),
                 },
                 GrantScope::Session,
                 Expiry::Never,
@@ -1147,31 +1180,48 @@ async fn rows_the_floor_glob_reaches_are_refused_on_add_and_dropped_at_load() {
         )
         .unwrap_err();
     assert!(matches!(err, GrantError::Protected { .. }), "{err}");
+    #[cfg(unix)]
+    {
+        let err = store
+            .add_session(
+                "s-1",
+                grant(
+                    "0192c1a0-0000-7000-8000-000000000040",
+                    GrantSubject::FsWriteRoot {
+                        root: submodule.clone(),
+                    },
+                    GrantScope::Session,
+                    Expiry::Never,
+                ),
+            )
+            .unwrap_err();
+        assert!(matches!(err, GrantError::Protected { .. }), "{err}");
+    }
 
-    let forged = GrantFile {
-        grants: vec![
-            grant(
-                "0192c1a0-0000-7000-8000-000000000041",
-                GrantSubject::FsWriteRoot {
-                    root: submodule.join("hooks"),
-                },
-                GrantScope::Global,
-                Expiry::Never,
-            ),
-            grant(
-                "0192c1a0-0000-7000-8000-000000000042",
-                GrantSubject::FsWriteRoot { root: submodule },
-                GrantScope::Global,
-                Expiry::Never,
-            ),
-            grant(
-                "0192c1a0-0000-7000-8000-000000000043",
-                write_root("/opt/fixture/elsewhere/fine"),
-                GrantScope::Global,
-                Expiry::Never,
-            ),
-        ],
-    };
+    let mut grants = vec![
+        grant(
+            "0192c1a0-0000-7000-8000-000000000041",
+            GrantSubject::FsWriteRoot {
+                root: submodule.join("hooks"),
+            },
+            GrantScope::Global,
+            Expiry::Never,
+        ),
+        grant(
+            "0192c1a0-0000-7000-8000-000000000043",
+            write_root("/opt/fixture/elsewhere/fine"),
+            GrantScope::Global,
+            Expiry::Never,
+        ),
+    ];
+    #[cfg(unix)]
+    grants.push(grant(
+        "0192c1a0-0000-7000-8000-000000000042",
+        GrantSubject::FsWriteRoot { root: submodule },
+        GrantScope::Global,
+        Expiry::Never,
+    ));
+    let forged = GrantFile { grants };
     std::fs::write(
         home.grok_home.join(GLOBAL_GRANTS_FILENAME),
         toml::to_string_pretty(&forged).unwrap(),
@@ -1646,7 +1696,7 @@ async fn revoke_removes_the_row_and_rewrites_the_file() {
     store.revoke(&id).await.unwrap();
     assert!(store.live().is_empty());
     let on_disk = std::fs::read_to_string(home.workspace_file()).unwrap();
-    assert!(!on_disk.contains("/opt/fixture/elsewhere/x"));
+    assert!(!on_disk.contains(&on_disk_root("/opt/fixture/elsewhere/x")));
     let err = store.revoke(&id).await.unwrap_err();
     assert!(matches!(err, GrantError::NotFound { .. }), "{err}");
 }

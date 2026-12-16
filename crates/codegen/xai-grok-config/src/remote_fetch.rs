@@ -60,6 +60,11 @@ fn remote_fetch_enabled_from_policy_layers(
 }
 
 /// Both public entry points end here, so neither can skip the distribution.
+/// Chaos BYOK ships with remote fetch off: when no layer sets
+/// `features.remote_fetch`, the knob resolves to the fork default (false).
+/// Precedence above the default: requirements (MDM > system > user) >
+/// managed > user `config.toml`. This is an egress gate, so the soft
+/// overlays stay excluded and a user or deployment can only opt in.
 fn remote_fetch_enabled_first_match<'a>(
     distribution: Distribution,
     layers: impl IntoIterator<Item = Option<&'a toml::Value>>,
@@ -71,7 +76,7 @@ fn remote_fetch_enabled_first_match<'a>(
         .into_iter()
         .flatten()
         .find_map(remote_fetch_value)
-        .unwrap_or(true)
+        .unwrap_or(false)
 }
 
 fn remote_fetch_value(v: &toml::Value) -> Option<bool> {

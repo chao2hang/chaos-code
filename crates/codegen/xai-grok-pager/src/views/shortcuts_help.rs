@@ -264,7 +264,23 @@ pub fn build_entries(
                 item,
                 dimmed,
                 action_id: None,
-                long_help: None,
+                long_help: Some(SCROLLBACK_SEARCH_LONG_HELP),
+            });
+        }
+        // Simple mode reaches scrollback search via the `/find` slash command, not a keystroke
+        // Use a null key and a custom display so the raw key list stays empty of `/`
+        if !vim_mode && cat == Category::ConversationNav {
+            let mut item = HintItem::new(crate::key!(Null), "搜索");
+            item.custom_display = Some("/find");
+            item.description = Some("搜索滚动历史".into());
+            // `/find` is a slash command typed at the prompt (not a scrollback keystroke like the vim `/` above)
+            // It is available when the prompt is focused, so dim on `!PromptFocused`, not scrollback
+            let dimmed = !active_contexts.contains(&When::PromptFocused);
+            entries.push(ShortcutsHelpEntry::Hint {
+                item,
+                dimmed,
+                action_id: None,
+                long_help: Some(SCROLLBACK_SEARCH_LONG_HELP),
             });
         }
         // Clipboard and textarea chords not in ActionRegistry

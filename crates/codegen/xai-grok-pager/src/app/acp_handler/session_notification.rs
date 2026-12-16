@@ -248,6 +248,20 @@ pub(super) fn handle_session_notification_with_origin(
         &session_notif.update,
         XaiSessionUpdate::WorkflowUpdated { .. }
     );
+    // The lifecycle commit below marks the attempt finished before the update arm runs,
+    // so the duplicate-credit guard must capture the pre-commit state here.
+    let subagent_already_finished = if let XaiSessionUpdate::SubagentFinished {
+        child_session_id,
+        ..
+    } = &session_notif.update
+    {
+        agent
+            .subagent_sessions
+            .get(child_session_id)
+            .is_some_and(|info| info.is_finished())
+    } else {
+        false
+    };
     let mut committed_subagent_lifecycle = None;
     let is_subagent_lifecycle =
         if let Some(lifecycle) = classify_subagent_lifecycle(&session_notif.update, origin) {
@@ -878,10 +892,7 @@ pub(super) fn handle_session_notification_with_origin(
             // so credit only the completion text using the same tokenizer as
             // parent-agent chunks. Replay and duplicate terminal events must
             // not credit the same output again.
-            let already_finished = agent
-                .subagent_sessions
-                .get(&child_session_id)
-                .is_some_and(|info| info.is_finished());
+            let already_finished = subagent_already_finished;
             if !meta.is_replay
                 && !agent.session.loading_replay
                 && !already_finished

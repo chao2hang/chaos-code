@@ -479,7 +479,7 @@ mod tests {
             workspace: PathBuf::from("/home/agent/project"),
         };
         render_auth(&mut buf, area, &theme, &hint);
-        let text = crate::buffer_text(&buf);
+        let text = buffer_text(&buf, area);
         assert!(
             text.contains("是否信任该目录下的内容？"),
             "question: {text:?}"

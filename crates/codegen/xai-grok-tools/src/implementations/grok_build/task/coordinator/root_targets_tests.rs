@@ -167,7 +167,7 @@ async fn finish(
         .next()
         .await
         .expect("completion");
-    let route = routes.recv().await.expect("root admission");
+    let route = recv_with_timeout(routes).await;
     coordinator.finish_active_message(completion);
     assert!(matches!(
         response.await.expect("response"),

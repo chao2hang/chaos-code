@@ -616,6 +616,9 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
+    // The fake cargo below is a `#!/bin/sh` script made executable with
+    // PermissionsExt; Windows has neither the interpreter nor the chmod.
     fn matching_feature_stamp_still_asks_cargo() {
         let dir = std::env::temp_dir().join(format!("shipped-pager-cargo-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

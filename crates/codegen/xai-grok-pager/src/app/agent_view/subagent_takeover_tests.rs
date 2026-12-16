@@ -259,7 +259,9 @@ fn takeover_draw_forwards_pending_hint_and_child_cursor() {
     );
     assert_eq!(None, cursor);
     let text = buffer_text(&buf, area);
-    assert!(text.contains("press again to clear pending hint"), "{text}");
+    // CJK wide glyphs may insert blanks between codepoints in cell dumps.
+    let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+    assert!(compact.contains("再按一次以clearpendinghint"), "{text}");
     assert_eq!(
         0,
         parent

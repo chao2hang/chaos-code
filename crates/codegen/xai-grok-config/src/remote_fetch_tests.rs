@@ -7,8 +7,10 @@ fn features_remote_fetch(v: bool) -> toml::Value {
 }
 
 #[test]
-fn remote_fetch_defaults_to_true_when_absent() {
-    assert!(remote_fetch_enabled_from_layers(&ConfigLayers::default()));
+fn remote_fetch_defaults_to_false_when_absent() {
+    // Chaos BYOK ships with remote fetch off; a user, deployment, or
+    // requirements layer must opt in.
+    assert!(!remote_fetch_enabled_from_layers(&ConfigLayers::default()));
 }
 
 #[test]
@@ -71,7 +73,12 @@ fn remote_fetch_env_overlay_is_ignored_in_both_directions() {
     };
     assert!(!remote_fetch_enabled_from_layers(&layers));
 
+    // ...and overlay=false cannot revoke a user-level opt-in. The fork default
+    // is off (`remote_fetch_defaults_to_false_when_absent`), so the direction
+    // that proves the gate is an egress gate is the user opt-in that must
+    // *stay* on despite the overlay veto.
     let layers = ConfigLayers {
+        user: features_remote_fetch(true),
         env_overlay: Some(features_remote_fetch(false)),
         ..ConfigLayers::default()
     };
@@ -145,8 +152,8 @@ fn remote_fetch_layer_load_failure_still_honors_policy_layers() {
     ));
 
     assert!(
-        remote_fetch_enabled_from_policy_layers(None, None, None),
-        "genuinely absent policy fails open"
+        !remote_fetch_enabled_from_policy_layers(None, None, None),
+        "genuinely absent policy resolves to the fork default (off), failing closed"
     );
 }
 

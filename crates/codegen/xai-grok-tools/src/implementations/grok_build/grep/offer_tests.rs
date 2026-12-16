@@ -345,18 +345,22 @@ async fn timed_out_job_with_hits_returns_the_partial_card() {
     )
     .await;
 
+    // The served hits echo the native join (`root.join("a.txt")` in
+    // `OfferingFs`), so the expectation is built the same way.
+    let hit = tree.path().join("a.txt");
     let expected = Card {
         stdout: format!(
             "<workspace_result workspace_path=\"{root}\">\nFound at least 1 matching lines\n\
-             {root}/a.txt\n1:needle one\n</workspace_result>\n\
+             {hit}\n1:needle one\n</workspace_result>\n\
              Ripgrep search timed out after {secs} seconds; the matches above are partial. \
-             Try searching a more specific path or pattern."
+             Try searching a more specific path or pattern.",
+            hit = hit.display()
         ),
         stderr: String::new(),
         exit_code: -1,
         match_count: 1,
         file_matches: serde_json::json!([{
-            "path": format!("{root}/a.txt"),
+            "path": hit.display().to_string(),
             "matches": [{"line_number": 1, "content": "needle one"}],
         }]),
     };

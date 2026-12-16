@@ -48,6 +48,20 @@ fn unknown(snippet: &str) -> Blocked {
     }
 }
 
+/// A path spelled as the decoder's POSIX-token grammar reads it on every platform: rooted at
+/// the volume, forward slashes, no drive prefix; the decoder's own `lexical_join` puts the
+/// drive back against the cwd it is given.
+fn spelled_for_output(path: &Path) -> String {
+    if !cfg!(windows) {
+        return path.display().to_string();
+    }
+    let text = path.display().to_string();
+    let rooted = text
+        .split_once(':')
+        .map_or(text.clone(), |(_, rest)| rest.to_owned());
+    rooted.replace('\\', "/")
+}
+
 /// The scratch workspace of the macOS captures, as the fixtures spell it (README).
 const CWD: &str = "/opt/ws-fixture/homedir/w1-scratch/ws";
 
@@ -367,24 +381,31 @@ fn quoted_and_spaced_paths_are_read_whole() {
             "{line}"
         );
     }
-    // Unquoted, with the spaced directory on disk: bash's `<path>: Operation not permitted`
+    // Unquoted, with the spaced directory on disk: bash's `<path>: Operation not permitted`.
+    // The line is spelled as the grammar reads it and the expectation is built by the same
+    // join the decoder runs, so both sides agree on the volume-rooted spelling.
     let dir = std::env::temp_dir().join(format!("grok-sandbox-spaced-{}", std::process::id()));
     let support = dir.join("Library").join("Application Support");
     std::fs::create_dir_all(&support).unwrap();
     let target = support.join("MyTool").join("state.json");
-    let line = format!("bash: {}: Operation not permitted\n", target.display());
+    let spelled = spelled_for_output(&target);
+    let line = format!("bash: {spelled}: Operation not permitted\n");
     assert_eq!(
         Some(Blocked::FsWrite {
-            path: target.clone()
+            path: lexical_join(Path::new(CWD), &spelled)
         }),
         decode_coarse(&line, Path::new(CWD), &policy)
     );
     // The same words with no such directory stop at the space
     let elsewhere = dir.join("Library").join("Application Scripts").join("x");
-    let line = format!("bash: {}: Operation not permitted\n", elsewhere.display());
+    let stopped = spelled_for_output(&dir.join("Library").join("Application"));
+    let line = format!(
+        "bash: {}: Operation not permitted\n",
+        spelled_for_output(&elsewhere)
+    );
     assert_eq!(
         Some(Blocked::FsWrite {
-            path: dir.join("Library").join("Application"),
+            path: lexical_join(Path::new(CWD), &stopped),
         }),
         decode_coarse(&line, Path::new(CWD), &policy)
     );

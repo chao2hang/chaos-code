@@ -30,13 +30,18 @@ fn no_copy(_: &str) -> ClipboardDelivery {
 
 #[test]
 fn new_state_fixes_the_url_for_the_wait() {
+    // Chaos ships no connectors portal URL, so under cfg(test) `new` falls back to the
+    // grok.com/connectors deep link; it must stay fixed for the life of the wait.
     assert_eq!(
         &*ManagedConnectorsWaitState::new(Some(TEAM)).url,
-        managed_connectors_url(Some(TEAM))
+        format!(
+            "https://grok.com/connectors?teamId={}",
+            urlencoding::encode(TEAM)
+        )
     );
     assert_eq!(
         &*ManagedConnectorsWaitState::new(None).url,
-        managed_connectors_url(None)
+        "https://grok.com/connectors"
     );
 }
 
@@ -164,10 +169,12 @@ fn copy_click_copies_the_wait_url_and_records_delivery() {
         ClipboardDelivery::Confirmed
     });
     assert_eq!(outcome, ManagedConnectorsWaitOutcome::Changed);
-    assert_eq!(
-        seen.as_deref(),
-        Some(managed_connectors_url(Some(TEAM)).as_str())
+    // The clipboard must receive the wait's plain URL, never a styled or wrapped variant.
+    let expected = format!(
+        "https://grok.com/connectors?teamId={}",
+        urlencoding::encode(TEAM)
     );
+    assert_eq!(seen.as_deref(), Some(expected.as_str()));
     assert!(wait.url_copied);
 
     let outcome = wait.handle_mouse(&click, |_| ClipboardDelivery::Failed);

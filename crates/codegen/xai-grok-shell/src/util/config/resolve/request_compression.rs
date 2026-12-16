@@ -54,7 +54,9 @@ mod tests {
     #[test]
     fn compresses_only_toward_the_proxy_that_advertised_zstd() {
         let (plain, zstd) = (RequestCompression::None, RequestCompression::Zstd);
-        let prod = crate::env::PROD_CLI_CHAT_PROXY_BASE_URL;
+        // A concrete URL: the fork's compiled-in proxy base is empty, and an
+        // empty string never parses as a trusted base.
+        let prod = "https://proxy.example.test/v1";
         let dev = "http://localhost:20016/v1";
         let pinned = "https://proxy.corp.example/v1";
         for (base_url, zstd_origin, expected) in [

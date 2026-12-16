@@ -1745,13 +1745,17 @@
         pw.textarea.insert_str("/comp");
         pw.refresh_slash(&models);
 
-        // Accepting makes the text "/compact" (no trailing space: the command takes no arguments)
+        // Accepting makes the text "/compact " (trailing space since takes_args)
         pw.accept_slash_completion(&models);
         let text = pw.textarea.text().to_string();
-        assert_eq!(text, "/compact");
+        assert_eq!(text, "/compact ");
 
+        // Even without filling args, try_send should succeed (args are optional).
         let sent = pw.try_send();
-        assert!(sent.is_some(), "/compact should be sendable");
+        assert!(
+            sent.is_some(),
+            "/compact with no args should be sendable (optional args)"
+        );
     }
 
     #[test]
@@ -4509,7 +4513,7 @@
             let mut buf = Buffer::empty(area);
             pw.draw(&mut buf, area, None, &style, None, None);
             assert!(
-                buf_text_at(&buf, 0, 14, 0).contains("Build anything"),
+                buf_text_at(&buf, 0, 14, 0).contains("开 始 构 建"),
                 "placeholder text missing"
             );
             buf.cell((0, 0)).unwrap().style()

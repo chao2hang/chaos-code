@@ -1708,7 +1708,7 @@ fn permission_mode_toast_returns_brand_consistent_strings() {
     );
     assert_eq!(
         permission_mode_toast(PermissionModeKind::Auto),
-        "\u{2713} Permission mode: Auto-review",
+        "\u{2713} 权限模式：自动（分类器）",
     );
     // AlwaysApprove still goes through `yolo_toast(true)`, the destructive variant
     assert_eq!(
@@ -2113,7 +2113,7 @@ fn cycle_with_nudge_jumps_to_plan_from_a_published_ask() {
 
     let (banner, _) = press_shift_tab(&mut app);
 
-    assert_eq!(banner, "Switched to mode: Plan");
+    assert_eq!(banner, "已切换到模式：计划");
 }
 
 /// Auto with the plan nudge showing: Shift+Tab jumps to Plan (not Always-Approve), clears auto, retires the nudge, and persists ask.
@@ -2504,17 +2504,17 @@ fn cycle_mode_walks_the_published_modes_then_auto_then_always_approve() {
 
     assert_eq!(
         vec![
-            ("Switched to mode: Ask", vec!["set_mode:ask".to_owned()]),
-            ("Switched to mode: Plan", vec!["set_mode:plan".to_owned()]),
+            ("已切换到模式：询问", vec!["set_mode:ask".to_owned()]),
+            ("已切换到模式：计划", vec!["set_mode:plan".to_owned()]),
             (
-                "Switched to mode: Auto-review",
+                "已切换到模式：自动",
                 vec!["set_mode:default".to_owned(), "persist:auto".to_owned()]
             ),
             (
-                "Switched to mode: Always-Approve",
+                "已切换到模式：总是批准",
                 vec!["persist:always-approve".to_owned()]
             ),
-            ("Switched to mode: Agent", vec!["persist:ask".to_owned()]),
+            ("已切换到模式：正常", vec!["persist:ask".to_owned()]),
         ],
         presses
             .iter()
@@ -2536,7 +2536,7 @@ fn cycle_mode_under_the_policy_pin_returns_to_the_first_published_mode() {
 
     let (banner, effects) = press_shift_tab(&mut app);
 
-    assert_eq!("Switched to mode: Agent", banner);
+    assert_eq!("已切换到模式：正常", banner);
     assert_eq!(vec!["persist:ask"], effects);
     assert_eq!(Some(POLICY_WARNING), agent_toast(&app).as_deref());
     assert!(!test_agent(&app, AgentId(0)).session.is_yolo());

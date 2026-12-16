@@ -377,7 +377,9 @@ pub fn run_agent_test_with_models<F, Fut>(
     Fut: std::future::Future<Output = ()>,
 {
     let _env_guard = hold_global_env();
-    xai_grok_shell::agent::remote_config::settings_get::reset_startup_settings_for_tests();
+    // Direct from the dev-dep (built with test-support for test targets): the
+    // shell's own re-export is feature-gated, so integration tests cannot see it.
+    xai_grok_cloud_config::settings_get::reset_startup_settings_for_tests();
     xai_grok_extra_ca::ensure_default_crypto_provider();
 
     // Own thread: agent startup blocks on a models prefetch and would starve the mock.

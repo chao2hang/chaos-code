@@ -812,8 +812,8 @@ fn committed_edit_keeps_diff_line_backgrounds() {
     // comparison cannot see Reset insert/delete bands from a concurrent native-lock flip.
     let _pin = theme_cache::pin_theme();
     theme_cache::set_terminal_native_lock(false);
-
-    let _theme_guard = theme_guard();
+    // No `theme_guard()` here: it is `pin_theme()` under another name, and taking
+    // the same non-reentrant test lock twice on one thread deadlocks this test.
     let hunk = vec![
         DiffLine {
             text: "let x = 1;\n".into(),

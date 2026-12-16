@@ -562,7 +562,7 @@ impl AgentView {
     #[allow(clippy::too_many_arguments)]
     /// Render the agent into `area`.
     /// `in_dashboard_overlay` is `true` when this view is being rendered inside the dashboard's session-overlay.
-    /// It appends `Ctrl+\\:dashboard` (and, when the overlay header can cycle, the `Ctrl+[/]:prev/next agent` chip) to the bottom shortcuts bar.
+    /// It appends `Ctrl+\\:仪表盘` (and, when the overlay header can cycle, the `Ctrl+[/]:上/下个代理` chip) to the bottom shortcuts bar.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
@@ -3336,31 +3336,7 @@ impl AgentView {
                 .with_pending(pending_hint)
                 .render(layout.shortcuts, buf);
         } else {
-            let mut hints = self.normal_pane_hints(registry);
-            if in_dashboard_overlay {
-                use crate::views::shortcuts_bar::HintItem;
-                hints.insert(
-                    0,
-                    HintItem::new(
-                        registry
-                            .find(ActionId::DashboardOverlayStop)
-                            .map(|def| def.default_key)
-                            .unwrap_or(key!('x', CONTROL)),
-                        "停止",
-                    ),
-                );
-                hints.insert(
-                    0,
-                    HintItem {
-                        keys: vec![key!('[', CONTROL), key!(']', CONTROL)],
-                        label: "会话".into(),
-                        custom_display: Some("Ctrl+[/]"),
-                        description: None,
-                        pinned: false,
-                    },
-                );
-                hints.insert(0, HintItem::new(key!('\\', CONTROL), "仪表盘"));
-            }
+            let hints = self.normal_pane_hints(registry);
             let help_hint = registry.find(ActionId::ShortcutsHelp).map(|def| {
                 let mut hint = def.hint();
                 if in_dashboard_overlay
@@ -4721,20 +4697,23 @@ mod overlay_cycle_hint_tests {
     #[test]
     fn prev_next_hint_shown_when_overlay_can_cycle() {
         let text = draw_overlay_footer(true, false, false, true);
+        // CJK wide glyphs may insert blanks between codepoints in cell dumps.
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
         assert!(
-            text.contains("prev/next agent"),
+            compact.contains("上/下个代理"),
             "footer must advertise cycle keys when can_cycle:\n{text}"
         );
     }
     #[test]
     fn prev_next_hint_hidden_when_overlay_cannot_cycle() {
         let text = draw_overlay_footer(false, false, false, true);
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
         assert!(
-            !text.contains("prev/next agent"),
+            !compact.contains("上/下个代理"),
             "footer must not advertise cycle keys for a single agent:\n{text}"
         );
         assert!(
-            text.contains("dashboard"),
+            compact.contains("仪表盘"),
             "back-to-dashboard hint still shown:\n{text}"
         );
     }
@@ -4815,17 +4794,16 @@ mod overlay_cycle_hint_tests {
             shortcut: crate::key!('x', CONTROL),
             label: "archive",
         }));
-        assert!(
-            confirming.contains("press again to archive"),
-            "{confirming}"
-        );
+        let compact: String = confirming.chars().filter(|c| !c.is_whitespace()).collect();
+        assert!(compact.contains("再按一次以archive"), "{confirming}");
     }
     #[test]
     fn busy_workspace_overlay_and_v1_keep_stop_copy() {
         let busy_v2 = draw_overlay_footer(false, true, true, true);
         assert!(busy_v2.contains("Ctrl+x:stop"), "{busy_v2}");
         let settled_v1 = draw_overlay_footer(false, false, false, true);
-        assert!(settled_v1.contains("Ctrl+x:stop"), "{settled_v1}");
+        let compact: String = settled_v1.chars().filter(|c| !c.is_whitespace()).collect();
+        assert!(compact.contains("Ctrl+x:停止"), "{settled_v1}");
     }
 }
 #[cfg(test)]
@@ -5126,7 +5104,7 @@ mod status_line_draw_tests {
             "the panel shrinks by the rows the script asks for, got rows at {present:?}\n{screen}"
         );
         assert!(
-            find(&buf, "Esc:返回").is_some(),
+            find(&buf, "Esc:取消选择").is_some(),
             "the shortcuts bar keeps its row\n{screen}"
         );
     }
@@ -5137,7 +5115,7 @@ mod status_line_draw_tests {
         let row_y = find(&buf, ONE_ROW_SCRIPT)
             .map(|(_, y)| y)
             .unwrap_or_else(|| panic!("the panel must leave the single row on screen\n{screen}"));
-        let bar_y = find(&buf, "Esc:返回")
+        let bar_y = find(&buf, "Esc:取消选择")
             .map(|(_, y)| y)
             .unwrap_or_else(|| panic!("the shortcuts bar keeps its row\n{screen}"));
         assert_eq!(

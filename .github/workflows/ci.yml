@@ -181,7 +181,14 @@ jobs:
           # 2 MiB test-thread stack; 16 MiB covers the current workspace suite.
           RUST_MIN_STACK: "16777216"
         run: |
-          cargo test --workspace --locked --no-fail-fast
+          # The Linux suite froze twice at the same position (8597/10429
+          # printed, four workers stuck mid-string-parse; unreproducible off
+          # the runner). The stall watchdog turns a third freeze into a
+          # self-diagnosing event: gdb thread backtraces after 15 min of
+          # silence, then fail-fast (exit 124) instead of burning the job.
+          sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
+          python3 scripts/ci/test-stall-watchdog.py --stall-minutes 15 -- \
+            cargo test --workspace --locked --no-fail-fast
 
       # The PTY e2e family is the only automated real-terminal coverage the TUI
       # has, and until this step nothing in the fork ran it: the 49 cases are
@@ -856,7 +863,7 @@ jobs:
           python3 scripts/ci/test-platform-gated-tests.py
           python3 scripts/ci/platform-gated-tests.py --quiet \
             --check-baseline scripts/ci/platform-gated-tests.tsv \
-            --max-unreviewed 1410 --max-blind-windows 88 --max-blind-macos 11 \
+            --max-unreviewed 1401 --max-blind-windows 88 --max-blind-macos 11 \
             --max-assumption-free 499
           # Four consumers derive a release asset name -- install.sh, install.ps1,
           # install.bat and the auto-updater -- and one workflow publishes it. A rename

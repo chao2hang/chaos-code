@@ -5,6 +5,18 @@ use crate::command::grants::GrantSubject;
 use crate::command::grants::{Expiry, GrantDecision, GrantId, GrantScope, HostPattern};
 use crate::command::violation::Blocked;
 
+/// An absolute path outside every fixture root, on the platform's own terms. The Unix
+/// spelling is the literal these tests were written against; Windows needs a drive
+/// prefix for the path to be absolute at all, and the same helper feeds both the deny
+/// and the expectation, so the policy logic is exercised identically.
+fn abs_outside(path: &str) -> String {
+    if cfg!(windows) && !Path::new(path).is_absolute() {
+        format!("C:{path}")
+    } else {
+        path.to_owned()
+    }
+}
+
 fn profile(ws: &Path, grok_home: &Path) -> SandboxProfile {
     SandboxProfile {
         name: "workspace".to_owned(),
@@ -158,7 +170,13 @@ fn the_policy_reads_the_global_git_config_where_the_daemons_environment_puts_it(
         root.join("global-hooks"),
         root.join("home-hooks"),
     );
-    let hooks_path = |hooks: &Path| format!("[core]\n\thooksPath = {}\n", hooks.display());
+    // A Windows path in a git config value meets the parser as escapes: each `\` is spelled `\\`
+    let hooks_path = |hooks: &Path| {
+        format!(
+            "[core]\n\thooksPath = {}\n",
+            hooks.display().to_string().replace('\\', "\\\\")
+        )
+    };
     std::fs::create_dir_all(global.parent().unwrap()).unwrap();
     std::fs::write(&global, hooks_path(&global_hooks)).unwrap();
     std::fs::write(f.home.join(".gitconfig"), hooks_path(&home_hooks)).unwrap();
@@ -581,6 +599,9 @@ fn a_deny_of_the_other_write_kind_closes_the_overlap() {
 #[test]
 fn protected_subpaths_are_carved_out_of_the_workspace_root() {
     let f = Fixture::new("carve");
+    // A real module directory, so the floor's own spelling of it — a pattern where patterns can
+    // be spelled, the enumerated entries of what exists where they cannot — covers either way
+    std::fs::create_dir_all(f.ws.join(".git/modules/lib/hooks")).unwrap();
     let policy = f.build(&[], None);
     assert!(policy.write_roots.contains(&f.ws));
     let carve_outs: Vec<&Protected> = policy
@@ -593,12 +614,12 @@ fn protected_subpaths_are_carved_out_of_the_workspace_root() {
     assert!(carve_outs.contains(&&path(f.ws.join(".git/config"))));
     assert!(carve_outs.contains(&&path(f.ws.join(".git/info"))));
     assert!(carve_outs.contains(&&path(f.ws.join(".grok"))));
-    assert!(
-        carve_outs.contains(&&Protected::Glob {
-            glob: format!("{}/.git/modules/**/hooks", f.ws.display())
-        }),
-        "{carve_outs:?}"
-    );
+    if let Some(pattern) = protected::glob_under(
+        &canonical_path(&f.ws.join(".git")).join("modules"),
+        "**/hooks",
+    ) {
+        assert!(carve_outs.contains(&&pattern), "{carve_outs:?}");
+    }
     assert!(policy.would_allow(&Blocked::FsWrite {
         path: f.ws.join("src/main.rs")
     }));
@@ -654,7 +675,10 @@ fn every_write_roots_git_node_is_protected_and_its_contents_stay_writable() {
 
 /// A floor glob's literal prefix inside a write root (`<ws>/.git/modules`) is a node, as the `.git`
 /// node is: a refused `mkdir` or rename of it is the floor, never the OS. Beneath it no grant
-/// applies, whether or not the folder matches the glob.
+/// applies, whether or not the folder matches the glob. The pattern itself is a Unix floor shape:
+/// where a workspace path cannot be a glob's literal, the floor enumerates instead and no prefix
+/// node exists.
+#[cfg(unix)]
 #[test]
 fn a_floor_globs_literal_prefix_is_a_node_and_nothing_beneath_it_is_grantable() {
     let f = Fixture::new("glob-prefix");
@@ -736,7 +760,17 @@ fn a_hooks_path_over_a_write_root_protects_its_hook_files_not_the_tree() {
         .iter()
         .map(|dir| canonical_path(dir))
         .find(|dir| !is_within(&root, dir))
-        .expect("a shared temp root outside the fixture");
+        .unwrap_or_else(|| {
+            // Windows' one default temp root holds this fixture; as the narrowed tree it keeps
+            // the row's meaning — the floor protects the hook files it names, never the tree
+            canonical_path(&std::env::temp_dir())
+        });
+    // A Windows path written into the config meets the parser as escapes: each `\` spelled `\\`
+    let escaped = |path: &Path| path.display().to_string().replace('\\', "\\\\");
+    // The volume root — `/` itself on Unix, the workspace's drive root on Windows — where a
+    // root-relative hooksPath resolves to; the written spelling and the expectation both go
+    // through it
+    let volume_root = f.ws.ancestors().last().unwrap().to_path_buf();
     let with_hooks_path = |value: &str| {
         let config = format!("[core]\n\thooksPath = \"{value}\"\n");
         std::fs::write(f.ws.join(".git/config"), config).unwrap();
@@ -746,11 +780,11 @@ fn a_hooks_path_over_a_write_root_protects_its_hook_files_not_the_tree() {
         (".".to_owned(), f.ws.clone()),
         ("..".to_owned(), root.clone()),
         ("~".to_owned(), f.home.clone()),
-        ("/".to_owned(), PathBuf::from("/")),
-        (f.ws.display().to_string(), f.ws.clone()),
+        (escaped(&volume_root), volume_root.clone()),
+        (escaped(&f.ws), f.ws.clone()),
         ("~/.grok".to_owned(), f.grok_home.clone()),
         ("~/.cargo".to_owned(), f.home.join(".cargo")),
-        (shared_tmp.display().to_string(), shared_tmp.clone()),
+        (escaped(&shared_tmp), shared_tmp.clone()),
     ] {
         let policy = with_hooks_path(&value);
         let write = |path: PathBuf| policy.would_allow(&Blocked::FsWrite { path });
@@ -1351,7 +1385,7 @@ fn a_refused_grant_leaves_the_policy_as_it_was() {
         );
         assert_eq!(before, policy, "{subject:?}");
     }
-    let out = PathBuf::from("/opt/fixture/refused-in-place/out");
+    let out = PathBuf::from(abs_outside("/opt/fixture/refused-in-place/out"));
     policy
         .apply_grant(&grant(GrantSubject::FsWriteRoot { root: out.clone() }))
         .unwrap();
@@ -1363,17 +1397,23 @@ fn a_refused_grant_leaves_the_policy_as_it_was() {
 #[test]
 fn a_grant_at_or_under_a_profile_deny_is_refused_and_one_around_it_keeps_it() {
     let f = Fixture::new("readgrant");
-    let policy = f.build(&[], None);
+    // The deny in the platform's own absolute spelling, as the loaded profile carries it
+    let mut profile = profile(&f.ws, &f.grok_home);
+    profile.deny = vec![
+        PathBuf::from(abs_outside("/opt/secret")),
+        PathBuf::from("**/*.pem"),
+    ];
+    let policy = build_with_profile(&f, &profile, Some(&f.home)).unwrap();
     let refused = |subject: GrantSubject| policy.clone().with_grant(&grant(subject)).err();
     for subject in [
         GrantSubject::FsRead {
-            root: PathBuf::from("/opt/secret"),
+            root: PathBuf::from(abs_outside("/opt/secret")),
         },
         GrantSubject::FsRead {
-            root: PathBuf::from("/opt/secret/sub"),
+            root: PathBuf::from(abs_outside("/opt/secret/sub")),
         },
         GrantSubject::FsWriteRoot {
-            root: PathBuf::from("/opt/secret/sub"),
+            root: PathBuf::from(abs_outside("/opt/secret/sub")),
         },
         GrantSubject::FsWriteRoot {
             root: f.ws.join("keys/a.pem"),
@@ -1390,12 +1430,12 @@ fn a_grant_at_or_under_a_profile_deny_is_refused_and_one_around_it_keeps_it() {
     let around = policy
         .clone()
         .with_grant(&grant(GrantSubject::FsRead {
-            root: PathBuf::from("/opt"),
+            root: PathBuf::from(abs_outside("/opt")),
         }))
         .unwrap();
     assert_eq!(policy.read, around.read, "no read grant drops a deny");
     assert!(!around.would_allow(&Blocked::FsRead {
-        path: PathBuf::from("/opt/secret/x")
+        path: PathBuf::from(abs_outside("/opt/secret/x"))
     }));
     assert!(!policy.would_allow(&Blocked::FsWrite {
         path: f.ws.join("a.pem")
@@ -1403,9 +1443,9 @@ fn a_grant_at_or_under_a_profile_deny_is_refused_and_one_around_it_keeps_it() {
     assert!(policy.would_allow(&Blocked::FsWrite {
         path: f.ws.join("a.txt")
     }));
-    assert!(policy.holds_read_deny(Path::new("/opt")));
-    assert!(!policy.holds_read_deny(Path::new("/opt/secret")));
-    assert!(!policy.holds_read_deny(Path::new("/usr")));
+    assert!(policy.holds_read_deny(Path::new(&abs_outside("/opt"))));
+    assert!(!policy.holds_read_deny(Path::new(&abs_outside("/opt/secret"))));
+    assert!(!policy.holds_read_deny(Path::new(&abs_outside("/usr"))));
 }
 
 /// A read grant on the home directory itself is allowed, but the secret stores inside it stay
@@ -1640,7 +1680,7 @@ fn every_deny_glob_is_absolute_after_home_and_workspace_anchoring() {
     profile.deny = vec![
         PathBuf::from("~/keys/**"),
         PathBuf::from("secrets/**"),
-        PathBuf::from("/srv/**/*.key"),
+        PathBuf::from(abs_outside("/srv/**/*.key")),
     ];
     let policy = SandboxPolicy::build(PolicyInputs {
         workspace_root: &ServedRoot::pin(&f.ws),
@@ -1661,7 +1701,7 @@ fn every_deny_glob_is_absolute_after_home_and_workspace_anchoring() {
     );
     assert!(globs.contains(&f.home.join("keys/**").to_string_lossy().into_owned()));
     assert!(globs.contains(&f.ws.join("secrets/**").to_string_lossy().into_owned()));
-    assert!(globs.contains(&"/srv/**/*.key".to_owned()));
+    assert!(globs.contains(&abs_outside("/srv/**/*.key")));
     assert!(!policy.would_allow(&Blocked::FsRead {
         path: f.home.join("keys/a")
     }));
@@ -1696,7 +1736,7 @@ fn plain_relative_and_home_denies_are_anchored_like_globs() {
         PathBuf::from(".env"),
         PathBuf::from("certs/server.key"),
         PathBuf::from("~/keys"),
-        PathBuf::from("/opt/secret"),
+        PathBuf::from(abs_outside("/opt/secret")),
     ];
     let policy = build_with_profile(&f, &profile, Some(&f.home)).unwrap();
     let deny = policy.read.deny();
@@ -1704,7 +1744,7 @@ fn plain_relative_and_home_denies_are_anchored_like_globs() {
         f.ws.join(".env"),
         f.ws.join("certs/server.key"),
         f.home.join("keys"),
-        PathBuf::from("/opt/secret"),
+        PathBuf::from(abs_outside("/opt/secret")),
     ] {
         assert!(
             deny.contains(&DenyEntry::Path(path.clone())),

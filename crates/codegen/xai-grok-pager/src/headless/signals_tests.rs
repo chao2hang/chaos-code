@@ -11,6 +11,10 @@ use super::{
 };
 
 impl SignalSource for mpsc::UnboundedReceiver<i32> {
+    // Deliberately unbounded (baseline-counted in scripts/ci/unbounded-recv-baseline.tsv):
+    // this runs inside `spawn_watcher`'s timerless runtime, where any
+    // tokio::time-based bound panics, and under `start_paused` a bound would
+    // preempt the test's own 24h clock jump. The test holds the sender.
     async fn next_code(&mut self) -> i32 {
         self.recv().await.expect("the test holds the sender")
     }

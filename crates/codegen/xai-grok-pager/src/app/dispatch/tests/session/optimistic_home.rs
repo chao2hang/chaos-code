@@ -956,7 +956,7 @@ fn session_scoped_slash_from_home_needs_bound_session() {
         panic!("slash submit reveals home, got {:?}", app.active_view);
     };
     assert!(
-        last_system_text(&app, id).contains("No active session"),
+        last_system_text(&app, id).contains("当前没有活动会话"),
         "unbound home must not pretend /context works, got {:?}",
         last_system_text(&app, id)
     );

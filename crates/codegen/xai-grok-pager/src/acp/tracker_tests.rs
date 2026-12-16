@@ -5686,8 +5686,8 @@ fn hooks_waiting_label_counts_hooks() {
         event_name: "stop".into(),
         count: 3,
     };
-    assert_eq!(one.label(), "Running pre_tool_use hook…");
-    assert_eq!(many.label(), "Running 3 stop hooks…");
+    assert_eq!(one.label(), "正在运行 pre_tool_use 钩子…");
+    assert_eq!(many.label(), "正在运行 3 个 stop 钩子…");
     assert_eq!(one.as_telemetry_label(), "waiting_hooks");
 }
 /// The gated tool's Pending row, its late args delta, sibling progress and mode/commands refreshes leave the phase alone; the batch's outcome or model output ends it.

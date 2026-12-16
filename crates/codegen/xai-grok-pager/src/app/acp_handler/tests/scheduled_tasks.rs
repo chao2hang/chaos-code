@@ -603,7 +603,7 @@
 
         let agent = app.agents.get(&AgentId(0)).unwrap();
         assert_eq!(
-            "Task (1):\n  scheduledloop \u{00b7} every 1 hour \u{00b7} keep the parent loop",
+            "任务（1）：\n  已调度      loop \u{00b7} every 1 hour \u{00b7} keep the parent loop",
             crate::app::status_blocks::tasks_block_text(agent)
         );
     }

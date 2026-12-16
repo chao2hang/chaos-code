@@ -1068,7 +1068,7 @@ mod tests {
             fold_label,
             None,
             "prompt",
-            "expand thinking",
+            "展开思考",
             false,
             selected_supports_copy,
             None,
@@ -1163,21 +1163,21 @@ mod tests {
     #[test]
     fn queue_hints_read_only_show_copy_only() {
         assert_eq!(
-            vec!["copy".to_owned()],
+            vec!["复制".to_owned()],
             queue_hint_labels(QueueMutation::ReadOnly, false)
         );
         assert_eq!(
-            vec!["copy".to_owned(), "cancel".to_owned()],
+            vec!["复制".to_owned(), "取消".to_owned()],
             queue_hint_labels(QueueMutation::ReadOnly, true)
         );
         assert_eq!(
             vec![
-                "delete row".to_owned(),
-                "edit".to_owned(),
-                "reorder".to_owned(),
-                "copy".to_owned(),
-                "send now".to_owned(),
-                "cancel".to_owned(),
+                "删除行".to_owned(),
+                "编辑".to_owned(),
+                "重排".to_owned(),
+                "复制".to_owned(),
+                "立即发送".to_owned(),
+                "取消".to_owned(),
             ],
             queue_hint_labels(QueueMutation::PerRowKind, true)
         );
@@ -1231,9 +1231,9 @@ mod tests {
         prompt.textarea.insert_str("draft");
         let root = surface_hints(ActivePane::Scrollback, ViewSurface::Root, &prompt);
         let child = surface_hints(ActivePane::Scrollback, ViewSurface::ChildTakeover, &prompt);
-        assert!(!has(&root, "back") && has(&root, "send to bg"));
-        assert!(has(&child, "back") && !has(&child, "send to bg"));
-        assert!(has(&root, "prompt") && !has(&child, "prompt"));
+        assert!(!has(&root, "返回") && has(&root, "放到后台"));
+        assert!(has(&child, "返回") && !has(&child, "放到后台"));
+        assert!(has(&root, "提示") && !has(&child, "提示"));
         let pinned_focus = prompt_focus_hint().pinned();
         let child_pinned = build_hints_with_focus(
             ActivePane::Scrollback,
@@ -1247,13 +1247,13 @@ mod tests {
             &prompt,
             pinned_focus,
         );
-        assert!(has(&root_pinned, "prompt") && !has(&child_pinned, "prompt"));
-        assert_eq!(Some("back"), child.first().map(|h| h.label.as_ref()));
-        assert!(child.iter().any(|h| h.label == "back" && h.pinned));
+        assert!(has(&root_pinned, "提示") && !has(&child_pinned, "提示"));
+        assert_eq!(Some("返回"), child.first().map(|h| h.label.as_ref()));
+        assert!(child.iter().any(|h| h.label == "返回" && h.pinned));
         let root = surface_hints(ActivePane::Prompt, ViewSurface::Root, &prompt);
         let child = surface_hints(ActivePane::Prompt, ViewSurface::ChildTakeover, &prompt);
-        assert!(has(&root, "mode") && !has(&child, "mode"));
-        assert!(has(&child, "send"));
+        assert!(has(&root, "模式") && !has(&child, "模式"));
+        assert!(has(&child, "发送"));
     }
     #[test]
     fn group_header_shows_enter_toggle_hint_instead_of_open_and_fold() {
@@ -1264,10 +1264,10 @@ mod tests {
             &PromptWidget::default(),
             &registry,
             false,
-            Some("expand"),
-            Some("expand"),
+            Some("展开"),
+            Some("展开"),
             "prompt",
-            "expand thinking",
+            "展开思考",
             false,
             false,
             None,
@@ -1841,7 +1841,7 @@ mod tests {
         let hints = prompt_hints_with_text(false, true);
         let newline = hints
             .iter()
-            .find(|h| h.label == "newline")
+            .find(|h| h.label == "换行")
             .expect("legacy VTE must surface an explicit Alt+Enter newline hint");
         let [key] = newline.keys.as_slice() else {
             panic!(
@@ -1862,7 +1862,7 @@ mod tests {
         let hints = prompt_hints_with_text(false, false);
         let newline = hints
             .iter()
-            .find(|h| h.label == "newline")
+            .find(|h| h.label == "换行")
             .expect("sendable draft must surface a newline hint");
         let [shift, alt] = newline.keys.as_slice() else {
             panic!(
@@ -1894,7 +1894,7 @@ mod tests {
     fn prompt_btw_draft_shows_newline_hint() {
         let hints = prompt_hints_with_text_and_turn("/btw what about retries", false, true, false);
         assert!(
-            hints.iter().any(|h| h.label == "newline"),
+            hints.iter().any(|h| h.label == "换行"),
             "/btw draft must show newline; got {:?}",
             hints.iter().map(|h| h.label.as_ref()).collect::<Vec<_>>()
         );
@@ -1932,11 +1932,11 @@ mod tests {
             "Alt+Enter"
         };
         assert!(
-            text.contains("Enter:send") && text.contains(&format!("{alt}:newline")),
+            text.contains("Enter:发 送") && text.contains(&format!("{alt}:换 行")),
             "SSH/prefer-Alt footer must show Enter send and {alt} newline, got {text:?}"
         );
         assert!(
-            !text.contains("Shift+Enter:newline"),
+            !text.contains("Shift+Enter:换 行"),
             "prefer-Alt footer must not advertise Shift+Enter as newline, got {text:?}"
         );
     }

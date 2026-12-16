@@ -756,7 +756,7 @@ fn session_failed_names_step_only_on_timeout() {
         (
             false,
             "No space left on device",
-            "Session creation failed: No space left on device",
+            "会话创建失败：No space left on device",
         ),
     ] {
         let mut app = test_app_with_agent();
@@ -837,7 +837,7 @@ fn session_failed_orphan_with_fallback_toasts() {
             .toast
             .as_ref()
             .map(|(m, _)| m.as_str()),
-        Some("Session creation failed: No space left on device"),
+        Some("会话创建失败：No space left on device"),
     );
 }
 #[test]
@@ -866,7 +866,7 @@ fn session_failed_orphan_does_not_steal_other_active_agent() {
             .toast
             .as_ref()
             .map(|(m, _)| m.as_str()),
-        Some("Session creation failed: No space left on device"),
+        Some("会话创建失败：No space left on device"),
     );
 }
 #[test]

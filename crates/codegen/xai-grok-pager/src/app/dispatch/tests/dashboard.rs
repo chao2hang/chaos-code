@@ -3345,7 +3345,7 @@ fn dashboard_usage_modal_reopen_retabs_without_refetch_and_session_slashes_stay_
         .as_deref()
         .expect("session-scoped /context toasts on the dashboard");
     assert!(
-        toast.contains("/context only works in a session"),
+        toast.contains("请先打开会话再运行 /context"),
         "unexpected toast: {toast}"
     );
 }

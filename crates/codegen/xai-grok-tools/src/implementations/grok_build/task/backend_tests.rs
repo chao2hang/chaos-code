@@ -418,11 +418,7 @@ async fn root_capable_backend_maps_agent_target_to_root_sender() {
             )
             .await
     });
-    let ingress = receiver
-        .active_messages
-        .recv()
-        .await
-        .expect("agent ingress");
+    let ingress = receiver.active_messages.recv_bounded("agent ingress").await;
     assert!(matches!(
         ingress.request.sender_context,
         super::super::types::ActiveMessageSenderContext::RootSession { .. }

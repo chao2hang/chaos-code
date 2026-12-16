@@ -23,7 +23,7 @@ fn root_surface_reproduces_legacy_sites() {
         agent
             .current_shortcut_hints(&registry)
             .iter()
-            .any(|hint| hint.label == "send to bg")
+            .any(|hint| hint.label == "放到后台")
     );
 }
 /// The composer is unreachable on a child: the constructor moves a prompt-focused view off the prompt, every later
@@ -105,7 +105,7 @@ fn child_surface_never_advertises_kill() {
         agent
             .current_shortcut_hints(&registry)
             .iter()
-            .any(|hint| hint.label == "kill")
+            .any(|hint| hint.label == "终止")
     };
     let child_advertises_kill =
         advertises_kill(parent.subagent_view_mut("child").expect("child view"));

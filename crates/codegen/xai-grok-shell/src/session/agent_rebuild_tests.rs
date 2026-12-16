@@ -1,5 +1,6 @@
 use super::*;
 
+use xai_grok_test_support::recv_wait::RecvBounded;
 use xai_grok_tools::implementations::grok_build::task::backend::SubagentBackend;
 use xai_grok_tools::implementations::grok_build::task::coordinator::{
     ChildCompletion, ChildControl, ChildRunOutput, ChildRunRequest, ChildRunner, SendBoxFuture,
@@ -94,7 +95,7 @@ async fn mint_test_sender(owner: SubagentOwner) -> Option<AgentMessageSender> {
             )
             .await
     });
-    let sender = sender_rx.recv().await.unwrap();
+    let sender = sender_rx.recv_bounded("sender handoff").await;
     actor.abort();
     spawn.abort();
     sender

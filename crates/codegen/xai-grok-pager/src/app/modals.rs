@@ -2803,9 +2803,18 @@ mod session_picker_delete_tests {
                     let mut buf = ratatui::buffer::Buffer::empty(area);
                     agent.draw_active_modal(area, &mut buf, theme, false);
                     let content = (0..area.height).fold(String::new(), |mut text, y| {
-                        for x in 0..area.width {
-                            if let Some(cell) = buf.cell((x, y)) {
-                                text.push_str(cell.symbol());
+                        // Ratatui fills wide-glyph continuation cells with spaces;
+                        // step by display width so CJK footer labels stay contiguous.
+                        let mut x = 0u16;
+                        while x < area.width {
+                            match buf.cell((x, y)) {
+                                Some(cell) => {
+                                    let symbol = cell.symbol();
+                                    text.push_str(symbol);
+                                    x +=
+                                        unicode_width::UnicodeWidthStr::width(symbol).max(1) as u16;
+                                }
+                                None => x += 1,
                             }
                         }
                         text.push('\n');
@@ -2815,9 +2824,12 @@ mod session_picker_delete_tests {
                         content.contains("/ search"),
                         "vim={vim}, width={width}, editing={editing}: {content}"
                     );
-                    assert!(content.contains("f filter"));
-                    assert!(!content.contains("e expand"));
-                    assert!(!content.contains("d delete"));
+                    assert!(
+                        content.contains("f 筛选"),
+                        "vim={vim}, width={width}, editing={editing}: {content}"
+                    );
+                    assert!(!content.contains("e 展开"));
+                    assert!(!content.contains("d 删除"));
                 }
             }
         }

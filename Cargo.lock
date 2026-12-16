@@ -15146,6 +15146,7 @@ dependencies = [
  "url",
  "xai-dirs",
  "xai-grok-extra-ca",
+ "xai-grok-test-support",
  "xai-tty-utils",
 ]
 

@@ -1048,7 +1048,9 @@ mod tests {
                 .into_iter()
                 .chain(vendor_skill_refresh_dirs(&project_grok))
                 .collect();
-        for name in [".agents", ".cursor"] {
+        // Missing project vendor roots are seeded in `VENDOR_CONFIG_ROOT_NAMES`
+        // order, and `.chaos` is part of that list.
+        for name in [".chaos", ".agents", ".cursor"] {
             let root = project.join(name);
             expected_refresh.push((root.clone(), RecursiveMode::NonRecursive));
             expected_refresh.extend(vendor_skill_refresh_dirs(&root));
@@ -1172,7 +1174,9 @@ mod tests {
         assert_eq!(plan.project_parent_watch.as_deref(), Some(project));
 
         let mut expected = vendor_skill_refresh_dirs(&project_claude).to_vec();
-        for name in [".grok", ".agents", ".cursor"] {
+        // Missing vendor roots seed in `VENDOR_CONFIG_ROOT_NAMES` order; `.chaos`
+        // is first in that list, before `.grok`.
+        for name in [".chaos", ".grok", ".agents", ".cursor"] {
             let root = project.join(name);
             expected.push((root.clone(), RecursiveMode::NonRecursive));
             expected.extend(vendor_skill_refresh_dirs(&root));

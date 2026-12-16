@@ -478,6 +478,13 @@ async fn rendering_matches_live_rg_15() {
             .args(["-e", "needle", case.root, "--max-filesize", "5M"]);
         crate::util::detach_command(&mut command);
         let stdout = command.output().await.unwrap().stdout;
+        // Windows `rg` echoes walked paths with `\` while the goldens pin `/`;
+        // normalize so the heading rendering, not the path style, is compared.
+        let stdout = if cfg!(windows) {
+            BString::from(stdout).replace(b"\\", b"/")
+        } else {
+            stdout
+        };
         if is_update {
             let golden = Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/rg-15.0.0-heading")
