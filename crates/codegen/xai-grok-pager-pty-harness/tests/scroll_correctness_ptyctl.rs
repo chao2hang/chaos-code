@@ -44,7 +44,7 @@ fn any_marker(s: &str, range: std::ops::Range<usize>) -> bool {
         .any(|i| s.contains(&format!("scroll-marker-{i:04}")))
 }
 
-#[ignore = "host-paced PTY e2e against the real pager binary; the 2-core CI runner starves the 60s screen waits when the suite runs mid-cargo-test (run 49776327088: timed out waiting for MARKER_BOTTOM_OF_RESPONSE), and it passes serially on a bigger host. Run: PAGER_BINARY=target/debug/chaos cargo test -p xai-grok-pager-pty-harness --test scroll_correctness_ptyctl -- --ignored --test-threads=1; review 2026-12"] // opt-in: real pager binary in a PTY
+#[ignore = "host-paced PTY e2e against the real pager binary; the 2-core CI runner starves the 60s screen waits when the suite runs mid-cargo-test (run 49776327088: timed out waiting for MARKER_BOTTOM_OF_RESPONSE), and it passes serially on a bigger host. Run: cargo test -p xai-grok-pager-pty-harness --test scroll_correctness_ptyctl -- --ignored --test-threads=1; review 2026-12"] // opt-in: real pager binary in a PTY
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn scroll_up_from_follow_bottom_then_back_down() -> Result<()> {
     let binary = pager_binary().context("resolve pager binary")?;

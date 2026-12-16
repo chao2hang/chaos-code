@@ -2125,7 +2125,7 @@ WSL 串行裁决（重编 `--bin chaos` 后 `--test-threads=1`）把 9 红劈成
 
 - `scroll_correctness_ptyctl` 1/1 过（40.5s）——2 核 runner 上 60s 屏幕等待在套件中途被
   饿死的环境项成立，按 2026-12-15 契约转 opt-in：`#[ignore]` 理由写明跑法
-  （`PAGER_BINARY=target/debug/chaos cargo test -p xai-grok-pager-pty-harness
+  （`cargo test -p xai-grok-pager-pty-harness
   --test scroll_correctness_ptyctl -- --ignored --test-threads=1`）与饿死成因，
   review 2026-12；文件头注释同步改写。
 - `scroll_matrix_curated` 7/8 挂（c2 过）——同一批 7 个 cell 在修复前旧树上同样挂，
@@ -2159,6 +2159,47 @@ WSL 串行裁决（重编 `--bin chaos` 后 `--test-threads=1`）把 9 红劈成
 **判据：合并带来的「上游另有调度」测试族，搬家时要问的是「fork 的哪一行会执行它」——
 答案随冻结解除而改变时（从未执行 → 每次执行），此前一切「绿」的记录都只是没跑过；
 而「确定性红」在归因前只许登记，不许掩盖。**
+
+## 2026-12-16（二）：第二轮全量只红两条——devbox 重执行缺 /data 卷（主机布局项加守卫），update 健康腿漏钉 GitHub API（对齐孪生拷贝修复）
+
+ceeeb24fc 后第二次全量（49805101549，eca6124f5）只红两条，均为第二轮环境项，与
+修复批的 9 个文件无关：
+
+- `devbox_genuine_reexec_applies_enforcement`（xai-grok-sandbox，deny_paths_e2e）：
+  49776327088 与 49805101549 两轮同断言红（`bwrap_reexec_for_profile returned None
+  outside bwrap`，无任何计划失败原因行），WSL 绿、同 binary 12 个兄弟 bwrap 用例
+  两轮全绿。归因：devbox 重执行计划里唯一实质项是把已存在的 `/data` 卷只读绑回
+  （`requires_data_write_deny` = devbox 系 profile 且 `/data` 存在）；GitHub runner
+  没有 `/data`，计划合法为空，生产按设计跳过重执行（没有要保护的写目标），测试
+  断言「必须重执行」在该主机上不可能成立——与 scroll 家族同型的「此前绿只是没跑过」。
+  处置：测试加与 `skip_if_enforcement_unavailable` 同契约的主机守卫——无 `/data`
+  时打印原因软跳过，`SANDBOX_E2E_REQUIRE_ENFORCEMENT` 显式硬要求时响亮失败；
+  有 `/data` 的主机（WSL、真实 devbox 机）保持全量真执行，故此处落守卫而非
+  `#[ignore]`：该测试在能跑的主机上仍属于默认跑集。
+- `corrupt_config_never_changes_update_outcome`（xai-grok-pager-pty-harness，
+  update_never_blocked_by_config）：第一轮绿、第二轮 HTTP 403 红。归因：这份拷贝
+  只钉了 `GROK_CLI_BASE_URL`（channel 指针），GitHub release API 漏钉——`grok update`
+  健康腿一直打到真实 `api.github.com`，第一轮靠 runner IP 未被限流侥幸绿（真实
+  latest ≤ 本地版本 → "already up to date"），第二轮同 IP 池吃到限流即 403。
+  `xai-grok-pager-bin` 的孪生拷贝早已修成 hermetic（`CHAOS_GH_API_BASE` /
+  `CHAOS_GH_DOWNLOAD_BASE` 钉本地、本地服务器应答 `/releases/latest`，注释点名
+  403 风险）；pty-harness 这份是未同步修复的旧拷贝。处置：逐项移植孪生修复，并加
+  「release tag 必须来自本地服务器」断言。顺带消除一个隐患：若不修，v1.2.1 之后的
+  真实 release（latest > 本地版本）会让健康腿真的向 GitHub 发起下载。
+- **顺带修正（本轮取证发现）**：scroll 两族 9 条 `#[ignore]` 理由里文档化的跑法命令
+  带 `PAGER_BINARY=target/debug/chaos` 仓库相对前缀，而 harness 在测试进程的工作目录
+  （harness crate 根）下检查该变量，相对路径永远解析不到——`scripts/pty-smoke.sh`
+  的注释早已点名必须给绝对路径，而 pty-smoke.sh 头注释要求 opt-in 家族「按其
+  `#[ignore]` 理由里的跑法执行」，理由必须原样可跑。三种写法实测
+  （update_never_blocked_by_config，二进制就位后）：相对前缀 0/2 立败；绝对前缀
+  2/2 过；裸命令（harness 自解析/自建分支）2/2 过，首跑自建 341MB pager 二进制
+  约 20 分钟，之后命中缓存。9 条理由统一改为裸命令形态，与 x10_mouse_leak 既有
+  理由一致。
+
+**判据：同一测试存在两份拷贝而其中一份修过时，另一份的红绿都要先问「跑的是哪份、
+差在哪半」；而「健康腿」这类环境证明步骤只对它实际访问过的端点有效——漏钉一个
+base，测试就变成对 GitHub 限流策略的抽样；而文档化的跑法命令本身也是债，没原样
+执行过一遍的跑法等于没写。**
 
 ## Risk
 

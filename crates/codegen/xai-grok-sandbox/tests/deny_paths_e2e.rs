@@ -1141,6 +1141,22 @@ fn devbox_genuine_reexec_applies_enforcement() {
     if skip_if_enforcement_unavailable() {
         return;
     }
+    // The genuine devbox re-exec exists to read-only-bind an existing /data
+    // volume (`requires_data_write_deny` = devbox profile + /data present).
+    // GitHub runners ship no /data, so the plan is legitimately empty there and
+    // production correctly declines the re-exec; this test's premise cannot
+    // hold on such a host. Same contract as `skip_if_enforcement_unavailable`:
+    // soft-skip by default, hard-fail under `SANDBOX_E2E_REQUIRE_ENFORCEMENT`.
+    if !Path::new("/data").try_exists().unwrap_or(true) {
+        if std::env::var(REQUIRE_ENV).is_ok() {
+            panic!(
+                "enforcement required ({REQUIRE_ENV}) but this host has no /data volume: \
+                 the genuine devbox re-exec cannot be exercised"
+            );
+        }
+        eprintln!("skipping: no /data volume; devbox has nothing to re-exec for");
+        return;
+    }
     let (home, grok, workspace, _ch, _cg, _cw) = fixture_homes("devbox-genuine");
     let exe = std::env::current_exe().expect("current_exe");
     let mut cmd = Command::new(exe);

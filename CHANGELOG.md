@@ -114,6 +114,31 @@ app_name 等）。
   修复排期记于 docs/ci-test-debt.md 2026-12-16 条目，修复目标
   1.2.1。
 
+### 修复：CI 二轮复跑的 2 例环境项裁决
+
+第二轮全量（run 49805101549）只红两条，均为归因后处置的环境项：
+
+- **devbox_genuine_reexec_applies_enforcement** 两轮同断言红、WSL 绿。
+  devbox 重执行计划唯一实质项是把已存在的 `/data` 卷只读绑回，GitHub
+  runner 没有 `/data`，计划合法为空、生产按设计跳过重执行，测试前提
+  在该主机上不可能成立。落与文件既有软跳过同契约的主机守卫：无
+  `/data` 打印原因软跳过，`SANDBOX_E2E_REQUIRE_ENFORCEMENT` 硬要求时
+  响亮失败；有 `/data` 的主机保持全量真执行。
+- **corrupt_config_never_changes_update_outcome**（pty-harness 拷贝）
+  第一轮绿、第二轮 HTTP 403 红：这份拷贝只钉了 channel 指针，
+  `grok update` 健康腿一直打到真实 `api.github.com`，结果跟着 runner
+  IP 的限流状态走。`xai-grok-pager-bin` 的孪生拷贝早已修成 hermetic，
+  逐项移植（`CHAOS_GH_API_BASE`/`CHAOS_GH_DOWNLOAD_BASE` 钉本地、
+  本地服务器应答 `/releases/latest`），并加「release tag 必须来自本地
+  服务器」断言；同时消除了真实 release 版本超过本地后健康腿会真去
+  GitHub 下载的隐患。
+- **scroll 两族 9 条 `#[ignore]` 理由的跑法命令**带仓库相对
+  `PAGER_BINARY` 前缀，按原样执行解析不到二进制（harness 在测试进程
+  工作目录下检查该变量，`pty-smoke.sh` 注释早已点名必须绝对路径）。
+  三种写法实测后统一改为裸命令（harness 自解析/自建 pager 二进制，
+  与 x10_mouse_leak 既有理由一致），保证 pty-smoke.sh 头注释要求的
+  「按 `#[ignore]` 理由原样执行」成立。
+
 ## 1.1.0 — 2026-12-15
 
 ### 功能：对等根会话发现与跨会话消息

@@ -1,7 +1,8 @@
 //! `grok update` is a recovery command: a config failure must not block it, and a WinGet install hands off to WinGet.
 //!
-//! A local server serves the channel pointer and records each request path.
-//! The config test serves the binary's own version, so a healthy run exits 0 ("already up to date").
+//! A local server answers every lookup the updater makes — channel pointer and
+//! release tag alike — with the binary's own version, so a healthy run exits 0 ("already up to date")
+//! without reaching `api.github.com`.
 //! A run with a corrupt config must exit 0 too; reintroducing a config `?` fails exactly that run.
 //! The pointer must equal the current version: the installer converges in both directions, so an older pointer triggers a downgrade attempt.
 //!
@@ -22,7 +23,12 @@ use xai_grok_pager_pty_harness::pager_binary;
 // A child forked while the copy's write fd is open, even pager_binary's cargo build, fails the copy's exec with "Text file busy".
 static EXEC_LOCK: Mutex<()> = Mutex::new(());
 
-/// Spawn a local server that answers every request with the channel pointer body and records each request path.
+/// Spawn a local server that answers every lookup the updater makes and records each request path.
+/// The channel pointer (`{base}/{channel}`) gets the plain-text pointer; the GitHub release API
+/// (`/repos/{repo}/releases[?…]`) gets the JSON the updater parses. Both bases are pinned to this
+/// server via `CHAOS_GH_API_BASE`/`CHAOS_GH_DOWNLOAD_BASE`; leaving the release API unpinned makes
+/// `grok update` fall through to the real `api.github.com`, so the outcome tracks GitHub rate
+/// limiting of the runner IP instead of the repo (run 49805101549 saw HTTP 403).
 fn spawn_pointer_server(
     body: Arc<Mutex<String>>,
     requests: Arc<Mutex<Vec<String>>>,
@@ -36,23 +42,33 @@ fn spawn_pointer_server(
             let mut reader = BufReader::new(&stream);
             let mut request_line = String::new();
             let _ = reader.read_line(&mut request_line);
-            if let Some(path) = request_line.split_whitespace().nth(1) {
-                requests
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .push(path.to_owned());
-            }
+            let path = request_line
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or_default()
+                .to_owned();
+            requests
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(path.clone());
             // Drain headers: unread input at close resets the connection and can drop the reply.
             let mut header = String::new();
             while reader.read_line(&mut header).is_ok_and(|n| n > 0) && header != "\r\n" {
                 header.clear();
             }
             let version = body.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            let payload = if path.contains("/releases/latest") {
+                format!(r#"{{"tag_name":"v{version}"}}"#)
+            } else if path.contains("/releases") {
+                format!(r#"[{{"tag_name":"v{version}","draft":false}}]"#)
+            } else {
+                version
+            };
             let _ = (&stream).write_all(
                 format!(
                     "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                    version.len(),
-                    version
+                    payload.len(),
+                    payload
                 )
                 .as_bytes(),
             );
@@ -69,7 +85,9 @@ fn grok_command(exe: &Path, home: &Path, base: &str) -> Command {
         .env("HOME", home)
         .env("GROK_HOME", home)
         .env("PATH", std::env::var("PATH").unwrap_or_default())
-        .env("GROK_CLI_BASE_URL", base);
+        .env("GROK_CLI_BASE_URL", base)
+        .env("CHAOS_GH_API_BASE", base)
+        .env("CHAOS_GH_DOWNLOAD_BASE", base);
     xai_tty_utils::detach_std_command(&mut command);
     command
 }
@@ -125,7 +143,8 @@ fn update_artifacts(home: &Path) -> Vec<&'static str> {
 #[test]
 fn corrupt_config_never_changes_update_outcome() {
     let body = Arc::new(Mutex::new("0.0.1".to_owned()));
-    let (_listener, base) = spawn_pointer_server(body.clone(), Arc::default());
+    let requests: Arc<Mutex<Vec<String>>> = Arc::default();
+    let (_listener, base) = spawn_pointer_server(body.clone(), requests.clone());
 
     // Probe the binary's own version so the pointer matches it exactly.
     let check = run_update(&base, "[cli]\n", &["--check", "--json"]);
@@ -143,6 +162,14 @@ fn corrupt_config_never_changes_update_outcome() {
         "healthy grok update against the local base must exit 0\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&valid.stdout),
         String::from_utf8_lossy(&valid.stderr)
+    );
+
+    // The release tag must have come from this server: if the updater resolved
+    // it anywhere else, the green exit above says nothing about this repo.
+    let logged = requests.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    assert!(
+        logged.iter().any(|p| p.contains("/releases")),
+        "the updater must resolve the release tag from the local base; requests: {logged:?}"
     );
 
     let corrupt = run_update(&base, "this is not toml {{{[[[", &[]);
