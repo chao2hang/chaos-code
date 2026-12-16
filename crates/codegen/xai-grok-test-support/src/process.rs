@@ -1193,8 +1193,9 @@ mod tests {
         sandbox.set_env("CUSTOM_TOKEN", "do-not-print-this-token");
         let mut process = TestProcess::spawn(
             shell(
-                "printf '%0256d' 0; printf 'stdout-final'; \
-                 printf 'CUSTOM_TOKEN=%s\\nstderr-final' \"$CUSTOM_TOKEN\" >&2",
+                // secret-scan:allow: deliberately env-dump-shaped printf format; shape alone cannot tell a fixture from a leak.
+                "printf 'CUSTOM_TOKEN=%s\\nstderr-final' \"$CUSTOM_TOKEN\" >&2; \
+                 printf '%0256d' 0; printf 'stdout-final'",
             ),
             &sandbox,
             TestProcessConfig::new()

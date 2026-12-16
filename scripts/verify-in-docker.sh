@@ -398,7 +398,7 @@ gates=(
   "npm package guards: node --check crates/codegen/xai-grok-pager/npm/chaos/scripts/assemble-platform-packages.js && node --check crates/codegen/xai-grok-pager/npm/chaos/bin/postinstall.js && node --check crates/codegen/xai-grok-pager/npm/chaos/bin/install-lib.js && node --check crates/codegen/xai-grok-pager/npm/chaos/bin/chaos-bootstrap.js && node --check crates/codegen/xai-grok-pager/npm/chaos/bin/chaos && node crates/codegen/xai-grok-pager/npm/chaos/scripts/test-postinstall.js && bash scripts/ci/test-publish-npm.sh && bash scripts/ci/test-assemble-notices.sh && bash scripts/ci/test-assemble-integrity.sh && python3 scripts/ci/test-check-npm-integrity.py && python3 scripts/ci/check-npm-integrity.py"
   "docs localization: ${bootstrap}; bash scripts/l10n-guard.sh && python3 scripts/check-doc-l10n.py --links && python3 scripts/check-doc-l10n.py --english"
   "localization guard self-tests: python3 scripts/l10n-guard-selftest.py && python3 scripts/check-doc-l10n-selftest.py"
-  "secret scan: ${bootstrap}; bash scripts/ci/secret-scan.sh"
+  "secret scan: ${bootstrap}; python3 scripts/ci/test-secret-scan.py && bash scripts/ci/secret-scan.sh"
   "cargo check: cargo check --workspace --all-targets --locked"
   "cargo clippy: cargo clippy --workspace --all-targets --locked -- -D warnings"
 )

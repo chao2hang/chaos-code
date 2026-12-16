@@ -155,6 +155,39 @@ app_name 等）。
 修复让全族连续两轮转绿后恢复阻塞。证据链与恢复条件见
 `docs/ci-test-debt.md` 2026-12-16 条目三。
 
+### 修复：secret-scan 内容规则在 CI 与容器静默失效（mawk 区间量词）
+
+宿主首次全量跑 verify-gates 揭出扫描器的致命盲区：内容规则全部依赖 ERE
+开区间量词（`{20,}` 等），而两代 mawk 对它的实现互相错向——Debian
+trixie 的 mawk 1.3.4（build 20250131）把 `{n,}` 退化为近似 `{0,}`
+（每条规则过宽、全树 10 文件误报），GitHub runner 与 verify 容器里更老
+的 mawk 则把花括号当字面量、规则从不触发。即扫描器在两个权威环境报
+「clean (4878 files)」的同时，树里躺着一个 25 字符的 `sk-` 形状真命中
+（telemetry 测试夹具）——安全检查静默失效，内容规则自接入起从未在
+权威环境真正执行过。处置：`secret-scan.sh` 优先 gawk（`AWK_BIN`
+探测）；新增 `scripts/ci/test-secret-scan.py` 自测（三行 canary 必咬、
+阈值之下保持安静、pragma 两种位置、占位与路径腿各有用例，并拒绝认证
+一个区间量词咬不动的 awk，防止扫描器再次无声变瞎）；CI 的 secret-scan
+job 先装 gawk、先跑自测再信 clean 结论；verify-in-docker 门禁与镜像
+同步接线。telemetry 夹具落 `secret-scan:allow` pragma——按形状无法
+区分夹具与泄漏，注释写明故意。
+
+### 工程：platform-tests 首秀 8 例存量 Windows 债降级为不阻塞
+
+platform 矩阵上一次全绿是 run 37385014006（91b18c95），此后每个 run
+都死在更早的门上，macos/windows 腿两个月没有真正上机。冻结修复后的
+首次执行（run 49830044419）揭出 8 例存量 Windows 产品债：7 个沙箱
+`command::violation` 测试的期望 OS 错误解码被 MSYS 路径改写绊倒
+（`/Users/RUNNER~1/...` 与 `C:\Users\...` 对不上，含空格路径在首个
+空格处截断），加 1 个 `bash::tests::cmd_prefix_prepended`——全部位于
+1.2.0 链未触碰的模块。job 降级 `continue-on-error: true` 并改名标注：
+每轮照跑、红保持可见、不再阻塞发布门；1.2.1 修复 MSYS 解码后连续两轮
+全绿再恢复阻塞。同 run 的 macos-15 腿为队列取消形态（无步骤、无
+runner），完结后 `gh run rerun --failed` 处置。宿主全量门禁 23 例失败
+的逐例串行裁决（并发饿死 flake / 宿主环境项挂账 / WSL 守卫 / 存量债
+四类归因，含 hooks `dev_tty` 测试的 WSL 守卫与 egress 两例挂账）记于
+`docs/ci-test-debt.md` 2026-12-16 条目四。
+
 ## 1.1.0 — 2026-12-15
 
 ### 功能：对等根会话发现与跨会话消息

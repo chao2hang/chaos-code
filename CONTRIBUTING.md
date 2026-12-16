@@ -25,6 +25,14 @@ For an intentional fixture containing a fake key, annotate the line with a
 `secret-scan:allow` comment (on the line or the one above it) rather than
 disabling the scan.
 
+The content rules lean on ERE interval quantifiers, so the scanner prefers
+`gawk` when it is installed: stock awk builds have shipped both a
+`{n,}`-as-literal bug (the rules never fire) and an over-wide one (every rule
+fires), and either turns the scan into a clean verdict nobody earned.
+`scripts/ci/test-secret-scan.py` pins both directions -- run it wherever the
+scan itself runs; it fails naming the environment instead of passing a blind
+clean through.
+
 New Rust tests should use `#[ignore = "reason; review YYYY-MM"]` only when an
 external service or platform is genuinely required. Bare `#[ignore]` entries
 are grandfathered by `scripts/ci/ignored-tests-baseline.tsv`; additions and

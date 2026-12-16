@@ -520,6 +520,7 @@ fn prompt_latency(ttft_ms: Option<u64>, ttfm_ms: Option<u64>) -> events::PromptL
         mcp_server_count: 0,
         mcp_tools_registered: 0,
         mcp_strategy: events::McpStrategy::Blocking,
+        // secret-scan:allow: deliberately sk-shaped model_id fixture -- shape alone cannot tell a fixture from a leak.
         model_id: "sk-supersecretmodeltoken000".into(),
         ttft_ms,
         ttlb_ms: 0,

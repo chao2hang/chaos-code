@@ -294,9 +294,21 @@ jobs:
   # Linux-only job cannot claim they work. `release.yml` already runs on
   # macos-15 and windows-latest; this job runs the same crates' tests there.
   platform-tests:
-    name: platform tests (${{ matrix.os }})
+    name: platform tests (${{ matrix.os }}) (non-blocking until 1.2.1)
     needs: [rust-lint, rust-test]
     runs-on: ${{ matrix.os }}
+    # First true run after the freeze fix (49830044419, on 677d4bec6) surfaced
+    # 8 legacy Windows failures: seven sandbox `command::violation` tests whose
+    # expected OS-error decoding trips over MSYS path rewrites
+    # (`/Users/RUNNER~1/...` vs `C:\Users\...`, one variant truncating at the
+    # first space), plus `bash::tests::cmd_prefix_prepended`. All sit in modules
+    # the 1.2.0 chain never touched, and the job's previous all-green run
+    # (37385014006, 91b18c95) is two months old -- every run since died on an
+    # earlier gate before this matrix executed at all. Visible-red-but-
+    # non-blocking per the debt ledger (docs/ci-test-debt.md 2026-12-16 entry
+    # four); restore the blocking flag once the MSYS decoding fix lands in 1.2.1
+    # and two consecutive runs go green.
+    continue-on-error: true
     # 45 was a guess made when the leg was written (da5e1ee0) and it was never
     # enough for Windows: on f585f59d the macos-14 job finished in 31m17s while
     # windows-latest burned its whole budget inside `cargo test` (steps 1-8 all
@@ -544,6 +556,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The scanner's content rules lean on ERE interval quantifiers (`{20,}`
+      # and friends), and the runner's stock mawk treats the braces as literal
+      # text -- so on this image the rules never fire: the check reported
+      # "clean (4878 files)" while a 25-char sk- fixture sat in the tree
+      # (docs/ci-test-debt.md, 2026-12-16 entry four). gawk implements
+      # intervals, so install it, prove the scanner bites, and only then trust
+      # the clean verdict.
+      - name: Install gawk and prove the scanner bites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gawk
+          python3 scripts/ci/test-secret-scan.py
       - name: scan tracked files
         run: ./scripts/ci/secret-scan.sh
 

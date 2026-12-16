@@ -2087,6 +2087,18 @@ mod tests {
             eprintln!("skipping: no controlling terminal");
             return;
         }
+        // WSL quirk: the test process has a controlling terminal, but the hook
+        // child's `exec 3>/dev/tty` after setsid() makes dash exit 2 outright
+        // (a fatal redirection error) instead of reaching the `|| exit 0` arm,
+        // so the hook reports Failed where real terminals -- and the CI and
+        // container runs that skip above, having no tty at all -- see Success.
+        if std::fs::read_to_string("/proc/version")
+            .map(|v| v.contains("microsoft"))
+            .unwrap_or(false)
+        {
+            eprintln!("skipping: WSL terminals fail the exec redirect before the || arm");
+            return;
+        }
 
         let spec = make_shell_spec("exec 3>/dev/tty 2>/dev/null && exit 1 || exit 0");
         let envelope = make_envelope();

@@ -33,6 +33,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # through a fake `npm` that resolves versions with `node -p`. Debian's build is
 # older than the CI runner's, which is fine for a parse check and enough for that
 # harness; it is not a claim that the release publishes on Node 18.
+# gawk: the secret scan's content rules use ERE interval quantifiers, which
+# Debian's default mawk treats as literals (the rules never fire -- see
+# docs/ci-test-debt.md, 2026-12-16 entry four); the scan's self-test refuses
+# to certify a blind awk, so the image ships the one that implements them.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential \
@@ -40,6 +44,7 @@ RUN apt-get update \
         libssl-dev \
         ca-certificates \
         ripgrep \
+        gawk \
         python3 \
         python3-cryptography \
         git \

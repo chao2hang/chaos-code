@@ -58,6 +58,17 @@ CONTENT_RE="$CONTENT_RE|([A-Z][A-Z0-9_]*(API_KEY|APIKEY|SECRET|PASSWORD|TOKEN|CR
 # scanner to a real key checked in beside a fixture.
 ALLOW_RE='CANARY|LEAK[A-Z]*|EXAMPLE|REDACTED|PLACEHOLDER|DUMMY|FAKE|NOTAREAL|secret-scan:allow'
 
+# Every content rule leans on an ERE interval quantifier (`{20,}` and friends),
+# and awk builds disagree about what those mean -- measured on this repo's
+# hosts: Debian trixie's mawk 1.3.4 20250131 turns `{n,}` into a near-`{0,}`
+# (every rule over-fires, 10 files of false positives), while the older mawk
+# on GitHub runners and in the verify container treats the braces as literals,
+# so no rule ever fires -- the scan reported clean (4878 files) with a 25-char
+# sk- fixture on disk. gawk implements intervals correctly everywhere here, so
+# prefer it when present; `scripts/ci/test-secret-scan.py` refuses to certify
+# an awk that cannot, instead of letting the scanner go quietly blind again.
+AWK_BIN="$(command -v gawk || command -v awk)"
+
 # --staged reads blob content from the index rather than the working tree, so a
 # partially staged file (git add -p) is judged by what is actually being
 # committed. The hook uses it; CI, which has no index of its own, does not.
@@ -96,8 +107,19 @@ for path in "${files[@]}"; do
 
     # Skip binaries. awk has no equivalent of grep -I, and feeding it a 780 KB
     # notice blob or a lockfile is both slow and prone to nonsense matches.
-    # A NUL byte in the first 8 KB is the same heuristic git itself uses.
-    if read_file "$path" | head -c 8192 | LC_ALL=C grep -q $'\0' 2>/dev/null; then
+    # Detection is `grep -qI ''`: -I makes grep report "no match" on binary
+    # input -- a NUL byte, the same heuristic git itself uses -- so the exit
+    # flips to "skip" for binaries and empty files, and stays "scan" for any
+    # file with a line. The previous form passed `grep -q $'\0'`, but bash
+    # cannot put a NUL in an argv string, so that was an empty pattern, which
+    # matches every non-empty input: every small text file was skipped as
+    # "binary", and only files big enough to SIGPIPE the pipeline (surfacing
+    # grep's real verdict through pipefail) were ever scanned -- a third
+    # silent-blindness path next to the two mawk interval bugs, caught by the
+    # canary in scripts/ci/test-secret-scan.py on its first run. pipefail
+    # keeps the new direction safe: with `!`, SIGPIPE noise from `read_file`
+    # lands on the scan side, and grep's verdict stays the rightmost failure.
+    if ! read_file "$path" | head -c 8192 | LC_ALL=C grep -qI '' 2>/dev/null; then
         continue
     fi
 
@@ -105,7 +127,7 @@ for path in "${files[@]}"; do
     # awk, not grep -v: the pragma is honoured on the matching line *or* the one
     # above it, so a long fixture line can be annotated without a trailing
     # comment that rustfmt would have to accommodate.
-    lines=$(read_file "$path" | awk -v c="$CONTENT_RE" -v a="$ALLOW_RE" '
+    lines=$(read_file "$path" | "$AWK_BIN" -v c="$CONTENT_RE" -v a="$ALLOW_RE" '
         { if ($0 ~ c && $0 !~ a && prev !~ a) print NR; prev = $0 }
     ' 2>/dev/null | head -3)
     if [ -n "$lines" ]; then

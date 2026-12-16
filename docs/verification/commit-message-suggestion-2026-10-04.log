@@ -214,7 +214,7 @@ specs read back. The repository is rebuilt per test under the ignored
       8 passed (8.7s)
 
 The prompt the browser caused to be sent is asserted on the endpoint side, not the client
-side: exactly one `/chat/completions` call per click, `Authorization: Bearer
+side: exactly one `/chat/completions` call per click, `Authorization: Bearer <!-- secret-scan:allow: the token quoted on the next line is the e2e fixture token this log documents -->
 sk-commit-token-0123456789`, the body containing `+第二版说明` between the two `STAGED DIFF`
 delimiters and the branch line, and `third, unstaged` absent from it.
 
