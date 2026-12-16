@@ -41,6 +41,7 @@ impl From<&crate::types::ToolInput> for AccessKind {
             ToolInput::ImageEdit(_) => AccessKind::Tool("image_edit".to_owned()),
             ToolInput::ImageToVideo(_) => AccessKind::Tool("image_to_video".to_owned()),
             ToolInput::ReferenceToVideo(_) => AccessKind::Tool("reference_to_video".to_owned()),
+            ToolInput::RunCode(_) => AccessKind::Tool("run_code".to_owned()),
             ToolInput::SendSubagentMessage(message) => AccessKind::AgentMessage {
                 subagent_id: message.subagent_id.clone(),
             },

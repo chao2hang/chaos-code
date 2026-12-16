@@ -893,6 +893,7 @@ mod tests {
     }
 
     #[cfg(unix)]
+    #[ignore = "exercises the real NFS daemon protocol; this build stubs Grove/NFS out (nfs_off.rs), so redirect_events always bails and the fake daemon never sees a request; review 2026-12"]
     #[test]
     fn drain_translates_ring_events_to_telemetry_structs_and_acks() {
         use xai_grok_telemetry::events::{
@@ -948,6 +949,7 @@ mod tests {
     }
 
     #[cfg(unix)]
+    #[ignore = "exercises the real NFS daemon protocol; this build stubs Grove/NFS out (nfs_off.rs), so redirect_events always bails and the fake daemon never sees a request; review 2026-12"]
     #[test]
     fn drain_still_reports_logged_events_when_the_ack_fails() {
         use xai_grok_telemetry::events::{
@@ -1093,6 +1095,7 @@ mod tests {
     }
 
     #[cfg(unix)]
+    #[ignore = "exercises the real NFS daemon protocol; this build stubs Grove/NFS out (nfs_off.rs), so redirect_events always bails and the fake daemon never sees a request; review 2026-12"]
     #[test]
     fn drain_on_empty_ring_is_a_noop() {
         let tmp = tempfile::TempDir::new().unwrap();
@@ -1116,6 +1119,7 @@ mod tests {
     }
 
     #[cfg(unix)]
+    #[ignore = "exercises the real NFS daemon protocol; this build stubs Grove/NFS out (nfs_off.rs), so redirect_events always bails and the fake daemon never sees a request; review 2026-12"]
     #[test]
     fn drain_against_an_old_daemon_logs_nothing() {
         let tmp = tempfile::TempDir::new().unwrap();

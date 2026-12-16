@@ -20,6 +20,7 @@ use base64::Engine as _;
 use command_fds::FdMapping;
 use nix::libc;
 use tokio::io::AsyncReadExt;
+use tokio::io::unix::AsyncFd;
 
 // ============================================================================
 // Marker constants
@@ -48,11 +49,6 @@ const INIT_TIMEOUT: Duration = Duration::from_secs(15);
 /// reach the prompt then reads as "no dump", and the session silently keeps the
 /// state from before the command.
 pub const DUMP_COLLECT_TIMEOUT: Duration = Duration::from_secs(5);
-
-/// Maximum time to wait for the dump reader task after the child process exits.
-/// Uses a 5s close timeout. If a background process inherits fd 4,
-/// the reader would hang forever without this.
-const DUMP_READ_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Environment overrides applied to every agent terminal / persistent shell spawn.
 /// Prevents color/pager noise in captured output and marks the process as agent-driven.
@@ -555,6 +551,24 @@ fn set_cloexec(fd: &OwnedFd) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Set `O_NONBLOCK` on one end of a pipe.
+///
+/// Only the end passed in is affected: the read and write ends of a pipe are
+/// separate open file descriptions, so making our read end non-blocking leaves
+/// the write end the child shell inherited blocking. That matters, because
+/// the dump is far larger than the 64 KiB pipe buffer and the writing shell relies
+/// on `write` waiting for us to drain it rather than failing short.
+fn set_nonblocking(fd: &OwnedFd) -> std::io::Result<()> {
+    use nix::fcntl::{FcntlArg, OFlag, fcntl};
+
+    // Reading the flags back first keeps any status flag we are not changing. Truncating unknown
+    // bits is safe on the way in: `F_SETFL` only applies the status flags fcntl(2) lists, and
+    // `OFlag` models every one of them, so a bit we dropped was never going to be applied.
+    let flags = OFlag::from_bits_truncate(fcntl(fd, FcntlArg::F_GETFL)?);
+    fcntl(fd, FcntlArg::F_SETFL(flags | OFlag::O_NONBLOCK))?;
+    Ok(())
+}
+
 /// Parse a state dump, validating start/end markers.
 /// Returns `(cwd, snapshot_rest)` or `None` if markers are missing.
 fn parse_dump(shell: ShellKind, raw: &str) -> Option<(PathBuf, String)> {
@@ -810,51 +824,71 @@ pub async fn write_snapshot_to_pipe(snapshot: &str, fd: OwnedFd) -> std::io::Res
     .map_err(std::io::Error::other)?
 }
 
-/// Read the full dump output from the state-out pipe with a timeout. If a background process inherits fd 4, the pipe never closes and the
-/// reader hangs. The timeout (5s close timeout) prevents this from blocking the actor loop forever. On timeout, returns whatever was read so
-/// far (which is typically empty, so marker validation will fail and prior state is kept).
+/// Read the dump from the state-out pipe, ending at the END marker or at EOF.
+///
+/// No deadline of its own: the dump is written by the shell as its last act, so
+/// a pipe that has produced nothing only means the command is still running, and
+/// charging the command's own runtime against its dump loses state that was in
+/// fact written. The actor bounds the wait from the moment the child is known to
+/// have exited ([`DUMP_COLLECT_TIMEOUT`]), and the kill paths abort the reader
+/// rather than wait on it, so nothing here can wedge the actor. Aborting reaches
+/// this read because it waits on the reactor rather than on a blocking thread:
+/// cancelling it also closes our end of the pipe.
+///
+/// Terminating on the END marker rather than on EOF is what makes the read work
+/// at all:
+///
+/// When the user's command backgrounds a subprocess (`cmd &`), the bg
+/// shell inherits fd 4 (the dump pipe's write-end) and keeps it open
+/// until *it* exits. The parent shell finishes its dump and exits, but
+/// the kernel doesn't close the read-end's EOF until every write-end
+/// holder closes theirs. Without marker-driven termination we'd block
+/// on `read_to_string` for the entire bg lifetime, which manifests
+/// as `cd` / function / alias state silently failing to persist after
+/// any command that backgrounds something. (See harness scenarios
+/// "State persistence after backgrounded command" and the cd-roundtrip
+/// tests for shell state persistence parity.)
 pub async fn read_dump_from_pipe(fd: OwnedFd) -> std::io::Result<String> {
-    // Read until either of the END markers appears, *not* until EOF. When the user's command backgrounds a subprocess (`cmd &`), the bg shell
-    // inherits fd 4 (the dump pipe's write-end) and keeps it open until *it* exits. The parent shell finishes its dump and exits, but the kernel
-    // doesn't close the read-end's EOF until every write-end holder closes theirs.
-    match tokio::time::timeout(
-        DUMP_READ_TIMEOUT,
-        tokio::task::spawn_blocking(move || {
-            use std::io::Read;
-            let mut file = unsafe { std::fs::File::from_raw_fd(fd.as_raw_fd()) };
-            std::mem::forget(fd);
-            let mut buf = String::new();
-            let mut chunk = [0u8; 4096];
-            loop {
-                let n = file.read(&mut chunk)?;
-                if n == 0 {
-                    // EOF: every write-end holder closed fd 4 (the
-                    // expected path when no bg subprocess was spawned).
-                    break;
-                }
+    // Registered with the reactor instead of read from a pooled thread: waiting
+    // on a pipe nothing writes to then costs no worker, and a reader that is
+    // given up on has its end of the pipe closed with it, rather than staying
+    // parked there for as long as the command that inherited the write end
+    // happens to live.
+    set_nonblocking(&fd)?;
+    let fd = AsyncFd::new(fd)?;
+    let mut buf = String::new();
+    let mut chunk = [0u8; 4096];
+    loop {
+        let mut guard = fd.readable().await?;
+        match guard.try_io(|inner| {
+            nix::unistd::read(inner.get_ref(), &mut chunk).map_err(std::io::Error::from)
+        }) {
+            Ok(Ok(0)) => {
+                // EOF: every write-end holder closed fd 4 (the
+                // expected path when no bg subprocess was spawned).
+                break;
+            }
+            Ok(Ok(n)) => {
+                // `read` caps `n` at the chunk length, so the slice always
+                // exists; `.get` keeps the crate-wide indexing_slicing deny.
                 let Some(read) = chunk.get(..n) else { break };
                 buf.push_str(&String::from_utf8_lossy(read));
-                // Either marker suffices; we accept whichever shell the
-                // child happens to be (bash vs zsh).
-                if buf.contains(BASH_STATE_END_MARKER) || buf.contains(ZSH_STATE_END_MARKER) {
-                    break;
-                }
             }
-            drop(file);
-            Ok(buf)
-        }),
-    )
-    .await
-    {
-        Ok(join_result) => join_result.map_err(std::io::Error::other)?,
-        Err(_timeout) => {
-            tracing::warn!(
-                "shell state dump read timed out after {}s (END marker never arrived)",
-                DUMP_READ_TIMEOUT.as_secs()
-            );
-            Ok(String::new())
+            Ok(Err(e)) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Ok(Err(e)) => return Err(e),
+            // A reactor read has to be told there is nothing more to take: the
+            // readiness it handed us only covered the bytes we have just read.
+            // `try_io` takes that back for us when the read says it would block,
+            // so waiting again suspends instead of answering immediately.
+            Err(_would_block) => continue,
+        }
+        // Either marker suffices; we accept whichever shell the
+        // child happens to be (bash vs zsh).
+        if buf.contains(BASH_STATE_END_MARKER) || buf.contains(ZSH_STATE_END_MARKER) {
+            break;
         }
     }
+    Ok(buf)
 }
 
 // ============================================================================

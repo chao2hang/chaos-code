@@ -228,10 +228,18 @@ fn arm_failed(arm: crate::worktree::WorktreeArm, err: &anyhow::Error) -> crate::
 #[cfg(any(target_os = "linux", target_os = "macos", windows))]
 fn grove_arm(
     _plan: &WorktreePlan,
-    _arm: WorktreeArm,
-    _skipped: &mut Vec<ArmSkip>,
+    arm: WorktreeArm,
+    skipped: &mut Vec<ArmSkip>,
     _grove_lost_to_daemon: &mut bool,
 ) -> Result<Option<CreateWorktreeResult>> {
+    // The NFS/Grove client is stubbed out of this build (`nfs_off`), so the arm
+    // can only decline. The skip is still recorded: a Grove→copy resolution
+    // without a fallback reason reads as a silent downgrade, and only a grove
+    // skip explains why Grove did not run.
+    skipped.push(ArmSkip::from_grove(
+        arm,
+        crate::worktree::GroveSkip::DaemonDeclined,
+    ));
     Ok(None)
 }
 /// Dispatch worktree creation to the strategy implied by the creation mode.

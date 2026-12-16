@@ -52,6 +52,7 @@ fn daemon_tool_table() -> Vec<(&'static str, Value, Class)> {
             json!({"command": "tail -f log", "description": "watch"}),
             Class::Execute,
         ),
+        ("run_code", json!({"script": "complete(1)"}), Class::Tool),
         ("read_file", json!({"target_file": "/tmp/a"}), Class::Read),
         ("list_dir", json!({"target_directory": "/tmp"}), Class::Read),
         ("grep", json!({"pattern": "x"}), Class::Grep),

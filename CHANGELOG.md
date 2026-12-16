@@ -61,6 +61,59 @@ metric-labels、timeout-child、cwd-change、spawn-cwd、platform-gated
 `/proc` 与全量线程回溯后以 124 快速失败——冻结从烧完时限的无声红
 变成附带两份回溯的可取证红。
 
+### 工程：CI 冻结根因修复与 lint/test 并行
+
+两次冻结的真凶是遥测 span 折叠：`folded_with_layer()` 在折叠回调里
+二次加锁 `startup::SERIAL`，而启动路径刚把同一把锁握在手里，于是
+整个测试进程在无关测试的中途集体停在 futex 上。折叠路径改为不再
+重入启动锁——遥测套件 277 过 / 1 宿主环境项、0.21 秒跑完，证明
+解冻。看门狗随之升级出 CPU 准则（静默 ≥6 分钟且子树 CPU <5% 才算
+冻结，1 分钟复检），转储扩到 wchan/gdb/ptrace 三种回溯。`ci.yml`
+拆出 `rust-lint`（fmt + clippy，90 分钟）与 `rust-test`（看门狗
+包裹的 workspace 全量测试，240 分钟）两条并行腿，platform 腿改为
+依赖两者，缓存 key 各自独立。品牌清理第二批覆盖 19 个文件面的
+grok 残留（崩溃报告标题、快照存档、Osc99/777 通知、反馈提示、
+app_name 等）。
+
+### 修复：CI 首轮全量测试暴露的 20 例失败清偿
+
+冻结修好后 `cargo test --workspace` 第一次在 CI 上跑完全程，暴露
+20 例失败，按「确定性缺陷修复、桩缺口补齐、环境项豁免」三类清偿：
+
+- **合并回退**：上游 1.0.45 合并（7bbad1596）把 shell 状态管道的
+  `read_dump_from_pipe` 回退成 `spawn_blocking` + 5 秒定时读，覆盖了
+  本分叉 45628088b 的 AsyncFd 无定时实现，而编码新契约的 4 个测试
+  （「读取器不在钟上」、放弃读取必须以 EPIPE 关闭本端管道）存活
+  下来并在 CI 失败。fork 实现连同 `set_nonblocking` 辅助与文档
+  一并恢复，4 例转绿。
+- **hub 权限门禁覆盖表**缺 `run_code` 行（31 个广告工具对 30 行
+  覆盖），补上代表性调用行；分类器同步加 `RunCode` 专用臂，审计
+  标签不再落进 `unclassified_tool` 兜底。
+- **grove_arm 桩**静默返回 `Ok(None)`，Grove→copy 回退时
+  `fallback_reason` 为空（sync_fork 测试断言必须给出回退原因）。
+  桩现在记录 `GroveSkip::DaemonDeclined`——报告层渲染
+  「grove-fuse: the Grove daemon declined or was unreachable」，
+  遥测层落到类型化 `CloneFallbackReason::DaemonDeclined`。
+- **4 条 drain 测试**需要真实 NFS daemon 协议，本构建的 `nfs_off`
+  桩必败（假 daemon 收不到任何请求），按仓库 opt-in 惯例落进带
+  原因的 `#[ignore]`（全仓 477 条 ignore 全部带原因，门禁绿）。
+- **scroll 真机 PTY 家族 9 例**在 2 核 runner 上 60 秒渲染等待全部
+  超时——上游靠 Bazel `tags=["local"]` opt-in，本分叉文档
+  （pty-smoke.sh 头注释、ci-test-debt.md）早已声明该族 opt-in，但
+  属性从未随同步落地，冻结修好后被全量测试首次扫进 CI。WSL 串行
+  裁决把 9 红劈成两半：scroll_correctness 1/1 过（40.5s），确认是
+  2 核 runner 饿死 60s 屏幕等待的环境项，按契约转带原因 opt-in；
+  scroll_matrix_curated 8 个 cell 普通串行 7/8 挂且与负载无关，
+  `--ignored` 串行 4 过/4 挂——通过集随调用模式漂移，是重度偏挂
+  的 flake，环境归因据此降级为「与 cell 配置组合相关的偏挂因素」。
+  字节级与日志级证据排除后端（mock 62,771 字节全发全被 ack、回合
+  内容含 MARKER-0399 完整落盘、事件走完 turn_ended），故障锁定
+  TUI 渲染/写出管线中段停摆（term-writer 线程泊住、末帧永不落屏），
+  是一个从未在本分叉执行过的预存真缺陷。8 个 cell 按真缺陷在案
+  落带原因 `#[ignore]`（哨兵覆盖率校验保持可跑），完整证据链与
+  修复排期记于 docs/ci-test-debt.md 2026-12-16 条目，修复目标
+  1.2.1。
+
 ## 1.1.0 — 2026-12-15
 
 ### 功能：对等根会话发现与跨会话消息

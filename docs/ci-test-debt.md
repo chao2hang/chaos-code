@@ -2110,6 +2110,56 @@ xai-grok-pager-pty-harness --test pty_e2e_smoke -- --ignored --test-threads=4`�
 测试族在接入调度前，先问「哪一行命令提到了它」，答不出的那族与被删掉没有区别，只是还占着
 编译时间。**
 
+## 2026-12-16：scroll PTY 两族首上 CI 即 9 红——一半是环境饿死转 opt-in，一半是被冻结掩盖的真缺陷（渲染管线停摆，1.2.1 修复）
+
+问法沿用同一条判据：`scroll_matrix_curated` 与 `scroll_correctness_ptyctl` 哪一行调度命令
+提到过？答不出的就是没有——但这两族与 49 例冒烟族不同：它们是上游 monorepo 同步带来的，
+上游靠 Bazel `tags=["local"]` 选择执行，文件里没有 `#[ignore]` 属性，头注释还写着
+「NOT `#[ignore]`d」。2026-12-15 那条把「其余 PTY 家族每条跑法由其 `#[ignore]` 理由注明」
+当作既成事实清点，实际属性从未存在；CI 因两次冻结死得早，`xai-grok-pager-pty-harness`
+按字母序排在冻结点之后，从未真正执行过它们。冻结修好后的第一个全量
+run 49776327088 让它们首次见光：8 个 curated cell 与 scroll_correctness 的单测全部
+「timed out after 60s waiting for screen text」。
+
+WSL 串行裁决（重编 `--bin chaos` 后 `--test-threads=1`）把 9 红劈成两半：
+
+- `scroll_correctness_ptyctl` 1/1 过（40.5s）——2 核 runner 上 60s 屏幕等待在套件中途被
+  饿死的环境项成立，按 2026-12-15 契约转 opt-in：`#[ignore]` 理由写明跑法
+  （`PAGER_BINARY=target/debug/chaos cargo test -p xai-grok-pager-pty-harness
+  --test scroll_correctness_ptyctl -- --ignored --test-threads=1`）与饿死成因，
+  review 2026-12；文件头注释同步改写。
+- `scroll_matrix_curated` 7/8 挂（c2 过）——同一批 7 个 cell 在修复前旧树上同样挂，
+  与 runner 负载无关；但通过集随调用模式漂移（`--ignored` 串行为 4 过/4 挂，c1/c4/c5b
+  翻绿），即重度偏挂的 flake 而非严格确定性——这同时削弱了环境归因的置信度。三轮外部
+  取证 + 三组 A/B 交换把病灶从「会话从未流式」追到「TUI 渲染/写出管线中段停摆」：
+
+  1. **TCP 字节级排除服务端**：mock 侧 62,771 字节全部发出、全部被 pager 内核确认
+     （`bytes_acked=62772`），连接随后静默 50s、无队列积压——mock 早已发完。
+  2. **shell 日志全链路排除后端**：每一格（过与挂同形）回合 18-21ms 完成、
+     `handle_prompt.done ok:true`、17,807 字节 chat_history 完整落盘（含 `MARKER-0399`
+     全文）、events.jsonl 走完 `waiting_for_model → first_token → streaming_text →
+     turn_ended(completed)`、pager 侧 `turn.complete ok:true`；且 c2/c3 沙箱日志逐行
+     同形（同样的 prompt.enqueue×2、双 session.create、turn 跑在第一个 sid）——双建会话
+     是欢迎屏提交常态，不筛人。
+  3. **A/B 环境交换**（cells.rs 临时改、跑后还原）：c3+ITERM 仍 60s settle 超时挂（ZED
+     不是 c3 死因）；c2+ZED 挂（ITERM 对 c2 必要）；c1+ITERM（与 c2 运行时环境完全一致）
+     仍挂且变成 ~15s 快速失败——「环境单变量」假说被否决；加上通过集随调用模式漂移，
+     环境归因整体降级为「与 cell 配置组合相关的偏挂因素」。
+  4. **停摆画像**：TUI 只画出 ~2.2k/6.6k，pager 全部 ~50 线程 futex 泊（非忙等），其中
+     `term-writer`（终端写出线程）也在泊——最后一帧永远写不到终端，settle 等待必然超时。
+     gdb 两轮 attach 成功但帧未符号化，点名泊住的锁需要带符号调试会话。
+
+  处置：8 个 cell 落「真缺陷在案」的带原因 `#[ignore]`（理由含可复现偏挂与通过集漂移、
+  后端已排除、渲染管线停摆待符号化、修复目标 1.2.1、跑法命令，review 2027-01）；哨兵
+  `curated_cells_all_have_a_test`（纯清单校验）保持可运行；文件头注释改写为现状。
+  修复估期三档：符号化抓栈（带 exe 启动 gdb / addr2line / SIGUSR1 栈转储）预计半天
+  点名具体锁；锁序或跨 await 持锁问题修复+全绿验证 1-2 个工作日；渲染架构级
+  （AllTurns paint window 帧调度类）3-5 个工作日。
+
+**判据：合并带来的「上游另有调度」测试族，搬家时要问的是「fork 的哪一行会执行它」——
+答案随冻结解除而改变时（从未执行 → 每次执行），此前一切「绿」的记录都只是没跑过；
+而「确定性红」在归因前只许登记，不许掩盖。**
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
