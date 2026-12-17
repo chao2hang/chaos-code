@@ -15,7 +15,9 @@ CI 上杀死泊住的 PTY 进程树还会拖死 runner 的收割）。修复：�
 （`AgentView::session_create_pending`）。验证：scroll 矩阵串行两轮
 8/8 全绿，冒烟族停摆成员（agent_response、auto_compact 等）全
 转绿（40/49，剩余 9 例为修复前即红的独立存量），分页器单元
-10405/0。五个结构化观测事件（`prompt.submit`、`welcome.leave`、
+10405/0。CI 权威轮（round 15）同一结论：冒烟族 39/49，失败集
+为修复前一轮的严格子集、零新增，多出的一例为 CI 环境敏感的
+既有红（修复前后同断言签名）。五个结构化观测事件（`prompt.submit`、`welcome.leave`、
 `home.session.create/skip`、`startup.drain`、`initial.prompt`）随
 修复入库。
 

@@ -2626,6 +2626,26 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   单靠时间线只能证相关；而修复的验收数字必须包含「修复前后同环境 A/B 失败集
   相等」这一条，否则「治好了 A 却引入 B」无法排除。
 
+- **补记九（round 15 收线：停摆修复 CI 权威验证通过——失败集为前轮严格子集、
+  零新增红；冒烟债集在 CI 口径为 10 例）**：e146c3f0d（与 ae18c7233 同车）
+  的 round 15（50138220265）七实质腿全绿，rust test 全测试二进制绿、看门狗
+  第二场实弹零出刀。pty smoke 步 49 例 **39 过 10 挂**（213.55s，无停摆形态）；
+  对照 round 14 同步（修复前）**22 过 27 挂**（332.98s）：17 例停摆族成员
+  全转绿（agent_response、auto_compact×2、dock_crowded、dock_hover、
+  fullscreen_external_editor、initial_prompt_positional、input_echoes 等），
+  r15 失败集为 r14 的**严格子集、零新增红**。10 挂＝补记八 9 例在案存量族
+  ＋ `wrap_host_image_request_returns_bracketed_paste`——后者 CI 修复前后
+  同断言形态（must reach DONE marker、raw `^[[200~GROK_WRAP_NONE^[[201~`）、
+  本地修复前后皆绿，为 CI 环境敏感成员；本地 A/B 证不到它，冒烟债集在 CI
+  口径补齐为 10 例，恢复条件不变（连续两轮全绿后 promote 回阻塞）。windows
+  8 例与在案存量债逐名同一（7 例 violation 家族 + cmd_prefix_prepended，
+  226/7＋3377/1 与 round 14 同计）；macos 0 步队列容量弃单（补记四形态）；
+  run 结论 failure 由取消驱动（failure 被吸收、cancelled 吸收不了，第三次
+  复验）。**判据：修复在权威环境的验收形态是「失败集为前轮严格子集」而非
+  「失败数下降」——计数下降可能只是时序挪窗，子集比对才能同时证「治好了
+  A」与「没引入 B」；本地 A/B 证不到的环境敏感成员，靠 CI 前后轮次比对补
+  入债集。**
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
