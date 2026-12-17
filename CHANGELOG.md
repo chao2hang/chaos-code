@@ -2,6 +2,23 @@
 
 ## 未发布
 
+### 修复：真机 PTY 停摆（scroll 矩阵与冒烟族的 0 tok/s 冻结）
+
+首次提示词在欢迎屏提交时被处理两次：Enter 事件在离开欢迎屏后又被
+转发进会话编辑器，而首提交已把 boot 预建的「家会话」揭示为活动
+agent 且其会话创建 RPC 还在途；单路径项目选择器同步直落时又对
+同一 agent 推了第二个会话创建——两个 RPC 先后完成，把 agent 的
+会话绑定翻面，正在流式输出的回合按绑定代纪被判过期丢弃，界面
+永远停在 `0 tok/s`（真机滚动矩阵 8 例、冒烟族 27 例的同一根因；
+CI 上杀死泊住的 PTY 进程树还会拖死 runner 的收割）。修复：会话
+创建在途时选择器直落路径复用待成会话，不再重复建
+（`AgentView::session_create_pending`）。验证：scroll 矩阵串行两轮
+8/8 全绿，冒烟族停摆成员（agent_response、auto_compact 等）全
+转绿（40/49，剩余 9 例为修复前即红的独立存量），分页器单元
+10405/0。五个结构化观测事件（`prompt.submit`、`welcome.leave`、
+`home.session.create/skip`、`startup.drain`、`initial.prompt`）随
+修复入库。
+
 ### 修复：consent 测试的跨测试环境竞态（CI round 12 偏挂）
 
 从上游继承的 consent 单调性测试标着

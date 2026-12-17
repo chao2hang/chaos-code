@@ -2156,6 +2156,15 @@ WSL 串行裁决（重编 `--bin chaos` 后 `--test-threads=1`）把 9 红劈成
   点名具体锁；锁序或跨 await 持锁问题修复+全绿验证 1-2 个工作日；渲染架构级
   （AllTurns paint window 帧调度类）3-5 个工作日。
 
+  **定谳更新（1.2.1 修复轮，见补记八）**：带符号取证完成——泊点名
+  `term-writer` 泊在 `spawn_writer_thread_with` 闭包的 `std::sync::mpsc::Receiver::recv`
+  等帧（无锁持有）；全进程普查（7 份泊住样本全线程符号化）主线程 `block_on` 纯泊、
+  worker 纯闲置、reader epoll 健康，无死锁、无持锁等待、无 malloc 死锁（旧
+  `malloc_usable_size` 读数为剥符号二进制的最近邻伪影）。真因＝事件从未到达：
+  首提示词双提交×双建会话竞态——修复轮以 `session_create_pending` 守卫止住
+  `dispatch_project_selected` 的重复建，8 cell 两轮连绿、停摆族（agent_response、
+  auto_compact 等）全转绿。估期收敛实证为 1-2 工作日档（非渲染架构级）。
+
 **判据：合并带来的「上游另有调度」测试族，搬家时要问的是「fork 的哪一行会执行它」——
 答案随冻结解除而改变时（从未执行 → 每次执行），此前一切「绿」的记录都只是没跑过；
 而「确定性红」在归因前只许登记，不许掩盖。**
@@ -2588,6 +2597,34 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   cancelled。**判据：收线「同签名存量债」必须逐测试名对两轮 job
   日志比对，失败计数相等或家族名相同都不构成作证——每一轮 run
   的失败集都可能混入新面孔。**
+
+- **补记八（1.2.1 修复轮：scroll 停摆定谳闭环——首提示词双提交×双建会话竞态，`session_create_pending` 守卫修复）**：
+  三层取证收口到一行代码：welcome 首提示词的 Enter 经 `dispatch_then_forward` 的
+  转发语义产生**双提交**（探针 `prompt.submit` 双击；第二次调用栈经
+  `open_project_question → dispatch_project_selected`——单路径项目选择器**同步直落**），
+  而首提交的 prelude（`leave_welcome_for_session → reveal_home_session`）已把 boot 家
+  会话揭示为活动 agent 且其 `CreateSession` RPC 在途；`dispatch_project_selected`
+  对**同一 agent** 又推第二个 `CreateSession`——两个 RPC 各自完成时把 agent 的
+  session 绑定翻面，回合的流事件按绑定 epoch 被判过期丢弃，TUI 永停 0 tok/s，
+  `turn.complete` 落错 sid。修复＝`AgentView` 增加
+  `session_create_pending`（`dispatch_new_session_inner_with_id` 置位、
+  `handle_session_created`/`handle_session_failed` 清位），picker 直落路径在途时
+  复用待成会话、不再重复建（fork.rs 守卫；五个探针事件——`prompt.submit`、
+  `welcome.leave`、`home.session.create/skip`、`startup.drain`、`initial.prompt`——
+  随修复入库，与 `session.create.*` 同族的结构化观测）。验证：8 cell 串行两轮
+  **8/8 连绿**（110.56s/110.84s）；49 例冒烟 40/49——停摆族成员（agent_response、
+  auto_compact×2 等）全转绿，剩余 9 例（question_tab×2、backtab、plan×2、
+  tab_focuses×3、writer_blocked）经回退 A/B 证实修复前即以同断言失败（停摆形态
+  311s → 各自断言形态），**修复无关的独立存量族**，此前被停摆掩盖、系首次暴露真身，
+  恢复条件（冒烟步骤两轮全绿）随它们顺延；pager 单元 **10405/0** 零回归。
+  **方法论注记：仓库 `[profile.dev]` 为 MSVC PDB 上限刻意剥掉 dev 符号（`nm: no
+  symbols`、gdb/addr2line 全部 `??` 或 `.dynsym` 最近邻伪影——`malloc_usable_size`
+  即此类），挂起取证必须先 `CARGO_PROFILE_DEV_STRIP=none` 重链（~5 分钟，121 万
+  符号回归）再解析；且 `--no-run` 不重编 `PAGER_BINARY` 指向的 chaos bin，取证
+  注入必须显式 `cargo build -p xai-grok-pager-bin --bin chaos`。**判据：一个
+  「双 X」症状的定谳，要同时拿到「谁发起了两次」与「谁消费了两次」的双向调用栈，
+  单靠时间线只能证相关；而修复的验收数字必须包含「修复前后同环境 A/B 失败集
+  相等」这一条，否则「治好了 A 却引入 B」无法排除。
 
 ## Risk
 

@@ -753,6 +753,15 @@ pub(crate) struct BlockViewerResume {
 }
 pub struct AgentView {
     pub session: AgentSession,
+    /// True from the `Effect::CreateSession` dispatch until the matching
+    /// `TaskResult::SessionCreated` / `SessionFailed` lands. A second
+    /// `CreateSession` for a pending agent double-binds it: whichever RPC
+    /// finishes first wins the queue, the other's completion flips the
+    /// binding mid-turn and the in-flight stream's events get dropped as
+    /// stale (the 2026-12-16 scroll-stall root cause). The project picker's
+    /// `dispatch_project_selected` consults this to reuse the pending
+    /// session instead of creating a second one.
+    pub session_create_pending: bool,
     /// Pager-side mirror of the request-client profile selected for this
     /// conversation. The shell actor is authoritative for live requests.
     pub client_profile: Option<xai_grok_shell::agent::client_profiles::ClientProfile>,

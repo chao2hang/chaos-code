@@ -208,6 +208,7 @@ impl AgentView {
         let prompt = PromptWidget::new_with_cwd(&session.cwd);
         let mut view = Self {
             session,
+            session_create_pending: false,
             client_profile: None,
             scrollback,
             prompt,

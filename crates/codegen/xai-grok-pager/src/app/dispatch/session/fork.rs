@@ -126,14 +126,28 @@ pub(in crate::app::dispatch) fn dispatch_project_selected(
         agent.chat_kind = chat_kind;
         agent.apply_credit_balance(app.credit_balance.clone(), app.auto_topup.clone());
     }
-    effects.push(Effect::CreateSession {
-        agent_id: id,
-        cwd: path,
-        model_id: None,
-        permission_mode_override: None,
-        preferred_session_id,
-        chat_kind,
-    });
+    // The active agent may already have a CreateSession in flight (the
+    // optimistic home session revealed by the first-prompt prelude). A
+    // second CreateSession for the same agent double-binds it: whichever
+    // RPC finishes first wins the queued prompt, the other's completion
+    // flips the session binding mid-turn and the in-flight stream's
+    // events get dropped as stale — the 0 tok/s scroll-matrix stall
+    // (docs/ci-test-debt.md 2026-12-16). The pending session already
+    // covers this submit; the cwd update above keeps the display accurate.
+    let create_pending = app
+        .agents
+        .get(&id)
+        .is_some_and(|a| a.session_create_pending);
+    if !create_pending {
+        effects.push(Effect::CreateSession {
+            agent_id: id,
+            cwd: path,
+            model_id: None,
+            permission_mode_override: None,
+            preferred_session_id,
+            chat_kind,
+        });
+    }
     effects.extend(crate::app::dispatch::prompt::dispatch_send_prompt(
         app,
         stashed_prompt,

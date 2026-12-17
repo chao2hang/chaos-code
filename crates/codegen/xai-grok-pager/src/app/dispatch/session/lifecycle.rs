@@ -26,6 +26,7 @@ use crate::scrollback::block::RenderBlock;
 use crate::scrollback::blocks::SessionEvent;
 use crate::scrollback::state::ScrollbackState;
 use crate::slash::commands::context_window::format_window;
+use crate::unified_log as ulog;
 use agent_client_protocol as acp;
 use std::time::Instant;
 use xai_grok_shell::sampling::types::ReasoningEffort;
@@ -383,7 +384,7 @@ pub(in crate::app::dispatch) fn dispatch_new_session_inner_with_id(
     app.next_agent_id += 1;
     let mut scrollback = ScrollbackState::new();
     scrollback.set_appearance(app.appearance.clone());
-    let agent = AgentView::from_app(
+    let mut agent = AgentView::from_app(
         app,
         AgentSession {
             id: agent_id,
@@ -425,6 +426,11 @@ pub(in crate::app::dispatch) fn dispatch_new_session_inner_with_id(
         },
         scrollback,
     );
+    // A CreateSession effect for this agent is pushed at the bottom of this
+    // function; mark it pending so a racing creator (the project picker's
+    // dispatch_project_selected) reuses the in-flight session instead of
+    // double-binding the agent.
+    agent.session_create_pending = true;
     app.agents.insert(agent_id, agent);
     configure_agent_composer(app, agent_id);
     {
@@ -760,22 +766,31 @@ fn can_create_session(app: &AppView) -> bool {
 /// Create a background session for the home screen without leaving Welcome.
 /// No-ops when the gate is closed, access is blocked, a session already exists, the user is not on home, or deferred startup will leave home.
 pub(crate) fn maybe_create_home_session(app: &mut AppView) -> Vec<Effect> {
+    let skip = |reason: &str| {
+        ulog::info(
+            "home.session.skip",
+            None,
+            Some(serde_json::json!({"reason": reason})),
+        );
+        vec![]
+    };
     if !can_create_session(app) {
-        return vec![];
+        return skip("gate");
     }
     if !matches!(app.active_view, ActiveView::Welcome) {
-        return vec![];
+        return skip("view");
     }
     if app.home_session_agent.is_some() || !app.agents.is_empty() {
-        return vec![];
+        return skip("exists");
     }
     if app.deferred_startup.leaves_home() {
-        return vec![];
+        return skip("leaves_home");
     }
     if app.chat_mode || welcome_always_isolates(app) {
-        return vec![];
+        return skip("chat_or_isolate");
     }
     let (_id, effects) = dispatch_new_session_inner_with_id(app, None, true);
+    ulog::info("home.session.create", None, None);
     effects
 }
 /// Stamp session-composer config onto `agent.prompt` after create or after swapping the welcome widget onto it. Without this, reveal leaves compact, gates, plugin visibility, and ACP commands on the discarded widget.
@@ -965,14 +980,30 @@ pub(in crate::app::dispatch) fn reveal_home_session(app: &mut AppView) {
 /// `WorktreeMode::Always` never reveals the in-cwd optimistic session.
 pub(in crate::app::dispatch) fn leave_welcome_for_session(app: &mut AppView) -> Vec<Effect> {
     if !matches!(app.active_view, ActiveView::Welcome) || !app.session_startup_allowed() {
+        ulog::info(
+            "welcome.leave",
+            None,
+            Some(serde_json::json!({"outcome": "gate_closed"})),
+        );
         return vec![];
     }
     if !welcome_always_isolates(app) {
+        let had_home = app.home_session_agent.is_some();
         reveal_home_session(app);
         if matches!(app.active_view, ActiveView::Agent(_)) {
+            ulog::info(
+                "welcome.leave",
+                None,
+                Some(serde_json::json!({"outcome": "revealed", "had_home_agent": had_home})),
+            );
             return vec![];
         }
     }
+    ulog::info(
+        "welcome.leave",
+        None,
+        Some(serde_json::json!({"outcome": "new_session"})),
+    );
     dispatch_new_session(app)
 }
 /// Replay the session-startup actions deferred until auth and trust both resolved (`--resume` / `--worktree` / initial-prompt / `grok dashboard`).
@@ -985,6 +1016,23 @@ pub(in crate::app::dispatch) fn drain_startup_actions(app: &mut AppView) -> Vec<
         "drain_startup_actions must run only with the startup gate open"
     );
     let mut effects = maybe_create_home_session(app);
+    ulog::info(
+        "startup.drain",
+        None,
+        Some(serde_json::json!({
+            "deferred_kind": match app.deferred_startup.session.as_ref() {
+                Some(crate::app::session_startup::DeferredSessionStartup::Fork { .. }) => "fork",
+                Some(crate::app::session_startup::DeferredSessionStartup::Load { .. }) => "load",
+                Some(crate::app::session_startup::DeferredSessionStartup::NewWithId { .. }) => "new_with_id",
+                Some(crate::app::session_startup::DeferredSessionStartup::ForeignResume { .. }) => "foreign_resume",
+                None => "none",
+            },
+            "has_prompt": app.deferred_startup.prompt.is_some(),
+            "new_session": app.deferred_startup.new_session,
+            "worktree": app.deferred_startup.worktree,
+            "open_dashboard": app.deferred_startup.open_dashboard,
+        })),
+    );
     let DeferredStartupActions {
         session: deferred,
         preferred_session_id: preferred_id,
@@ -1410,6 +1458,7 @@ pub(in crate::app::dispatch) fn handle_session_created(
             )));
         }
         agent.bind_session_id(session_id);
+        agent.session_create_pending = false;
         if let Some(m) = new_models {
             app.models = Some(m).into();
             agent.session.models = app.models.clone();
@@ -1748,6 +1797,9 @@ pub(in crate::app::dispatch) fn handle_session_failed(
     timed_out: bool,
 ) -> Vec<Effect> {
     tracing::error!(agent = ?agent_id, error = %error, "Session creation failed");
+    if let Some(agent) = app.agents.get_mut(&agent_id) {
+        agent.session_create_pending = false;
+    }
     let stuck_step = report_session_create_failed(app, agent_id, timed_out);
     let msg = match stuck_step {
         Some(step) if timed_out => crate::app::effects::timed_out_while(step),

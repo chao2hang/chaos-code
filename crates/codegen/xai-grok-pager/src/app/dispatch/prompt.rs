@@ -1,5 +1,7 @@
 //! Prompt and bash-command submission dispatchers and reload-window helpers.
 
+use crate::unified_log as ulog;
+
 use super::auth::{
     scrollback_has_recent_context_too_large, scrollback_has_recent_disk_full,
     scrollback_has_recent_reauth_prompt, scrollback_has_recent_request_failed,
@@ -57,8 +59,39 @@ pub(crate) fn dispatch_initial_prompt(app: &mut AppView, prompt: String) -> Vec<
     if matches!(app.active_view, ActiveView::Welcome) {
         // Workspace ACK / create failed: replay after the gate, do not drop.
         app.deferred_startup.prompt = Some(prompt);
+        ulog::info(
+            "initial.prompt",
+            None,
+            Some(serde_json::json!({"outcome": "deferred_again"})),
+        );
         return effects;
     }
+    let outcome = match app.active_view {
+        ActiveView::Agent(id) => {
+            if app
+                .agents
+                .get(&id)
+                .is_some_and(|a| a.session.session_id.is_some())
+            {
+                "send_live_session"
+            } else {
+                "send_pending_session"
+            }
+        }
+        _ => {
+            ulog::info(
+                "initial.prompt",
+                None,
+                Some(serde_json::json!({"outcome": "send_other_view"})),
+            );
+            return effects;
+        }
+    };
+    ulog::info(
+        "initial.prompt",
+        None,
+        Some(serde_json::json!({"outcome": outcome})),
+    );
     effects.extend(dispatch(Action::SendPrompt(prompt), app));
     effects
 }
@@ -663,6 +696,22 @@ pub(super) fn dispatch_send_prompt_submission(
     // The AppView pending-action check only resets on KEY events
     // A submit with no intervening key (mouse send, `SubmitFollowUp`, `RevisePlan`, `SendSlashCommandPreservingDraft`) would otherwise leave a stale pending action
     app.pending_action = None;
+
+    crate::unified_log::info(
+        "prompt.submit",
+        None,
+        Some(serde_json::json!({
+            "view": match app.active_view {
+                ActiveView::Welcome => "welcome",
+                ActiveView::Agent(_) => "agent",
+                _ => "other",
+            },
+            "gate_open": app.session_startup_allowed(),
+            "home_agent": app.home_session_agent.is_some(),
+            "deferred_prompt": app.deferred_startup.prompt.is_some(),
+            "reconnect_pending": app.reconnect_pending,
+        })),
+    );
 
     if app.reconnect_pending {
         app.show_toast(RECONNECTING_NOTICE);
