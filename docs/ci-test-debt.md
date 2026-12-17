@@ -2462,7 +2462,17 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   测试侧时序竞态（与 round 8 drain 竞态同族）并修复：pidfile 在孙
   进程 fork 后才写出，就绪探针等它出现再触发超时杀，fork 与组杀的
   先后从此确定，断言回到杀树路径本身。WSL 12/12 连跑全绿 + 模块级
-  回归全绿。
+  回归全绿。同腿重跑（attempt 2）再红但形态不同：零测试失败，rustc
+  编译期看门狗转储后 124——栈上 rustc 工作线程仍在 LLVM 优化
+  （coro intrinsic 路径）、主线程 pthread_join 正常等待，输出静默
+  6 分钟 + CPU 采样触线即杀；饥饿 runner 对活体编译限流，看门狗
+  无法区分「泊死」与「饿死」。本夜环境伤亡第五形态（失联 / 挂死 /
+  容量弃单 / Docker Hub 429 / 饿死看门狗），该腿不再重试：同树
+  绿灯由容器门禁 + round 8 + abab144b8 三处承担，main 的权威
+  验证交给 round 10（5bf62330b，含本修复）。round 10（49987855686）
+  完赛 success：rust test ✓（本修复权威验证）、platform macos ✓、
+  platform windows 按设计红存量债 8 例（非阻塞），本轮竞态族修复
+  两例（drain / grandchild）收官。
 
 ## Risk
 
