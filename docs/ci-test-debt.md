@@ -2448,6 +2448,21 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   路径同步）、上传步补 `if: always()`、verify-in-docker.sh 文档示例
   行同步纠正（原示例 tee 进仓库根，同坑）。修复后重新 dispatch 的
   完赛结果见后续账目。
+- **补记三（docker-labs 修复后 dispatch 收官 + CI round 9 红因与同族
+  竞态修复）**：修复后的 refresh 49974529144 完赛 success——M4 远程
+  验收 ✓、install.sh ✓、容器门禁全过且树静止自检正常背书 ✓，转录
+  650KB 经 `if: always()` 上传保全。随后 6f264ebe6 的守夜跑（round
+  9）rust test 一红：
+  `restore_fetch::tests::fetch_timeout_sigkills_term_immune_grandchild`
+  "grandchild must not remain live"（2085 过 1 挂）。该提交未触碰任何
+  Rust 代码，同树 30 分钟窗口内在容器门禁整套全过、round 8 与
+  abab144b8 亦绿——通过集漂移。归因：测试在树未成形时即触发超时
+  杀，400ms 固定预算在饥饿 runner 上不保证 leader 已 fork 出孙进程；
+  若组 SIGKILL 先于 fork 发出，killpg 追不上事后 fork 的进程。指认为
+  测试侧时序竞态（与 round 8 drain 竞态同族）并修复：pidfile 在孙
+  进程 fork 后才写出，就绪探针等它出现再触发超时杀，fork 与组杀的
+  先后从此确定，断言回到杀树路径本身。WSL 12/12 连跑全绿 + 模块级
+  回归全绿。
 
 ## Risk
 

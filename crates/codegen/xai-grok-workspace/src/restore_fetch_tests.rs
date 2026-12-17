@@ -713,6 +713,23 @@ fn fetch_timeout_sigkills_term_immune_grandchild() {
 
     let mut child = FetchChild::spawn(cmd).expect("spawn");
     let leader = child.child.as_ref().expect("child").id();
+    // The kill below must land with the TERM-immune tree fully formed. The
+    // fixed 400 ms budget does not guarantee that on a queue-starved CI
+    // runner: the leader can still be waiting for its first CPU slice when
+    // the group SIGKILL goes out, then fork the grandchild afterwards, and a
+    // group signal cannot reach a process forked after it was sent (run
+    // 49974508647, attempt 1: "grandchild must not remain live"). The pidfile
+    // is written after the grandchild's fork, so waiting for it orders the
+    // fork before the kill and leaves the assertion testing the kill path,
+    // not the scheduler.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !pidfile.exists() {
+        assert!(
+            Instant::now() < deadline,
+            "TERM-immune tree never formed; pidfile: {pidfile:?}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let start = Instant::now();
     let err = child
         .wait_success(Duration::from_millis(400), HEAD)
