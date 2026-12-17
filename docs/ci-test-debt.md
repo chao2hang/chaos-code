@@ -2402,6 +2402,38 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   不进发布二进制）；v1.2.0 的 tag 证据链 = attempt 1 cargo test 全绿 +
   attempt 2 红已指认并修复 + 账目如实。tag 落在 round 8。
 
+**2026-12-17 续三：v1.2.0 发布链收官——macOS 容量四轮、CI round 8 三腿归因、签名核验与结构旗标。**
+
+- **release run 49898916860（tag 7b7593f69）**：resolve-version 与
+  signing-preflight 一次过，四条非 macOS 腿全绿；macOS 双腿四轮才齐——
+  attempt 1/2/3 的排队腿均在 15 分钟平台队列超时被弃（结论 cancelled，
+  官方注解「The job was not acquired by Runner of type hosted even
+  after multiple attempts」+ macOS 容量告示；与 v1.1.0 2026-12-15 的
+  failure 同根因）。attempt 3 darwin-arm64 被接单（21:40:45Z）但 Build
+  步骤爬行 2h34m（历史约 25 分钟）；attempt 4 darwin-x64 接单后 Build
+  2h29m。package 03:15:49Z 完赛，release 六平台上线。本夜 macOS 池
+  「弃单 ×3 + 编译 6 倍减速」为纯平台侧故障，产品与流程无涉。
+- **CI round 8（49898905582）**：rust test 全绿（drain-marker 修复在
+  权威环境复验通过）；三腿非绿逐件归因——`installer integrity labs`：
+  Docker Hub 对 runner IP 的匿名令牌 429（auth.docker.io/token "Too
+  Many Requests"），容器拉不动镜像，环境瞬态非产品缺陷（round 6/7
+  同树同腿全绿），已重跑；`platform tests (windows)`：恰好 8 例红 =
+  2026-12-16 已入账的 Windows 存量债全集（7 例 xai-grok-sandbox
+  command::violation 家族 + 1 例 grok_build bash cmd_prefix_prepended），
+  腿自带 non-blocking until 1.2.1，重跑预期仍红，属设计性记账；
+  `platform tests (macos)`：排队容量取消，同 release 的 macOS 家族，
+  已重跑。
+- **发布后核验**：SHA256SUMS 摘要比对 ✓、ed25519 真签名接受 ✓、翻转
+  一字节拒验 ✓、无内置密钥构建拒信下载 ✓。**结构旗标（既有，非本次
+  新增）**：`chaos.cdx.json` 与 `THIRD_PARTY_NOTICES.md` 无 `.sig`
+  侧车，v1.0.2 同形态，校验器比打包惯例严故每版都报此旗标；1.2.1
+  候选：给非二进制资产补签或让校验器豁免，二选一收口。
+- **对 1.2.1 runner 侧取证的旁证**：本夜 runner 饥饿族横跨失联
+  （round 6）、挂死（round 7）、容量弃单（release ×3 腿次）、IP 限流
+  （Docker Hub 429）四种形态，全部发生在 GitHub 侧且密集出现在同一
+  窗口——1.2.1 的 PTY 停摆取证应把「runner 侧对泊住进程树的清理会
+  连带挂死」的观测放在此背景下验证。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
