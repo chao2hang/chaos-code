@@ -2571,6 +2571,23 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   配真 IO 时，验证环境的回环延迟是隐含输入——换环境先测延迟再下缺
   陷结论；本地全量红先分桶（环境类／竞态类／健壮性类），环境类勿
   记缺陷账。**
+- **补记七（round 14 收线：双修复同车首次权威全量通过；platform
+  红逐名同签名核验）**：aaf720da5 的 round 14（50091668776）九腿中
+  七个实质腿全部 success——rust test / pty smoke 载着 round 12
+  consent 归队（其权威首跑 round 13 死于看门狗误杀，从未跑完过）
+  与 round 13 看门狗修复首次跑完整权威量，一路无红；看门狗首场
+  实弹零出刀（该腿 success 本身即证明未被 124 收割）。唯二非绿皆
+  为非阻塞 platform 腿：windows failure＝在案存量债全集逐名同一
+  ——8 例失败与 round 10（49987855686）windows job 日志逐测试名
+  比对，8 共享、r14 独有 0、r10 独有 0（7 例 xai-grok-sandbox
+  command::violation 家族 + 1 例 grok_build bash
+  cmd_prefix_prepended），零新增零消失，恢复条件不变（1.2.1 修
+  MSYS 解码后连续两轮全绿）；macos cancelled＝容量弃单（补记四形
+  态）。run 结论 failure——补记四怪癖复验：windows 的 failure 被
+  continue-on-error 吸收，拖红 run 的是吸收不了的 macos
+  cancelled。**判据：收线「同签名存量债」必须逐测试名对两轮 job
+  日志比对，失败计数相等或家族名相同都不构成作证——每一轮 run
+  的失败集都可能混入新面孔。**
 
 ## Risk
 
