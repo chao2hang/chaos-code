@@ -40,8 +40,11 @@
 # of every path and a digest of which paths were listed, because the first moves
 # when a path is added and another removed while the file count stays put.
 #
-# Capture evidence with:
-#   scripts/verify-in-docker.sh --full 2>&1 | tee verify-in-docker-$(date +%Y%m%d).log
+# Capture evidence with a path outside this repository -- the tee file below
+# lands in /tmp on purpose: this script fingerprints the whole tree (untracked
+# files included) before and after its gates, so a transcript written into the
+# tree makes the run's own verdict UNATTRIBUTABLE:
+#   scripts/verify-in-docker.sh --full 2>&1 | tee "${TMPDIR:-/tmp}/verify-in-docker-$(date +%Y%m%d).log"
 set -euo pipefail
 
 BASE_IMAGE="${BASE_IMAGE:-docker.io/library/debian:bookworm-slim}"

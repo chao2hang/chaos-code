@@ -2433,6 +2433,21 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   （Docker Hub 429）四种形态，全部发生在 GitHub 侧且密集出现在同一
   窗口——1.2.1 的 PTY 停摆取证应把「runner 侧对泊住进程树的清理会
   连带挂死」的观测放在此背景下验证。
+- **补记一（CI round 8 重跑收官）**：429 重跑洗白（installer labs
+  绿）、platform macos 容量补跑绿、platform windows 按设计重红存量债
+  8 例（非阻塞），run 49898905582 重跑段 conclusion=success——发版
+  提交 7b7593f69 在权威 CI 全绿盖章。
+- **补记二（docker-labs 首次 dispatch 红因与修复）**：refresh
+  49966926343 三段中 install.sh 对线上 release ✓、npm 设计红 ✓；
+  容器门禁本体全过（"all gates passed"）却被自己的树静止自检判
+  UNATTRIBUTABLE 退出 1——workflow 把转录 tee 进树内 `lab-logs/`，
+  未跟踪文件恰在 verify-in-docker.sh 的全树指纹范围内，门禁边跑边写
+  日志、前后指纹必然漂移（checksum 477297678→1603264441）。真缺陷
+  两处：转录落点在树内；keep-the-transcripts 缺 `if: always()`，红跑
+  不传转录、取证丢失。修复：转录移至 `$RUNNER_TEMP/lab-logs/`（上传
+  路径同步）、上传步补 `if: always()`、verify-in-docker.sh 文档示例
+  行同步纠正（原示例 tee 进仓库根，同坑）。修复后重新 dispatch 的
+  完赛结果见后续账目。
 
 ## Risk
 
