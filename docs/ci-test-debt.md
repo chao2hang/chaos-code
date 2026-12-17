@@ -2521,6 +2521,57 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   下真的互斥；而「单测串行全绿」只能证明「无邻居时正确」，证明不了
   「有邻居时正确」。**
 
+- **补记六（round 13 看门狗三连误杀定谳：本仓脚本双缺陷；附带 WSL
+  全量 23 失败四桶定性与补记五栈溢出真因更正）**：1e9ed4f6f 的 round
+  13（50058560861）rust test / pty smoke 腿 124：13:12:34 因 CPU
+  share −4521% 误判冻结 → dump → 盲睡满 60 秒复查 → 13:13:11 编译
+  正常 Finished（11m47s）→ 13:13:14 起十个测试二进制全绿流式 →
+  13:13:38 复查醒来自报 still silent 并杀，绿输出共流了 24 秒。双缺
+  陷：①cpu_ticks_for_tree 是「当前存活进程集」的 CPU tick 快照和，
+  非单调量——rustc 干完退出带走累积 tick，窗口 delta 变负（负 delta
+  是完工证据，却被按 share<5% 判冻结）；②stall 触发后复查窗
+  time.sleep 盲睡到底，不看 output_since_check / child.poll / 线程状
+  态，醒后无条件杀。修复（scripts/ci/test-stall-watchdog.py + ci.yml
+  注释）：负 delta 判进度并重开测量窗；静默但 share≥5% 判静默编译/
+  链接；复查窗改裁决循环——输出恢复、子进程退出、任一线程 R 态、
+  tick 和收缩、复检 share≥5% 任一成立即撤防并重开全部窗口，仅复检
+  仍静默且空闲才杀。验证矩阵五案例（真冻结仍杀 124／静默忙活活／忙
+  活→工人退出→输出活／复查期输出恢复活／复查期 R 态线程活）5/5 全
+  绿；修复中另收两枚：shrank 注记与忙活注记共用去重旗标，恰在
+  round 13 的忙活→退出序列里会吞掉前者（拆独立旗标，T3 双注记齐现
+  验证）；nonlocal 带括号列表是 3.13-only 语法，WSL py_compile 门禁
+  当场拦下（runner 为 3.12）。看门狗三次出刀（round 9 attempt 2、
+  round 12 attempt 2、round 13）全为误杀活体编译/测试；两次真冻结
+  （runs 49609524863/49735204256）在看门狗上线之前。**判据：告警
+  条件必须证明「冻结」，不能把「静默」补成「冻结」——进程树 CPU 和
+  非单调，worker 退出即携走 tick；复查窗是裁决不是定时器。**
+
+  附带（WSL 全量 --lib 23 失败定性：1e9ed4f6f 干净树 +
+  RUST_MIN_STACK=16MiB，四桶）：①acp_session 三族 15-21 挂、失败集
+  漂移——该族为 #[tokio::test(start_paused = true)] 配真 TCP mock：
+  运行时每次 park 自动跳虚拟时钟，本机 mirrored 网络
+  （.wslconfig networkingMode=Mirrored）回环 RTT 实测 p50 1.03ms
+  （原生 Linux 约 0.1ms），每次真 IO 都迫停 park、虚拟时钟远超真时
+  间：reqwest 中断（error sending request）、测试帽 Elapsed、重提计
+  数漂移三形态齐备；--exact 单测 3/3 确定红、--test-threads=4 整跑
+  同红、裸 loopback 600/600 通（功能不坏、纯延迟）、无代理变量；
+  CI 同码三轮全绿（round 8/10/12）——环境类非缺陷，WSL 非该族验证
+  环境。②folder_trust::record_and_lookup_round_trip 与 subagent wake
+  各 1 挂：裸 #[test] 的进程级全局态读者（DECISIONS map + 活解析
+  env），隔离 2/2 绿、满载红——round 12 同族竞态受害面，CI 窗口窄
+  未见；1.2.1 候选（构造邻居 A/B 隔离写入方）。③egress-proxy
+  lifecycle 1 挂：固定 20×yield_now 轮询赌跨线程调度（8 工人运行时
+  微秒级跑完、accept 任务来不及注册），WSL 5/5 确定红、CI 时序侥幸
+  绿——真·测试健壮性缺陷，1.2.1 候选。④tools cli_facing 2 挂 +
+  workspace real_wiring 1 挂：WSL 富环境（STARSHIP/WSLENV/
+  LD_LIBRARY_PATH 等）泄入登录环境快照、真机 zsh 环境差异——非缺
+  陷。补记五更正：mvp_agent 栈溢出族真因是 RUST_MIN_STACK（ci.yml
+  rust-test 腿设 16777216、本地复跑未带），带上后该族 WSL 全过
+  ——「差异在机器动态非编译器」表述作废。**判据：paused-clock 测试
+  配真 IO 时，验证环境的回环延迟是隐含输入——换环境先测延迟再下缺
+  陷结论；本地全量红先分桶（环境类／竞态类／健壮性类），环境类勿
+  记缺陷账。**
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

@@ -258,9 +258,15 @@ jobs:
           # watchdog distinguishes a frozen suite from a silent link/compile
           # phase by CPU: a stall only counts when output has been silent for
           # --stall-minutes AND the process tree used <5% of that wall time.
-          # A frozen suite is dumped twice (with per-thread wchan and gdb
-          # backtraces) and then fails fast with 124 instead of burning the
-          # job budget; a busy compile just keeps the wait going.
+          # A candidate freeze gets its dump, then a recheck window that must
+          # CONFIRM the verdict: output resuming, the child exiting, a
+          # scheduled thread, CPU use, or a worker exiting (its ticks leave
+          # the tree sum) all stand the watchdog down — CI round 13 was
+          # killed while green test output streamed because the recheck
+          # slept blind and a rustc's exit had read as -4521% CPU. Only a
+          # tree that stays silent and shows none of those is dumped a
+          # second time and fails fast with 124 instead of burning the job
+          # budget; a busy compile just keeps the wait going.
           sudo apt-get install -y -qq gdb >/dev/null 2>&1 || true
           python3 scripts/ci/test-stall-watchdog.py --stall-minutes 6 --recheck-minutes 1 -- \
             cargo test --workspace --locked --no-fail-fast

@@ -19,9 +19,13 @@ AND the child's process tree used under 5% of that wall-clock window.
 
 When the pair fires, this wrapper prints a full post-mortem (process
 tree, /proc status, per-thread state and wchan, and gdb `thread apply
-all` backtraces when gdb is available), waits --recheck-minutes for a
-second sample, then kills the child so the step fails fast instead of
-burning the job budget.
+all` backtraces when gdb is available), then spends --recheck-minutes
+verifying the verdict. Any sign of life during that window — output
+resumed, the child exiting, a scheduled (R-state) thread, CPU consumed,
+or a worker whose exit dropped its ticks out of the tree sum — stands
+the watchdog down to keep monitoring; only a tree that stays silent and
+shows none of them is killed so the step fails fast instead of burning
+the job budget.
 
 Exit code: the child's exit code, or 124 when the watchdog killed it.
 """
@@ -69,7 +73,13 @@ def find_descendants(root_pid: int) -> dict[int, str]:
 
 
 def cpu_ticks_for_tree(root_pid: int) -> float:
-    """Sum of utime+stime (clock ticks) across the child and its descendants."""
+    """Sum of utime+stime (clock ticks) across the child and its descendants.
+
+    Not monotonic: when a worker exits it takes its accumulated ticks out
+    of the sum, so a later reading can be smaller than an earlier one.
+    Callers must treat a negative window delta as work completed, never
+    as a parked freeze.
+    """
     total = 0.0
     for pid in [root_pid] + list(find_descendants(root_pid).keys()):
         try:
@@ -81,6 +91,29 @@ def cpu_ticks_for_tree(root_pid: int) -> float:
         except (OSError, ValueError, IndexError):
             continue
     return total
+
+
+def any_tree_thread_running(root_pid: int) -> bool:
+    """True if any thread of the child's tree is currently in R state.
+
+    A starved runner can throttle a live compile below any CPU-share
+    threshold, but the scheduler still puts its threads in R whenever it
+    runs them; a parked freeze never shows one.
+    """
+    for pid in [root_pid] + list(find_descendants(root_pid).keys()):
+        try:
+            tasks = os.listdir(f"/proc/{pid}/task")
+        except OSError:
+            continue
+        for tid in tasks:
+            try:
+                with open(f"/proc/{pid}/task/{tid}/stat") as f:
+                    stat = f.read()
+                if stat[stat.rindex(")") + 2 :].split()[0] == "R":
+                    return True
+            except (OSError, ValueError, IndexError):
+                continue
+    return False
 
 
 def dump(pid: int, tag: str) -> None:
@@ -253,6 +286,19 @@ def main() -> int:
     relay_thread = threading.Thread(target=relay, daemon=True)
     relay_thread.start()
 
+    def stand_down(reason: str) -> None:
+        # Parenthesized nonlocal lists need 3.13; CI runners ship 3.12.
+        nonlocal stall_reported, busy_note_shown, shrunk_note_shown
+        nonlocal cpu_at_window_start, window_start
+        print(f"=== WATCHDOG: {reason} — standing down ===", flush=True)
+        stall_reported = False
+        busy_note_shown = False
+        shrunk_note_shown = False
+        # Re-arm so the next verdict measures fresh time; a later genuine
+        # freeze can still fire after a false alarm.
+        cpu_at_window_start = cpu_ticks_for_tree(child.pid)
+        window_start = time.monotonic()
+
     stall_seconds = args.stall_minutes * 60
     ticks_per_second = os.sysconf("SC_CLK_TCK")
     # CPU share is measured over the window since the last output: every
@@ -261,6 +307,7 @@ def main() -> int:
     cpu_at_window_start = cpu_ticks_for_tree(child.pid)
     window_start = time.monotonic()
     busy_note_shown = False
+    shrunk_note_shown = False
     while True:
         if child.poll() is not None:
             relay_thread.join(timeout=10)
@@ -272,12 +319,30 @@ def main() -> int:
             window_start = now
             output_since_check = False
             busy_note_shown = False
+            shrunk_note_shown = False
         quiet = now - last_output
         if not stall_reported and quiet > stall_seconds:
             wall_delta = now - window_start
             cpu_delta = cpu_ticks_for_tree(child.pid) - cpu_at_window_start
             cpu_share = cpu_delta / ticks_per_second / wall_delta if wall_delta else 0.0
-            if cpu_share >= 0.05:
+            if cpu_delta < 0:
+                # The tree sum is not monotonic: a worker that exits (a
+                # rustc finishing, a linker) takes its accumulated ticks
+                # with it, so the delta goes negative. That is proof of
+                # work completed, never of a freeze — CI round 13 read
+                # -4521% here and killed a live compile 37 s before it
+                # finished.
+                if not shrunk_note_shown:
+                    print(
+                        f"=== WATCHDOG: silent for {quiet / 60:.1f} min; tree CPU "
+                        f"sum shrank by {-cpu_delta / ticks_per_second:.0f}s "
+                        f"(a worker exited after doing work) — treating it as progress ===",
+                        flush=True,
+                    )
+                    shrunk_note_shown = True
+                cpu_at_window_start = cpu_ticks_for_tree(child.pid)
+                window_start = now
+            elif cpu_share >= 0.05:
                 # Silent but busy: a link or compile phase, not a freeze.
                 if not busy_note_shown:
                     print(
@@ -298,15 +363,49 @@ def main() -> int:
                     flush=True,
                 )
                 dump(child.pid, "first")
-                time.sleep(args.recheck_minutes * 60)
-                if child.poll() is None:
-                    print("=== WATCHDOG: still silent; second sample ===", flush=True)
+                # The recheck is a verdict, not a timer. A suite that
+                # recovered during it — the compile finished and tests
+                # are streaming — must survive; CI round 13 was killed
+                # blind here while green test output poured.
+                recheck_seconds = args.recheck_minutes * 60
+                recheck_start = time.monotonic()
+                recheck_cpu_start = cpu_ticks_for_tree(child.pid)
+                saw_running_thread = False
+                while time.monotonic() - recheck_start < recheck_seconds:
+                    if child.poll() is not None or output_since_check:
+                        break
+                    if any_tree_thread_running(child.pid):
+                        saw_running_thread = True
+                        break
+                    time.sleep(2)
+                recheck_wall = time.monotonic() - recheck_start
+                recheck_delta = cpu_ticks_for_tree(child.pid) - recheck_cpu_start
+                recheck_share = (
+                    recheck_delta / ticks_per_second / recheck_wall if recheck_wall else 0.0
+                )
+                if output_since_check:
+                    stand_down("output resumed during recheck")
+                elif child.poll() is not None:
+                    pass  # the child finished; the loop above returns its code
+                elif saw_running_thread or recheck_delta < 0:
+                    stand_down(
+                        "a worker exited after doing work"
+                        if recheck_delta < 0
+                        else "a scheduled thread"
+                    )
+                elif recheck_share >= 0.05:
+                    stand_down(f"CPU share {recheck_share:.0%} during recheck")
+                else:
+                    print(
+                        "=== WATCHDOG: still silent and idle after recheck — killing ===",
+                        flush=True,
+                    )
                     dump(child.pid, "second")
-                try:
-                    os.killpg(child.pid, signal.SIGKILL)
-                    killed = True
-                except OSError:
-                    pass
+                    try:
+                        os.killpg(child.pid, signal.SIGKILL)
+                        killed = True
+                    except OSError:
+                        pass
         time.sleep(5)
         if killed and child.poll() is not None:
             return 124
