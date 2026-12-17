@@ -39,8 +39,12 @@ account = "other@example.com"
     assert_eq!(reparsed, consent);
 }
 
+// The default `#[serial]` group, not a lone `serial(GROK_HOME)` key: GROK_HOME is process-global
+// and every other GROK_HOME-isolated test in this crate takes the default lock. A lone key
+// serialized against none of them, so a sibling test's EnvGuard could retarget this test's
+// config I/O mid-run (CI round 12: "the slower writer must not retract the ack").
 #[tokio::test]
-#[serial_test::serial(GROK_HOME)]
+#[serial_test::serial]
 async fn set_consent_answer_is_monotonic_per_account() {
     let home = tempfile::tempdir().expect("home");
     let _guard = xai_grok_test_support::env::EnvGuard::set("GROK_HOME", home.path());

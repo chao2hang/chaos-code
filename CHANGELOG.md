@@ -1,5 +1,19 @@
 # Changelog
 
+## 未发布
+
+### 修复：consent 测试的跨测试环境竞态（CI round 12 偏挂）
+
+从上游继承的 consent 单调性测试标着
+`#[serial_test::serial(GROK_HOME)]`——一把只有它自己一个成员的
+锁，与本 crate 其余 46 处同样设置进程级 GROK_HOME 的测试（全部
+在默认 `#[serial]` 锁组）互不互斥。并行测试时邻居的 EnvGuard
+会把 GROK_HOME 改指自己的临时目录，令该测试的配置读改写与断言
+整体重定向、随机红（CI round 12 的 "the slower writer must
+not retract the ack"）。修复：归队默认 `#[serial]` 锁组。构造
+翻转邻居 A/B 验证：未修复树 5/5 红，归队后同邻居 5/5 绿；净树
+stress 20/20 绿。
+
 ## 1.2.0 — 2026-12-15
 
 ### 功能：出厂工程流程技能库

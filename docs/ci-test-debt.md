@@ -2485,6 +2485,41 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   markdown，其 macos 绿由同源绿灯作证；后续 push 自然重掷此彩票，
   不再人工连环重试。1.2.1 候选：platform 腿对容量取消的韧性（如
   matrix 容错或超时段重试），避免非阻塞腿污染 run 结论。
+- **补记五（round 12 consent 红定谳：真缺陷——serial 锁组孤儿令跨测试
+  env 重定向；attempt 2 为饿死看门狗 124 第二例）**：9f29a3585 的
+  round 12（50028143533）rust test 一红：
+  util::config::consent::tests::set_consent_answer_is_monotonic_per_account
+  "the slower writer must not retract the ack"（7182 过 1 挂，
+  consent_tests.rs:105 修复前行号，全腿 133.85s）。该提交零 Rust 改动、
+  同码 round 10 绿；重跑（attempt 2）未及测试即饿死看门狗 124（rustc
+  主线程 pthread_join、jobserver helper 阻塞 syscall，与 round 9
+  attempt 2 同形态，环境伤亡第五形态第二例），循例不再重试。定谳五步
+  证据链：①WSL `--exact` 串行 30/30 全绿（无邻居时正确）；②源码清点
+  ——GROK_HOME 是进程级全局量，本 crate 全部 46 处设置点清一色裸
+  `#[serial]`（默认锁组），唯独本测试（上游 monorepo 同步 5163763e7
+  带入）标 `serial(GROK_HOME)`：只有一个成员的锁组，与全部真正共享者
+  互不互斥；③机制演示——构造默认锁组「翻转邻居」（800×4ms 在双
+  tempdir 间往复改写 GROK_HOME）与未修复受害测试并发 5/5 红，挂相即
+  跨测试 env 重定向指纹三形态（邻居空目录读出 None 对 Some(3) 错配、
+  `disk==persist` 双读间 env 翻转直接分叉 {} 对 {tos v4 acked=true}、
+  版本断言错配），与 CI 原句同闭包同族；④归队默认 `#[serial]` 后同一
+  翻转邻居 5/5 绿（串行化真正生效）；⑤净树 `consent trust
+  --test-threads=2` stress 20/20 绿、fmt 干净。自然低频复现（同过滤
+  两线程 12 迭代）0/12——毒化窗口窄，与该红在 CI 上的偶发一致。产品
+  侧无辜：load_from_disk/update_config 全程活解析 env（loader.rs 注释
+  在案），SAVE_LOCK+flock 串行化读改写。修复：consent 测试归队默认
+  `#[serial]` 锁组。另（验证环境注记）：WSL 全量 `--lib` 另有与本修复
+  无关的既有条件——mvp_agent 的 attach/installer 追踪族测试栈溢出中止
+  （adopting_attach_waits_for_the_installed_actors_stamp 隔离 3/3
+  确定性溢出、a_cancelled_installer_retires_its_thread_when_a_
+  reinstall_takes_the_slot 为另一中止点、未修复树同样中止、CI 同内容
+  三轮全绿 round 8/10/12；两环境同为钉版 rustc 1.94.0，差异在机器动态
+  非编译器）——WSL 非该 crate 全量验证可用环境，全量权威验证交
+  round 13；暂列观察项：该族栈深度对快速机器敏感，CI 若升配机器可能
+  浮现。**判据：进程级 env 的隔离靠「同一把锁」，不是「语义相近的
+  锁名」——从上游搬来的测试调度标记，搬家当天就要问它在本仓的哪把锁
+  下真的互斥；而「单测串行全绿」只能证明「无邻居时正确」，证明不了
+  「有邻居时正确」。**
 
 ## Risk
 
