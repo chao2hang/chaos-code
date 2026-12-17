@@ -2473,6 +2473,18 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   完赛 success：rust test ✓（本修复权威验证）、platform macos ✓、
   platform windows 按设计红存量债 8 例（非阻塞），本轮竞态族修复
   两例（drain / grandchild）收官。
+- **补记四（macos 容量连环取消与 Actions 怪癖）**：docs-only 提交
+  beeb7a506 的 round 11（50000567246）全部实质腿绿，唯 platform
+  macos 腿连吃 4 次容量取消（排队 15 分钟被平台弃，含退避 45 分钟
+  后重试），加 release 三轮 5 腿次与 round 8 首发 1 腿次——本日
+  macOS 容量取消累计 10 腿次。
+  **怪癖在案**：continue-on-error 吸收 `failure` 结论（round 10 windows
+  红而 run success）但吸收不了 `cancelled`（round 11 仅 macos 取消即
+  run failure）——饥饿窗口内任何 push 的 main 徽章都会被该非阻塞腿
+  拖红。作证链：beeb7a506 与 5bf62330b（round 10 macos 绿）仅差
+  markdown，其 macos 绿由同源绿灯作证；后续 push 自然重掷此彩票，
+  不再人工连环重试。1.2.1 候选：platform 腿对容量取消的韧性（如
+  matrix 容错或超时段重试），避免非阻塞腿污染 run 结论。
 
 ## Risk
 
