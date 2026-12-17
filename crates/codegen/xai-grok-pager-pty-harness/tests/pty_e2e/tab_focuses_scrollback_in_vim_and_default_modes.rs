@@ -2,7 +2,7 @@
 #[allow(unused_imports)]
 use super::common::*;
 
-/// Drive a session to an idle turn, confirm the prompt owns keys, then Tab to the scrollback and confirm the footer's "Space:prompt" hint appears.
+/// Drive a session to an idle turn, confirm the prompt owns keys, then Tab to the scrollback and confirm the footer's "Space:提示" hint appears.
 /// The hint means the scrollback now owns keys. Shared by the vim-mode and default-config cases.
 async fn assert_tab_focuses_scrollback(content: &ContentController) {
     content.set_response(format!("{MOCK_RESPONSE_SENTINEL} tab focus turn."));
@@ -23,7 +23,7 @@ async fn assert_tab_focuses_scrollback(content: &ContentController) {
 
     // Prompt owns keys before Tab.
     assert!(
-        !harness.contains_text("Space:prompt"),
+        !harness.contains_text("Space:提示"),
         "precondition: prompt should be focused before Tab\nscreen:\n{}",
         harness.screen_contents()
     );
@@ -31,7 +31,7 @@ async fn assert_tab_focuses_scrollback(content: &ContentController) {
     // Tab leaves the prompt and focuses the scrollback (in BOTH modes; Esc does not)
     harness.inject_keys(b"\t").expect("tab to scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(5))
+        .wait_for_text("Space:提示", Duration::from_secs(5))
         .expect("Tab moves focus to the scrollback");
 
     assert!(
@@ -107,7 +107,7 @@ async fn esc_policy_and_tab_focus_work_in_simple_mode() {
     // Tab (not Esc) is still the focus key under simple_mode.
     harness.inject_keys(b"\t").expect("tab to scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(5))
+        .wait_for_text("Space:提示", Duration::from_secs(5))
         .expect("Tab focuses scrollback under simple_mode");
 
     assert!(

@@ -238,7 +238,7 @@ async fn backtab_with_selection_cycles_mode_and_drops_highlight() {
     harness.inject_keys(b"\x1b[1;4D").expect("Alt+Shift+Left");
     harness.inject_keys(b"\x1b[Z").expect("BackTab");
     harness
-        .wait_for_text("Switched to mode: Plan", Duration::from_secs(10))
+        .wait_for_text("已切换到模式：计划", Duration::from_secs(10))
         .expect("mode cycled on the same press");
     harness.inject_keys(b"X").expect("type after BackTab");
     // The highlight was dropped, so "X" INSERTS at the former head (start of "beta" after a leftward extension) instead of replacing the word
