@@ -2869,20 +2869,59 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   arrow_keys_walk 替代 tab_wraps、「下一个答案」断言 8 处随标签统一）
   ＋CHANGELOG 两条（Esc 归因按本修正改写）；waker 修复项退役。连带
   存量修复：harness src/pty.rs 无条件导入 cfg(unix) 的
-  process_has_exited_without_reap（CI 看门狗提交引入，CI 只跑 Linux
-  未暴露、Windows 侧 harness lib 自彼时起编译必红）已拆分导入＋cfg
-  门控。新发现（候选新单元）：**Windows 本机 PTY 套件整体空渲染**
-  ——本机任何 PTY 测试（含 CI 绿的 tab_focuses 邻居）子进程 20s 零
-  字节输出（running 但无渲染），与本次改动无关（全在欢迎屏之后）、
-  早前轮次 Windows PTY 曾绿，归因候选＝后续某提交或本机环境。次级发现（后续优化轮候选）：
+  process_has_exited_without_reap 已拆分导入＋cfg 门控。**归因三次修
+  正（pickaxe/-S 溯源定案）：该对组合系上游基线继承**——a5727c596
+  （2026-07-22 Synced from monorepo）的 pty.rs 已带无条件导入、定义
+  在 xai-grok-test-support/src/process.rs:852 带 #[cfg(unix)]、
+  a5727c596 已验为 fork 基线 bd48ec75b 的祖先；此前「CI 看门狗提交引
+  入」系误诊（看门狗提交只动 ci.yml/scripts），**fork 诞生起原生
+  Windows harness 编译必红（E0432），8121c32bb 是首次修复**。判据沉
+  淀：**涉上游的归因先跑 pickaxe/-S 溯源再下结论**（三处归因错两
+  处均为自行更正；「双路径分裂」初判条目保留成立）。空渲染定年前置
+  结论：黑窗期＝fork 全史（原生编译不可能→P0 期「Windows 本地」
+  PTY 口径实为 WSL 实验室执行，本役权威验证记录同证——所有 PTY 冒烟
+  均在 WSL 侧跑）→**空渲染非「某次提交退化的回归」而是 fork 史上第一
+  次原生观察**。两读法：(a) 黑窗期内任意提交退化（窗口＝整个优化战
+  役＋两次 ZCode 前端 merge＋上游同步，集合巨大）；(b) 从未被原生跑
+  过的固有不相容——先验更重：首次原生运行即现、CI 绿邻居与
+  question_tab 同现零字节、二进制全新构建＝系统性 harness/ConPTY 层
+  症状而非产品路径特异；主嫌疑＝上游继承的 TestProcessTree/exit 观测
+  管线（与 cfg 缺陷同族同源）。green-lit 判别方案（由廉到贵）：trivial-
+  child 探针——Windows 上用 harness PTY 起 `cmd /c echo` 平凡子进程，
+  master 收到字节→产品侧；零字节→harness/ConPTY 侧；之后再按指示侧
+  bisect。次级发现（后续优化轮候选）：
   问题卡等待期 30fps 空转燃烧——tool_running 使 TickDemand::Fast 持
   续武装、卡每秒重绘 ~30 次＋writer ~22 payload/s 而视觉全静，候选
-  ＝awaiting-answer 期 tick 需求降 None/Slow。资产：~/qsched{,2,3,4}-
+  ＝awaiting-answer 期 tick 需求降 None/Slow。微发现（原生 Windows 编
+  译路径去黑后首次可见，记账待清）：pty_spawn.rs:265 `use std::ffi::
+  OsString;` 仅被两个 cfg(unix) 测试（L385 环境卫生、L402 unix_child_
+  cwd）使用——Windows 构建下 unused-import 存量告警，WSL clippy 不可
+  见；修复＝cfg 门控或改全路径，一行事，随空渲染单元或下批清。三臂
+  探针就位：A＝cmd /c echo（判 harness/ConPTY 管线层）；B＝chaos
+  --version（判产品二进制 ConPTY 特异）；C＝--yolo --trust＋
+  TestSandbox（原症状最小复现）；C 后可加 content-controller 忠实复
+  现臂（PtyHarness::raw_output() 访问器已确认存在）；原始字节层采集
+  （低于屏幕解析器，排除解析器干扰），驱动 wrender-driver.ps1 一键
+  嫁接/还原零残留，round 24 落地即开。资产：~/qsched{,2,3,4}-
   forensics、~/card-freeze-forensics、%TEMP% 探针脚本。整批权威验证
   （WSL）全绿：fmt --check 干净、clippy -D warnings 干净、单测全过
   （含 pager lib 10405 例）、bin 构建过、**全量 PTY 冒烟 49 passed/
   0 failed/257.41s——question_tab×2 转绿、本地全量首次满分**，待 CI
   收证。
+- **round 24 裁决（run 50292326105，8121c32bb 修复批次）：主线结果
+  达成——冒烟 48/49、question_tab×2 CI 转绿＝冒烟债 CI 口径 3→1（仅
+  剩 wrap_host CI-only）；六实质腿全绿；workflows present 腿红＝
+  panic-site census 门禁拦截**（xai-grok-pager expect 140→143，三处
+  新增全在 ffmpeg 探针：两处 STATE 锁中毒 panic＋一处线程 spawn
+  panic）。裁决：探针系咨询性组件，按门禁「Remove it」路处置而非重定
+  基线——锁改 unwrap_or_else(into_inner) 中毒恢复、spawn 失败复位
+  in-flight 标志留待下轮重试，本地 census 复验 [52,140,31,20] 基线恢
+  复 exit 0；WSL 验证 fmt/clippy/10405 单测全绿（Windows 宿主 clippy
+  因缺 protoc 不可用，属宿主环境限制：bin/protoc 为 ELF 二进制 os
+  error 193）。census 门禁首红即兑现设计用途（批次新增 panic 位被拦在
+  生产前）；门禁语义入账：基线 tsv 外的增量一律先修后并。macos 容量
+  取消第 6 次（零步），因修复提交在即（自然重摇）跳过手动重掷；
+  windows 已知签名原样（226/7＋3377/1）。
 
 ## Risk
 

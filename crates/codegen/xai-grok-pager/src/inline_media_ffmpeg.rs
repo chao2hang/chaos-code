@@ -31,7 +31,12 @@ pub fn ffmpeg_available() -> bool {
     static PROBE_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
     {
-        let mut state = STATE.lock().expect("ffmpeg probe lock");
+        // Poison recovery: the probe thread body holds this lock only across plain
+        // assignments, so poisoning means a foreign panic; the cached answer is still
+        // better than panicking on the render path.
+        let mut state = STATE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         match *state {
             Probe::Found => return true,
             Probe::MissedAt(at) if at.elapsed() < std::time::Duration::from_secs(3600) => {
@@ -43,19 +48,25 @@ pub fn ffmpeg_available() -> bool {
 
     // Arm one background probe; the caller gets the current (not-yet) answer.
     if !PROBE_IN_FLIGHT.swap(true, Ordering::Relaxed) {
-        std::thread::Builder::new()
+        let spawn = std::thread::Builder::new()
             .name("ffmpeg-probe".into())
             .spawn(|| {
                 let available = xai_grok_config::shell::is_command_available("ffmpeg");
-                let mut state = STATE.lock().expect("ffmpeg probe lock");
+                let mut state = STATE
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
                 if available {
                     *state = Probe::Found;
                 } else {
                     *state = Probe::MissedAt(std::time::Instant::now());
                 }
                 PROBE_IN_FLIGHT.store(false, Ordering::Relaxed);
-            })
-            .expect("spawn ffmpeg probe");
+            });
+        // A failed spawn (thread exhaustion) leaves the probe unresolved; reset the
+        // flag so a later render pass can retry instead of panicking.
+        if spawn.is_err() {
+            PROBE_IN_FLIGHT.store(false, Ordering::Relaxed);
+        }
     }
     false
 }
