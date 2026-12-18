@@ -549,6 +549,10 @@ impl acp::Agent for MvpAgent {
         }
         self.spawn_announcements_refresh();
         self.spawn_heap_profile_monitor();
+        // The agent id's first cold computation is machine-dependent I/O (a child shell on some
+        // platforms). Awaiting it here keeps a slow seed from freezing the whole agent LocalSet
+        // inside response construction.
+        let agent_id_value = xai_grok_telemetry::id::agent_id_async().await;
         let init_model_state = {
             let _t = xai_grok_telemetry::instrumentation::timer(
                 "startup.acp_initialize.model_state",
@@ -615,7 +619,7 @@ impl acp::Agent for MvpAgent {
                     (SESSION_PLUGIN_DIRS_CAPABILITY_KEY): true,
                     "currentWorkingDirectory": current_working_directory.to_string_lossy().to_string(),
                     "agentVersion": xai_grok_version::VERSION,
-                    "agentId": agent_id(),
+                    "agentId": agent_id_value,
                     "agentInstanceId": agent_instance_id(),
                     "hostname": hostname.to_string_lossy().to_string(),
                     "modelState": init_model_state,

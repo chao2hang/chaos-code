@@ -3000,6 +3000,45 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   （257.48s）零回归。副发现：plan_overlay 原生 flake（近 3 轮 1 过
   2 红再过、同一断言、WSL/CI 稳绿）＝原生时序敏感观察项，后续原生
   跑再闪则开单查 paced 注入时序。
+- **round 27 裁决（run 50357890776，553a2243d 编辑器批次轮）：七
+  实质腿全绿（fmt/clippy、test+pty 冒烟、安装器实验、docs、npm、
+  密钥扫描、workflows present）＝编辑器收案获 CI 确认；overall 红
+  单点＝macos-15 零步容量取消，本轮取消＋程序内一次重掷再取消
+  （容量弃单累计至 10 腿次），一次重掷已耗、按既定程序收案待下批
+  推送自然重摇；windows 已知签名原样（226/7＋3377/1）**。
+- **embedded 启动单元收案（并裁域）：根因＝agent_id() 冷缓存在
+  Windows 经 mid 4.0.0 起隐藏 PowerShell 子进程＝隐藏控制台创建病理
+  30 秒，冻死 agent LocalSet 致首连超时——工具测量＋插桩探针＋四臂
+  隔离三重实证，产品修复三件套落地**。链条：mid 的 Windows
+  machine-hash 种子 spawn `powershell -WindowStyle Hidden` 跑 4×
+  Get-WmiObject；四臂隔离（裸 310ms / -NoProfile 274ms / -Hidden
+  30,054ms / -NoProfile+Hidden 30,025ms，MID_COMMAND 直测
+  30,034ms；WMI 本体 ~30ms、profile 不存在）钉死 30s 全在
+  -WindowStyle Hidden 的隐藏控制台创建病理；插桩时间线（PROBE-E/G/
+  H/A/B 同拍 18:25:49.405 → 30.5s 空窗 → PROBE-C 18:26:19.953，
+  handler=31061ms，PROBE-F 首轮询在 handler 完成后才出现）证明
+  initialize 应答构造里的同步 agent_id() 冻结整个 agent LocalSet，
+  DEFAULT_CONNECT_UI_TIMEOUT=30s 在 welcome 前 0.9s 打响＝
+  embedded e2e 红＝真产品缺陷（此类机器首连必失败）；prefetch_
+  agent_id() 无解（计算本身 30s、OnceLock 内联等待）。修复（并批
+  核对全 diff）：①xai-grok-telemetry id.rs 拆 compute_machine_hash
+  三 cfg 变体，Windows 改读 HKLM MachineGuid（winreg 0.52，原生
+  亚毫秒、零子进程），unix 侧 mid 用法原样；②telemetry Cargo.toml
+  收窄 mid 至 cfg(unix)、新增 cfg(windows) winreg；③acp_agent.rs
+  initialize 应答构造改提前 `agent_id_async().await` 取值＝未来任
+  何慢种子不再冻 LocalSet（防御纵深）；缓存仍为身份源、warm-cache
+  用户零影响。判据复证：cfg!(target_os) 是运行时常量两臂皆类型检
+  查，平台分叉必须 #[cfg] 属性拆分（mid 转 unix-only 时 Windows 侧
+  E0433 即此）。验证：原生 embedded_mode_boots_without_hanging_
+  on_blocked_backend 转绿（原红）；telemetry 原生 278/279（1 红＝
+  span_profile 扩展名断言 unix 字面量 `/tmp/prof` 的既有 Windows
+  假红、文件未被本批触碰，归 windows 平台腿材料）；WSL 权威全绿：
+  fmt / clippy workspace 全 target（17m44s）/ 单测 297（unix cfg
+  分支含 mid 臂全编入）/ bin 构建 / 全量冒烟 49/49（257.03s）。会
+  话级病理观察（非批次回归）：并裁会话内全屏 PTY 用例 ~377s/例
+  （对端会话 ~9s、powershell 计时哨 278-480ms 平静期）＝本会话控
+  制台树劣化（含 powershell -Hidden 30s、缓慢退出）拖慢测试表
+  现，对端已受托独立原生复验 embedded 用例交叉验证。
 
 ## Risk
 

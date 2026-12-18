@@ -172,21 +172,45 @@ fn is_eloop_os_error(e: &std::io::Error) -> bool {
     }
 }
 
-/// - macOS: mid uses unique hardware IDs (serial, UUID, SEID).
-/// - Linux: /etc/machine-id is shared across containers from the same base image, so include $HOSTNAME (container/host name) for uniqueness.
-/// - Fallback: random UUIDv4 if mid or hostname are unavailable.
+/// Per-platform machine-hash seed for a cold `agent_id` cache; see the cfg'd variants below.
+#[cfg(target_os = "linux")]
 fn compute_machine_hash() -> String {
-    if cfg!(target_os = "linux") {
-        match std::env::var("HOSTNAME") {
-            Ok(hostname) if !hostname.is_empty() => {
-                let key = format!("agent_id:{hostname}");
-                mid::get(&key).unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())
-            }
-            _ => uuid::Uuid::new_v4().to_string(),
+    // /etc/machine-id is shared across containers from the same base image, so include
+    // $HOSTNAME (container/host name) for uniqueness.
+    match std::env::var("HOSTNAME") {
+        Ok(hostname) if !hostname.is_empty() => {
+            let key = format!("agent_id:{hostname}");
+            mid::get(&key).unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())
         }
-    } else {
-        mid::get("agent_id").unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())
+        _ => uuid::Uuid::new_v4().to_string(),
     }
+}
+
+/// mid's Windows implementation shells out to `powershell -WindowStyle Hidden` with four
+/// Get-WmiObject queries; on machines with a slow hidden-console spawn path that child costs
+/// ~30s, freezing first-run connect past the whole UI budget. HKLM MachineGuid is a native
+/// sub-millisecond read instead.
+#[cfg(target_os = "windows")]
+fn compute_machine_hash() -> String {
+    windows_machine_guid()
+        .map(|guid| format!("agent_id:{guid}"))
+        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string())
+}
+
+#[cfg(all(unix, not(target_os = "linux")))]
+fn compute_machine_hash() -> String {
+    mid::get("agent_id").unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())
+}
+
+/// HKLM `MachineGuid`: the OS-install machine identifier backing the Windows agent-id seed.
+#[cfg(target_os = "windows")]
+fn windows_machine_guid() -> Option<String> {
+    use winreg::RegKey;
+    use winreg::enums::HKEY_LOCAL_MACHINE;
+    let cryptography = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey(r"SOFTWARE\Microsoft\Cryptography")
+        .ok()?;
+    cryptography.get_value::<String, _>("MachineGuid").ok()
 }
 
 /// Owner-only and atomic: the id is a stable device identifier, and rewriting an older world-readable cache must not keep the loose mode.
@@ -365,6 +389,18 @@ mod tests {
                 .expect("enoent")
                 .is_none()
         );
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn machine_guid_seed_is_registry_backed_and_stable() {
+        let guid = windows_machine_guid().expect("HKLM MachineGuid is present on Windows installs");
+        assert!(!guid.trim().is_empty());
+        assert_eq!(Some(guid.clone()), windows_machine_guid());
     }
 }
 

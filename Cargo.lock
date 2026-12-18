@@ -14918,6 +14918,7 @@ dependencies = [
  "uuid",
  "webpki-roots 0.26.11",
  "whoami",
+ "winreg 0.52.0",
  "xai-dirs",
  "xai-file-utils",
  "xai-grok-auth",

@@ -2,6 +2,19 @@
 
 ## 未发布
 
+### 修复：Windows 首次连接被机器指纹的 PowerShell 子进程拖死（embedded 启动红）
+
+agent_id 冷缓存种子在 Windows 上经 mid crate 落到
+`powershell -WindowStyle Hidden` 子进程跑四条 Get-WmiObject——隐藏
+控制台创建路径病态的机器上该子进程实测 ~30s（同机裸 powershell
+spawn 0.3s），而 initialize 响应构造里裸同步调用 agent_id() 会把
+整个 agent LocalSet 冻满这 30s，默认 30s 连接预算在欢迎屏前掐断：
+首轮用户首次 connect 必失败、embedded 启动 e2e 持续红。Windows 种子
+改读 HKLM MachineGuid 注册表（原生亚毫秒、零子进程），mid 依赖缩回
+unix；initialize 响应构造改经 agent_id_async().await 取值，任何
+平台未来出现慢种子也不再冻结 LocalSet。已缓存 agent_id 的存量用户
+不受影响（缓存仍是身份唯一来源）。
+
 ### 修复：问题卡 Esc/Tab 键行为与 footer 承诺不符（停靠后栏不换、Tab 停靠未实现）
 
 问题卡 footer 承诺「Esc:取消选择」「Tab:滚动区」，实际两层背离：Esc 经
