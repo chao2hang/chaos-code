@@ -398,7 +398,9 @@ mod tests {
 
     #[test]
     fn machine_guid_seed_is_registry_backed_and_stable() {
-        let guid = windows_machine_guid().expect("HKLM MachineGuid is present on Windows installs");
+        let guid = windows_machine_guid().expect(
+            r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography\MachineGuid is present on Windows installs",
+        );
         assert!(!guid.trim().is_empty());
         assert_eq!(Some(guid.clone()), windows_machine_guid());
     }

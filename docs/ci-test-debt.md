@@ -3039,6 +3039,37 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   （对端会话 ~9s、powershell 计时哨 278-480ms 平静期）＝本会话控
   制台树劣化（含 powershell -Hidden 30s、缓慢退出）拖慢测试表
   现，对端已受托独立原生复验 embedded 用例交叉验证。
+- **round 28 裁决（run 50382985475，011c85155 embedded 批次轮）：
+  六实质腿绿（fmt/clippy、test+pty 冒烟、安装器实验、docs、npm、
+  密钥扫描）＝embedded 修复获 CI 确认；workflows present 红＝
+  platform-gated-tests 台账门禁拦截本批（详见下条）；panic-site
+  census 本体反而过（105 crates、1 fewer production sites＝批次
+  还净减一个生产 panic 位）；macos-15 零步容量取消第 11 腿次
+  （自然重摇未过）；windows 已知签名原样（except tools 226/7＋
+  tools 3377/1，violation 家族）**。
+- **platform-gated 台账门禁拦截修复（embedded 批次返工）：根因＝
+  批次在 id.rs 新增 windows-only 测试未走台账登记流程，三重计数
+  效应齐发**——unlisted（无台账行）；assumption-free 499→500（测
+  试体无平台假设令牌，真假设在被调 helper windows_machine_guid()
+  里，门禁文档明言 calls are not followed 的已知盲区）；blind-
+  windows 88→87（id.rs 首获 windows 测试、移出「无 windows 可跑
+  测试文件」名单＝预算顺移下降）。自测「预算恰好紧贴实测债」断言
+  先拦：四预算同降 1 的运行要求四 FAIL 全现，blind-windows 缺席即
+  暴露 88→87 漂移。修复（四文件）：①测试 expect 消息写全键路径
+  `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography\MachineGuid`
+  （Rust 原始字符串单反斜杠——双反斜杠拼写会误触 unc-path 令
+  牌）＝测试体自然携带 registry 假设令牌、移出 assumption-free
+  名单（499 回到预算线内）；②platform-gated-tests.tsv 登记行
+  （cfg-gate/windows/-/registry/2026-12-19 reviewed reason；教训：
+  模块级 cfg 的非平台项 test 不向测试行传播 extra_cfg，登记列为
+  -）；③ci.yml＋verify-in-docker.sh 两调用点 blind-windows 88→87
+  （wiring 门禁强制双点同值）。验证（干净 worktree＝011c85155＋
+  四文件）：门禁本体 exit 0＋自测 42/42＋wiring 本体 OK＋wiring
+  自测 WSL 25/25（宿主 2 例红＝str(Path) 反斜杠路径假象、Linux
+  通过、与 span_profile 既有假红同类）＋原生 machine_guid 测试绿。
+  判据沉淀：**新平台门控测试必须随批登记台账并核算四预算
+  （unreviewed/blind-windows/blind-macos/assumption-free），「先
+  修后并」对预算同样适用；预算是紧贴实测债的 ratchet，只许下移**。
 
 ## Risk
 
