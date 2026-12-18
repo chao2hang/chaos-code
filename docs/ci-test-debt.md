@@ -2973,6 +2973,33 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   用例无条件调用，E0425×2；预存在、非本批范围，与两残留红同归
   windows 平台腿材料；本批原生验证范围＝lib＋smoke 目标，均编译通
   过）。
+- **round 26 裁决（run 50337049141，5cfd86576 空渲染 harness 批次轮）：
+  七实质腿全绿＋macos 真跑通过＋overall `success`＝round 23 以来首次
+  整体绿**。macos 容量恢复（自然重摇奏效、第 8 次取消后再未取消），
+  「一次重掷后自然重摇」程序闭环验证；windows 已知签名原样
+  （226/7＋3377/1）；DSR 应答＋legacy 注入批次获全平台 CI 确认。
+- **fullscreen_editor 单元收案（对端做、并裁复核）：根因＝harness
+  ConPTY 下子进程 stderr 模式序列结构性不可观测，四环链并裁逐环源码/
+  探针实证**。①portable-pty 0.9 spawn_command 显式
+  STARTF_USESTDHANDLES 三句柄全 INVALID_HANDLE_VALUE（psuedocon.rs
+  :113-127，wezterm 防继承父进程重定向的刻意设计）——源码直读证实；
+  ②CRT 子进程（cmd/PowerShell）attach 后自取控制台句柄、其 stderr
+  文本/VT 序列都能到 master 流——探针 6 双臂证实；③Rust std stderr
+  走 GetStdHandle、INVALID 原样保持、写入静默失败，而 chaos 的
+  suspend_for_child 挂起/恢复模式序列全写 stderr 且 `let _ =` 吞错
+  （event_loop.rs:435-471 实证）＝harness 下序列从未离进程；④cmd
+  编辑器运行时 conhost 把其控制台模式变更同步进流＝唯一 bp_off 来
+  源，而重使能不可见→terminal_modes() 断言死。真实终端（WT）stderr
+  有效、产品重使能正确＝**产品无缺陷、harness 可见性限制**；正修需
+  portable-pty ConPTY stdio 接线（CommandBuilder 无 stdio API），记
+  基建候选。修复（全测试侧、单文件）：三处 modes 断言
+  cfg(not(windows)) 门控＋机制链注释（CI/Linux 断言原样）、Windows
+  伪造编辑器换确定性写法（`<nul set /p=`＋`exit /b 0`，裸跑 10/10
+  exit=0）。验证：编辑器原生 3 连绿（~8s 稳定）、原生串行 32/33（仅
+  embedded 红＝并裁域在办）、WSL 复验 fmt/clippy/全量冒烟 49/49
+  （257.48s）零回归。副发现：plan_overlay 原生 flake（近 3 轮 1 过
+  2 红再过、同一断言、WSL/CI 稳绿）＝原生时序敏感观察项，后续原生
+  跑再闪则开单查 paced 注入时序。
 
 ## Risk
 
