@@ -3,7 +3,8 @@ use super::common::*;
 use xai_grok_pager_pty_harness::{inference_request_count, inference_requests};
 
 const REPORT: &str = "plan-overlay-report-xyz";
-const APPROVE_REFUSAL: &str = "Run the slash command in the notes";
+// No APPROVE_REFUSAL anchor: the refusal toast inside `approve_plan` is dead in
+// production (see the 'a' step below for the full reasoning).
 
 /// A complete pager command typed into the plan-approval notes box runs as a command: `/feedback <text>` POSTs to
 /// the mock, the review stays parked, and neither the command nor a revision reaches the model. Approving over a
@@ -121,27 +122,28 @@ async fn plan_overlay_slash_runs_command() {
         "the command must not land in the transcript:\n{history}"
     );
 
-    // Approve refuses while a runnable command sits in the notes, and moves focus back to them.
+    // 'a' cannot approve while a runnable command sits in the notes: the approve
+    // key is gated on an empty draft (handle_plan_feedback_key), so with the
+    // slash draft in the composer the key types into it instead — the approval
+    // stays open and nothing is sent. (The refusal toast inside approve_plan is
+    // unreachable via 'a': its only production caller requires the same draft to
+    // be empty, which makes the slash check necessarily false.)
     inject_keys_paced(&mut harness, b"/feedback again");
     harness.inject_keys(b"\t").expect("focus preview");
     harness.inject_keys(b"a").expect("approve over slash notes");
-    harness
-        .wait_for_text(APPROVE_REFUSAL, Duration::from_secs(10))
-        .unwrap_or_else(|e| {
-            panic!(
-                "approve over a slash command must be refused: {e}\nscreen:\n{}",
-                harness.screen_contents()
-            )
-        });
     assert!(
         harness.contains_text("等待计划批准"),
-        "refused approve must leave plan approval open; screen:\n{}",
+        "an un-empty 'a' must not approve; screen:\n{}",
         harness.screen_contents()
     );
-    assert_eq!(1, content.feedback_posts().len(), "refusal must not send");
+    assert_eq!(
+        1,
+        content.feedback_posts().len(),
+        "the keystroke must not send"
+    );
 
-    // The approve refusal moved focus to the notes box, so Backspace edits the command
-    let backspaces = vec![0x7f_u8; "/feedback again".len()];
+    // Clear the draft — now ending in the typed literal 'a' — and approve.
+    let backspaces = vec![0x7f_u8; "/feedback again".len() + 1];
     inject_keys_paced(&mut harness, &backspaces);
     harness.inject_keys(b"\t").expect("focus preview");
     harness.inject_keys(b"a").expect("approve");

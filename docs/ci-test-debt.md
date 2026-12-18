@@ -2652,6 +2652,61 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   为 round 10——1.2.1 候选「platform 腿对容量取消的韧性」（补记四既录）
   的样本继续累积，后续 push 自然重掷、不人工连环重试。
 
+## 2026-12-18：冒烟债第一轮收口——round 17 权威验收，plan×2 定谳为两处 fork 真缺陷（产品侧修复），question_tab×2 重分类渲染冻结取证
+
+- **round 17（50171648116，f2271074a）七实质腿全绿，round 1 两笔修复在权威
+  环境得证**：锚串修复（backtab、tab_focuses×3）随冒烟步 43/49（187.70s）
+  转绿——6 红＝补记八 10 例在案集减 4 例治愈的严格子集、零新增红；scroll
+  矩阵 8 cell＋哨兵随默认跑集首上 CI：9/0 全绿（111.31s，进程级锁串行）；
+  rust test 全测试二进制绿；windows 8 例逐名同签名（226/7＋3377/1 同计）；
+  macos 0 步队列容量取消，rerun --failed 重掷一次仍 0 步弃单（rounds 14-17
+  连续四轮，上次有效执行仍 round 10，容量韧性候选样本续积，后续 push
+  自然重掷、不人工连环重试）。
+- **plan_revise「nudge toast 键盘不可达」判定证伪——真凶是行查看器弹层遮挡
+  toast，纯 fork 回归**。键路三源探针（input.rs:565 分流、viewer 键层、plan
+  反馈层各挂探针跑单测）实证：focus=Prompt 时 Enter 直落
+  handle_plan_feedback_key（input.rs:610 调用点），viewer 层见不到该键；
+  探针日志链 Tab（Preview）→VIEWER 层→focus=Prompt、Enter→PLANFB→
+  NUDGE_FIRED→DRAW_TOAST×85 帧（≈3s 满生命周期）——分支纯键盘可达、toast
+  真绘制，但绘制点在滚动区底右（render.rs:1786），行查看器弹层
+  （render_line_viewer）随后覆盖，屏幕不可见。上游 7bbad1596^2 本有
+  line_viewer_toast 机制（渲染查看器前捕获、渲染后画弹层底右，
+  accent_user/BOLD），fork 只把 block_viewer 的同款留下、行查看器这路整个
+  丢失。修复：上游块逐字节移植回（toast_area 取 last_popup_area/
+  last_modal_area 回退 overlay_area，fit_toast_text 裁宽，捕获先于可变
+  借用）。
+- **plan_revise 第二枚：Prompt+empty footer「Enter:批准」键位错写**。'a' 才
+  是批准键（plan.rs:803 空稿门、nudge 文案 "press a to approve"、教程
+  07-plan-and-permissions.md「`a` 批准」、上游同位 hint 即 a:approve 四面
+  同证），fork 中文化提交把键错写成 Enter 而 Enter 实走 nudge/发送。修复：
+  hint 回 key!('a')"批准"；has_content 分支 Enter:请求修改 本就正确不动。
+  连带勘误在案两论断：viewer.rs:161 `key!('s')` 宏形态 grep 裸
+  `KeyCode::Char('s')` 漏检（「fork 无 bare 's' 键」错）、上游 Prompt+empty
+  hint 渲染点误读（「a:approve 无渲染点」错）；上游链 's'→a:approve→Enter
+  →nudge 在上游为真，前轮「死胎」结论撤回。mid-turn send_plan_feedback
+  无空稿守卫维持继承定性（上游逐字节同形，plan_overlay 按实际契约适配）。
+- **测试收口**：plan_revise_empty_enter_does_not_approve 按真契约改锚——Tab
+  聚焦→footer「a:批准」→空稿 Enter→nudge toast 弹层可见＋审批保持＋无
+  Plan approved（「s no-op」「fork 无 's' 键」两处承旧理论注释一并实证
+  改写）；plan_overlay_slash_runs_command 按实际契约收口（斜杠草稿下 'a'
+  不可达：审批保持＋feedback_posts 不动＋清稿后 'a' 批准）。冒烟 CI 口径
+  债集 10→4。
+- **question_tab×2 重分类：键位契约重设计假设推翻，又一例渲染冻结族**。
+  九键探针（↓↑→←Space Tab j Enter，每键 600-900ms 转储）与打开基准逐字节
+  全同＋状态行计时器凝固 0.1s 此后 12s 零帧——键盘事件表象失效的真因是
+  屏幕冻结非键位重映射；round 17 CI 失败转储同形（process running true、
+  0 tok/s、0.1s 凝固），冻结形态权威环境落档。改列「卡片渲染冻结取证」
+  单元（停摆取证流程复用补记八：符号化二进制/线程普查/gdb 栈/泊点判定），
+  与首提示词停摆（session_create_pending 不覆盖此路径——会话已建、卡片
+  已渲、冻结在卡片挂出后）同族还是新根因待取证。writer_blocked 并行
+  （欢迎屏不渲染 vs 卡片首帧后冻结，两泊点对照有判别价值）。余债：
+  question_tab×2（取证中）、writer_blocked、wrap_host（CI-only 环境敏感）
+  ＝4 例。
+- **判据沉淀（两案同课）**：断言键位/交互契约前先证帧流活着——状态栏计时
+  器、光标带等 volatile 像素或转储逐字节比对；帧流冻结或渲染遮挡下键位
+  假设不可判定，渲染层表象会把根因带偏到键路/契约层。本批两处修复前探针
+  三源取证定谳、修复后真机 PTY 转绿收口，即该判据的执行样本。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
@@ -2660,8 +2715,8 @@ automatically. The PTY e2e smoke family runs on every push through
 `scripts/pty-smoke.sh` (see the 2026-12-15 entry), so a broken welcome
 screen, quit path or key encoding can no longer land with every job green.
 The remaining risk is in the tests still `#[ignore]`'d with no entry point:
-the sibling PTY families (`leader_pty_e2e`, `scripted_scenarios`,
-`scroll_matrix_curated`, the standalone spawn cases) compile but never
+the sibling PTY families (`leader_pty_e2e`, `scripted_scenarios`, the
+standalone spawn cases) compile but never
 execute, and the updater's obsolete installer URL expectations were replaced
 with fork-contract tests while its ignored stress test stays intentionally
 opt-in.

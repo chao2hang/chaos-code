@@ -2,6 +2,19 @@
 
 ## 未发布
 
+### 修复：行查看器弹层盖住全部 toast（含计划审批「空稿 Enter」nudge）与审批 footer 谎报键位
+
+行查看器开着时，toast 画在滚动区底右、随后被弹层覆盖，从未到达屏幕——
+上游本有「渲染查看器前捕获、渲染后画弹层底右」的 toast 重绘机制，分叉只
+把 block 查看器的同款留下、行查看器这路整个丢失；计划审批里空稿 Enter 的
+nudge（Type revision notes, or press a to approve.）因此不可见。按上游
+原样移植回：行查看器渲染后 toast 重绘于弹层底右。同修审批提示态（空稿）
+footer 快捷键「Enter:批准」改回「a:批准」——'a' 才是批准键（空稿门、
+nudge 文案与教程文档一致），Enter 实际发送修改意见、空稿时只 nudge。真机
+PTY 冒烟 plan_revise_empty_enter_does_not_approve / plan_overlay_slash_
+runs_command 两例随修复转绿（WSL 真机 fmt/clippy -D warnings 干净、plan
+邻域回归全绿）。
+
 ### 修复：真机 PTY 停摆（scroll 矩阵与冒烟族的 0 tok/s 冻结）
 
 首次提示词在欢迎屏提交时被处理两次：Enter 事件在离开欢迎屏后又被
