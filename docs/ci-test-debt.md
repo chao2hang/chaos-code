@@ -2765,6 +2765,22 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   macos 连续第 5 轮零步容量取消，按既定程序对该 job 补一次 rerun、后续
   push 自然重摇。冒烟债 CI 口径 6→4，round 19 预计收 writer_blocked
   →3。
+- **round 19＋20 权威验收通过（50192129025/f5755a6cd、
+  50198033926/d9f4eac80）：连续两轮 overall success——本系列首个全绿
+  overall；冒烟债 CI 口径 4→3 收口 writer_blocked**。round 19：七实质
+  腿全绿，冒烟 46/49（188.41s），writer_blocked_tty_keeps_loop_alive
+  CI 转绿＝哨兵层级修复获权威确认，残余三红＝question_tab×2（失败输出
+  与本地 FREEZE 取证逐字同形：卡片挂出后 10s 超时等
+  "Tab/Space:question"、process running: true——第三处独立印证）＋
+  wrap_host（CI-only 在案）。round 20（docs-only 判定落账轮）：与 19
+  完全同形（46/49、187.69s，失败集逐例一致，docs-only 轮全绿预期兑
+  现）。两轮 macOS 均真跑全绿（各 14 步）——连续 5 轮容量取消僵局自
+  然解除；round 18 的 macos job 补掷无果（rerun 创建 attempt 2 但零
+  job 未执行、run 账面翻 cancelled，已被自然重摇覆盖，不再追）。windows
+  两轮已知签名原样（226/7 command::violation＋3377/1
+  cmd_prefix_prepended，非阻塞至 1.2.1）。**冒烟债最终集＝
+  question_tab×2（泊点捕获单元进行中，候选＝ask_user_question 工具事
+  件→卡片挂出处理链）＋wrap_host（CI-only 环境敏感，跨轮比对裁决）**。
 
 ## Risk
 
