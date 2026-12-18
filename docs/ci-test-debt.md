@@ -2728,6 +2728,43 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   轮询——崩溃中途返回真实退出状态、冻结全程 None，一次观测直接二分并
   顺带拿退出码，比 /proc 存在性采样无 pid 歧义；冻结活进程＝渲染管线
   死锁，崩溃死屏＝卡片代码段延迟崩溃，两者修复路径完全不同。
+- **question_tab 取证判定落定：崩溃假说否证（FREEZE 3/3 确定性）；捕获
+  四连败根因＝pgrep 锚的 `$` 只配无参命令行**。判别器落地为 harness
+  spawn＋RUST_BACKTRACE=1＋逐秒三信号采样（进程存活/屏幕逐字节比对/屏面
+  恐慌文本扫描），三个独立 run 各 55 秒全程 alive=true＋frozen_screen=true
+  ＋panicked=false；v1 的 +33s environ 消失确系污染窗（跨层误读风险又一
+  例）。捕获锚修复：`target/debug/chaos$` 改 `target/debug/chaos( |$)`
+  ——探针 pager 带 `--yolo --trust` 参数、命令行以参数结尾，`$` 锚永
+  错过。判据沉淀：**取证锚必须匹配真实 argv 而非理想化命令行**。冻结
+  pager 的最后活动线（unified 日志）：session.create.start→welcome.leave
+  →prompt.submit×2（双提交仍在，但 1.2.1 的 create 守卫在工作：
+  session.create.done 仅一次）→drain_blocked→prompt.drain→
+  acp_send.start→slash.registry.update→prompt.acked→
+  turn.first_activity（ttfa 87ms "writing"）→turn.phase_transition
+  (from:waiting_model, to:…截断)——之后 55 秒零日志零帧。定性：回合正常
+  启动、首活动正常，冻结精确落在进入流式/工具阶段（ask_user_question
+  工具调用→卡片挂出首帧成功→事件流死）；全线程 futex 泊与首提示词停摆
+  逐线程同形——**同族（进程活、事件从未到达 app 循环）不同触发点（工具
+  事件而非双建会话翻面）**。prompt.submit×2 残余（首停摆的触发键，现仅
+  被下游守卫中和）单列跟踪、provenance 待查。泊点捕获最后一格：本样本
+  因并行构建重链再剥符号（sym=0），静默窗口（无并行 cargo）重跑即得
+  泊点名，候选＝ask_user_question 工具事件到卡片挂出的处理链（app 循环
+  事件消费侧）；样本存 ~/card-freeze-forensics/case-1。
+- **round 18 权威验收通过（run 50188310717，64684e63b plan 批次）：
+  plan×2 双绿＝产品修复获 CI 确认，冒烟 45/49、失败集对 round 17 真子
+  集**。七实质腿全绿（rust test/pty smoke、fmt/clippy、docs、installer
+  labs、npm、secret scan、workflows）；冒烟 45 passed/4 failed/186.39s，
+  失败集＝question_tab×2＋writer_blocked（修复在下一提交 f5755a6cd）＋
+  wrap_host_image，plan_revise_empty_enter_does_not_approve 与
+  plan_overlay_slash_runs_command 双双转绿——弹层遮挡修复＋footer 键位
+  修复＋双测重写在 CI 口径成立。question_tab 两例 CI 失败与本地取证完全
+  同形（card opens on the first answer 后 10s 超时等
+  "Tab/Space:question"、process running: true——活进程冻结屏，FREEZE
+  判定的第三处独立印证）。windows 腿已知签名原样（226/7
+  command::violation＋3377/1 cmd_prefix_prepended，非阻塞至 1.2.1）；
+  macos 连续第 5 轮零步容量取消，按既定程序对该 job 补一次 rerun、后续
+  push 自然重摇。冒烟债 CI 口径 6→4，round 19 预计收 writer_blocked
+  →3。
 
 ## Risk
 
