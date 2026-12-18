@@ -2781,6 +2781,39 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   cmd_prefix_prepended，非阻塞至 1.2.1）。**冒烟债最终集＝
   question_tab×2（泊点捕获单元进行中，候选＝ask_user_question 工具事
   件→卡片挂出处理链）＋wrap_host（CI-only 环境敏感，跨轮比对裁决）**。
+- **question_tab 泊点捕获收官：双因定型——第一因（渲染路径 statx 卡
+  死）已修待并批；第二因（丢失 waker，DEAD）为真凶、下一单元**。静默
+  窗口三防（强制 CARGO_PROFILE_DEV_STRIP=none 重链＋sym>0 门禁＋修
+  正 pgrep 锚）下首次带符号捕获成功，主线程卡死栈全链：present_if_
+  dirty→draw→AgentView::draw→ScrollbackState::prepare_layout→
+  inline_media_ffmpeg::ffmpeg_available→is_command_available→
+  which::which→std::fs::metadata→**statx 永不返回**。机制：
+  ffmpeg_available 只缓存成功、失败每帧重探（上游同形语义，注释自证），
+  WSL 无 ffmpeg 时每帧重扫全 $PATH，/mnt/c/* drvfs 9p 传输层卡顿时
+  statx 无限期挂起→事件循环主线程死在渲染路径→帧流死。修复两版：TTL
+  负缓存（v1）无效——首次探测本身阻塞、缓存来不及落；v2 探针移后台
+  线程（未决＝false、miss 每小时重武装、成功永久缓存），渲染路径零文
+  件系统探测——修复后主线程纯泊 idle（statx 消失），fmt/clippy -D
+  warnings/inline_media 单测 16/16 全绿；文件 xai-grok-pager/src/
+  inline_media_ffmpeg.rs 工作区待并批（上游继承形真产品缺陷：慢文件
+  系统上渲染路径文件系统探测冻结 UI）。**但屏幕仍 55s 逐字节冻结
+  （3/3）**：响应性探针（冻结窗后注入 Tab）5 秒零响应＝DEAD——非「等
+  待答案态合法静止」（Tab 应停泊卡片换 footer、定时器行应走秒），
+  app 循环 future 既不被定时器唤醒也不被输入唤醒＝丢失 waker 家族；
+  与首提示词停摆同形态（事件从未到达 app 循环）不同管线（这次输入＋
+  计时器全哑 vs streaming 管线被 binding epoch 丢弃）；unified 日志
+  尾仍停 turn.phase_transition(from:waiting_model)。下一单元：进入
+  流式阶段时 app 循环 waker 的持有/唤醒链对比取证（修复版二进制上
+  100% 复现、响应性三信号法已验证）。
+- **双提交溯源（派单收案）：fork 分叉引入，低优先级挂账不修**。上游
+  7bbad1596^2 全仓无项目选择器（needs_project_picker/open_project_
+  question/dispatch_project_selected 零命中，欢迎屏 Enter 是纯
+  Action(SendPrompt) 单发）；fork 机制：项目选择器在
+  dispatch_send_prompt_submission 内拦截首次提交（needs_project_
+  picker）→open_project_question 单路径同步直落 dispatch_project_
+  selected→其中再次调用 dispatch_send_prompt→prompt.submit 第二次。
+  1.2.1 的 create 守卫已在下游中和建会话危害，仅剩每次提交双 dispatch
+  的开销；prompt.submit×2 残余定性为本机制的无害外显，非独立缺陷。
 
 ## Risk
 
