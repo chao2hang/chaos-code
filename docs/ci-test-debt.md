@@ -2814,6 +2814,16 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   selected→其中再次调用 dispatch_send_prompt→prompt.submit 第二次。
   1.2.1 的 create 守卫已在下游中和建会话危害，仅剩每次提交双 dispatch
   的开销；prompt.submit×2 残余定性为本机制的无害外显，非独立缺陷。
+- **round 21＋22 权威验收通过（50219332568/b2c710006、
+  50227001176/3be127d33，均 docs-only 落账轮）：连续第 3、4 个
+  overall success，形状与 round 19/20 逐项一致**。两轮冒烟均 46/49
+  （187.82s/186.61s），失败集逐例一致＝question_tab×2＋wrap_host
+  （修复批次落地前维持，冒烟债 CI 口径 3）；两轮 macOS 均真跑全绿
+  （容量僵局解除后连续第 3、4 次稳定真跑）；windows 已知签名原样
+  （226/7 command::violation＋3377/1 cmd_prefix_prepended，非阻塞至
+  1.2.1）。round 21 验签中 GitHub API 多次 TLS 抖动、重试均恢复，判
+  定无碍。docs-only 轮全绿预期连续四次兑现，docs-only 提交的 CI 风险
+  面可视为已清零。
 
 ## Risk
 
