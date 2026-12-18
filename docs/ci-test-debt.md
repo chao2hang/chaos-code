@@ -2824,6 +2824,65 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   1.2.1）。round 21 验签中 GitHub API 多次 TLS 抖动、重试均恢复，判
   定无碍。docs-only 轮全绿预期连续四次兑现，docs-only 提交的 CI 风险
   面可视为已清零。
+- **question_tab 判定二次反转收官：冻结#2＝探针假象、waker 项退役；
+  真实根因＝两处键契约违背（均 fork 引入，上游溯源已定案），修复批
+  次定案**。撕裂写排除：phase_transition 行完整（from:waiting_model,
+  to:tool_running,phase_elapsed_ms:119），此前截断系展示侧。首停摆对照
+  （stall-forensics 屏流尾）：spinner 连续换帧＋耗时秒表走动＋
+  turn.complete 照常落盘——首停摆仅 streaming 哑（binding epoch），
+  循环/输入/定时器面全活。四轮探针链否证冻结#2：sched 主线程 50s 内
+  37Hz 活迭代（+30~45 自愿切换/s）＋reader 精确 +50/s；arm 标签 ~50
+  迭代/s（animation_tick~30＋writer_event~22）＋注入键全通；路由快照
+  Tab/Down 达 Card(Question)、全部弹层关、parked=false；qstate 卡全程
+  30fps 重绘、cursor 带随动。假象成因：响应性探针用 screen_contents()
+  （纯文本）判静止，而光标带是纯样式（背景色）变化——问题暂停期文
+  本层本就静止＝假 DEAD。判据沉淀：**屏面静止≠循环死亡（幂等重绘即
+  静止）；判 DEAD 前必须证 sched/arm 级活性；静止判别须带样式读数或
+  事件级探针，纯文本对样式级变化盲**。真实根因（WSL 修复树 --ignored
+  10.86s 双红：死于 173 行 Esc 后等 "Tab/Space:question" 超时，首步
+  光标带断言通过；屏面转储＝锚串契约逐字一致）。交付复核修正（git
+  定案）：**Esc 臂从未丢失**——if key.code == KeyCode::Esc { return
+  self.handle_card_esc(); } 在 handle_question_key 顶部为已提交存量
+  （上游同位亦有），前段「fork 丢臂」系取证阶段误诊、归因作废。真实
+  机制＝render 层栏门控缺失：Esc 停靠本身全程正确（active_pane→
+  Scrollback、panes.rs 的 Tab/Space 回卡路在、状态机无恙），但底部
+  快捷栏链（render.rs ~3296）按「question_view 存在」而非 key_owner
+  选分支——停靠后仍画聚焦卡提示、「Tab/Space:question」无处上屏；
+  上游该位置是卡体渲染、无此栏链，**栏链系 fork 中文化栏重写自带，
+  门控缺失＝fork 引入渲染层契约背离（「Enter:批准」同族第三例）**。
+  Tab 侧：上游 hint "next answer" 与其 handler 一致，fork 中文化改承
+  诺「Tab:滚动区」却仍走行走语义＝翻译引入契约背离（同族第二例）。
+  并批裁决与落地：栏按 key_owner 判归属（question 分支加
+  focused_card()==Some(BlockingCard::Question)）＋栏标签统一「滚动
+  区」（顺带消除测试侧镜像「下一个答案」与绘制链「滚动区」的存量分
+  裂）；Tab 采纳 fork 渲染承诺改停靠进入滚动区——interactions.rs 顶
+  部拦截（裸 Tab＋Navigation 才停靠、InputMode「Tab:接受」保留）；
+  BackTab 保留反向行走（无契约承诺、上游继承，记为有意保留）；Esc
+  footer 静态文案「取消选择」保留（上游动态 card_esc_hint 范式记候选
+  优化）；InputMode Esc 阶梯核对＝LeaveTextInput→
+  commit_question_freeform（保留已打文本回 Navigation），与栏
+  「Esc:返回」一致无需改动。批次构成：ffmpeg 修复＋栏门控＋Tab 停靠
+  拦截＋question_tab 双测重写（锚串契约逐字：四锚串＋[1/2]/[2/2]、
+  Esc 停靠、vim 停靠 j/k 不动卡、Tab 往返光标保持、↑/↓ 行走、Space
+  标记、二次 Tab 往返、Shift+Tab wrap 到自由行、自由行上停靠往返、→
+  跨问题、Enter 提交＋工具结果断言）＋连带单测改写（tab_parks 新、
+  arrow_keys_walk 替代 tab_wraps、「下一个答案」断言 8 处随标签统一）
+  ＋CHANGELOG 两条（Esc 归因按本修正改写）；waker 修复项退役。连带
+  存量修复：harness src/pty.rs 无条件导入 cfg(unix) 的
+  process_has_exited_without_reap（CI 看门狗提交引入，CI 只跑 Linux
+  未暴露、Windows 侧 harness lib 自彼时起编译必红）已拆分导入＋cfg
+  门控。新发现（候选新单元）：**Windows 本机 PTY 套件整体空渲染**
+  ——本机任何 PTY 测试（含 CI 绿的 tab_focuses 邻居）子进程 20s 零
+  字节输出（running 但无渲染），与本次改动无关（全在欢迎屏之后）、
+  早前轮次 Windows PTY 曾绿，归因候选＝后续某提交或本机环境。次级发现（后续优化轮候选）：
+  问题卡等待期 30fps 空转燃烧——tool_running 使 TickDemand::Fast 持
+  续武装、卡每秒重绘 ~30 次＋writer ~22 payload/s 而视觉全静，候选
+  ＝awaiting-answer 期 tick 需求降 None/Slow。资产：~/qsched{,2,3,4}-
+  forensics、~/card-freeze-forensics、%TEMP% 探针脚本。整批权威验证
+  （WSL）全绿：fmt --check 干净、clippy -D warnings 干净、单测全过
+  （含 pager lib 10405 例）、bin 构建过、**全量 PTY 冒烟 49 passed/
+  0 failed/257.41s——question_tab×2 转绿、本地全量首次满分**，待 CI
+  收证。
 
 ## Risk
 

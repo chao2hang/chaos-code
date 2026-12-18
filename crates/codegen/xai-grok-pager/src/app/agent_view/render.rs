@@ -191,11 +191,11 @@ impl AgentView {
             }
             QuestionFocus::InputMode => vec![HintItem::new(key!(Enter), "提交"), esc],
             QuestionFocus::Navigation if qv.is_prompt_blocked() => {
-                vec![HintItem::new(key!(Tab), "下一个答案"), esc]
+                vec![HintItem::new(key!(Tab), "滚动区"), esc]
             }
             QuestionFocus::Navigation => {
                 vec![
-                    HintItem::new(key!(Tab), "下一个答案"),
+                    HintItem::new(key!(Tab), "滚动区"),
                     esc,
                     HintItem::new(key!('X'), "关闭"),
                 ]
@@ -3296,7 +3296,11 @@ impl AgentView {
                     .with_pending(pending_hint)
                     .render(layout.shortcuts, buf);
             }
-        } else if let Some(ref qv) = self.question_view {
+        // Parked cards keep drawing, but the bar names whoever owns the keys: while the scrollback
+        // holds them, the pane hints (carrying the card's Tab/Space way-back hint) render instead
+        } else if self.focused_card() == Some(BlockingCard::Question)
+            && let Some(ref qv) = self.question_view
+        {
             use crate::views::question_view::QuestionFocus;
             use crate::views::shortcuts_bar::HintItem;
             let hints = match qv.focus {

@@ -467,7 +467,7 @@ fn blocked_prompt_card_refuses_skip() {
         "the hard-modal card must not hint a dismiss it refuses, got {labels:?}"
     );
     assert!(
-        labels.contains(&"下一个答案".to_string()),
+        labels.contains(&"滚动区".to_string()),
         "this probe must be looking at the focused card's own footer, got {labels:?}"
     );
 

@@ -328,12 +328,23 @@ impl AgentView {
         self.last_prompt_click_ms = None;
     }
     /// Handle key input when the question view is active.
-    /// **Navigation**: j/k move the cursor between answers and Tab/Shift+Tab walk the same rows in a loop.
+    /// **Navigation**: j/k and ↑/↓ move the cursor between answers, Shift+Tab walks the rows backwards, Tab parks the card behind the scrollback.
     /// Space toggles, Enter advances or edits freeform, h/l/[/] cycle questions, 1-9/a-f jump and toggle.
     pub(super) fn handle_question_key(&mut self, key: &KeyEvent) -> InputOutcome {
         use crate::views::question_view::{CursorMotion, QuestionFocus};
         if key.code == KeyCode::Esc {
             return self.handle_card_esc();
+        }
+        // The bar promises `Tab:滚动区`: park the card behind the scrollback (Shift+Tab keeps the upstream backward walk)
+        if key.code == KeyCode::Tab
+            && key.modifiers.is_empty()
+            && self
+                .question_view
+                .as_ref()
+                .is_some_and(|qv| qv.focus == QuestionFocus::Navigation)
+        {
+            self.park_focused_card();
+            return InputOutcome::Changed;
         }
         let Some(ref mut qv) = self.question_view else {
             return InputOutcome::Unchanged;
@@ -2404,34 +2415,52 @@ mod question_answer_focus_tests {
             .map(|hint| hint.label.to_string())
             .collect()
     }
+    /// Tab parks the card behind the scrollback (the bar's `Tab:滚动区` promise); it no longer walks the answers.
     #[test]
-    fn tab_stays_inside_the_current_question() {
+    fn tab_parks_the_card_behind_the_scrollback() {
         let mut agent = make_agent();
         open_two_questions(&mut agent);
-        let mut visited = vec![stop(&agent)];
-        for _ in 0..6 {
-            tab(&mut agent);
-            visited.push(stop(&agent));
-        }
+        tab(&mut agent);
         assert_eq!(
-            visited,
-            vec![(0, 0), (0, 1), (0, 2), (0, 0), (0, 1), (0, 2), (0, 0)],
-            "Tab loops over question 1's answers; question 2 is only reachable with h/l"
+            stop(&agent),
+            (0, 0),
+            "parking never moves the answer cursor"
         );
         assert_eq!(
             agent.active_pane,
+            AgentPane::Scrollback,
+            "the scrollback owns the keyboard"
+        );
+        let registry = ActionRegistry::defaults();
+        let _ = agent
+            .handle_scrollback_key(&KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE), &registry);
+        assert_eq!(
+            agent.active_pane,
             AgentPane::Prompt,
-            "the card keeps the keyboard the whole way round"
+            "Tab hands the keyboard back"
+        );
+        assert_eq!(
+            stop(&agent),
+            (0, 0),
+            "the cursor resumes where it was parked"
         );
     }
+    /// Arrow keys walk the answers, clamping at both ends (only Shift+Tab wraps).
     #[test]
-    fn tab_wraps_within_a_single_question() {
+    fn arrow_keys_walk_the_answers_without_wrapping() {
         let mut agent = make_agent();
-        open_question(&mut agent, false);
-        for expected in [1, 2, 0] {
-            tab(&mut agent);
-            assert_eq!(stop(&agent), (0, expected));
-        }
+        open_two_questions(&mut agent);
+        press(&mut agent, KeyCode::Down, KeyModifiers::NONE);
+        assert_eq!(stop(&agent), (0, 1));
+        press(&mut agent, KeyCode::Down, KeyModifiers::NONE);
+        assert_eq!(stop(&agent), (0, 2), "Down reaches the freeform row");
+        press(&mut agent, KeyCode::Down, KeyModifiers::NONE);
+        assert_eq!(stop(&agent), (0, 2), "Down clamps at the last row");
+        press(&mut agent, KeyCode::Up, KeyModifiers::NONE);
+        assert_eq!(stop(&agent), (0, 1));
+        press(&mut agent, KeyCode::Up, KeyModifiers::NONE);
+        press(&mut agent, KeyCode::Up, KeyModifiers::NONE);
+        assert_eq!(stop(&agent), (0, 0), "Up clamps at the first row");
         assert_eq!(agent.active_pane, AgentPane::Prompt);
     }
     /// Both Shift+Tab encodings terminals emit walk the answers backwards.
@@ -2443,7 +2472,7 @@ mod question_answer_focus_tests {
         ] {
             let mut agent = make_agent();
             open_two_questions(&mut agent);
-            tab(&mut agent);
+            press(&mut agent, KeyCode::Down, KeyModifiers::NONE);
             assert_eq!(stop(&agent), (0, 1), "parked on the second answer");
             press(&mut agent, code, modifiers);
             assert_eq!(
@@ -2474,17 +2503,24 @@ mod question_answer_focus_tests {
         );
         assert_eq!(agent.active_pane, AgentPane::Prompt);
     }
+    /// No free-text row: walking still only visits the options (BackTab wraps back onto the last one).
     #[test]
-    fn tab_skips_the_free_text_row_when_the_card_has_none() {
+    fn walking_skips_the_free_text_row_when_the_card_has_none() {
         let mut agent = make_agent();
         open_question(&mut agent, true);
-        tab(&mut agent);
+        press(&mut agent, KeyCode::Down, KeyModifiers::NONE);
         assert_eq!(stop(&agent), (0, 1), "two options, so one step");
-        tab(&mut agent);
+        press(&mut agent, KeyCode::BackTab, KeyModifiers::NONE);
         assert_eq!(
             stop(&agent),
             (0, 0),
-            "the last option wraps to the first when there is no free-text row"
+            "BackTab steps back to the first option"
+        );
+        press(&mut agent, KeyCode::BackTab, KeyModifiers::NONE);
+        assert_eq!(
+            stop(&agent),
+            (0, 1),
+            "before the first option, BackTab wraps to the last when there is no free-text row"
         );
     }
     #[test]
@@ -2551,18 +2587,18 @@ mod question_answer_focus_tests {
         );
         assert_eq!(agent.active_pane, AgentPane::Prompt);
     }
-    /// The reported symptom was the bar promising one thing while Tab did another, so the bar must name the walk at every stop.
+    /// The reported symptom was the bar promising one thing while the key did another, so the bar must name the Tab park at every stop.
     #[test]
-    fn shortcut_hints_name_the_answer_walk() {
+    fn shortcut_hints_name_the_tab_park() {
         let mut agent = make_agent();
         open_two_questions(&mut agent);
-        for step in 0..7 {
+        for step in 0..3 {
             let hints = hint_labels(&agent);
             assert!(
-                hints.contains(&"下一个答案".to_string()),
-                "step {step}: the bar advertises the answer walk, got {hints:?}"
+                hints.contains(&"滚动区".to_string()),
+                "step {step}: the bar advertises the Tab park, got {hints:?}"
             );
-            tab(&mut agent);
+            press(&mut agent, KeyCode::Down, KeyModifiers::NONE);
         }
     }
 }

@@ -5,6 +5,15 @@ use crate::prompt_images::InlineMediaInfo;
 pub const FFMPEG_HINT_TEXT: &str = "Install ffmpeg to view inline";
 
 /// Caches the first success and keeps re-probing failures, so installing ffmpeg mid-session recovers posters.
+///
+/// The probe runs on a background thread and this call never blocks: the render
+/// path reaches it from `ScrollbackState::prepare_layout` on every frame, and
+/// the probe is a full `$PATH` scan (`which::which`) — one stalled `statx`
+/// anywhere on `$PATH` (WSL `/mnt` drvfs, NFS, a wedged FUSE mount) parked the
+/// whole event loop inside the syscall and froze the UI mid-frame (the
+/// 2026-12-18 question-card freeze). Until the background probe answers, the
+/// answer is `false` (no inline posters); a mid-session install still recovers
+/// posters once the probe lands, and a miss re-arms at most hourly.
 pub fn ffmpeg_available() -> bool {
     #[cfg(test)]
     if let Some(v) = TEST_FFMPEG_OVERRIDE.with(|c| c.get()) {
@@ -13,16 +22,42 @@ pub fn ffmpeg_available() -> bool {
 
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    static FOUND: AtomicBool = AtomicBool::new(false);
-    if FOUND.load(Ordering::Relaxed) {
-        return true;
+    enum Probe {
+        Unresolved,
+        Found,
+        MissedAt(std::time::Instant),
+    }
+    static STATE: std::sync::Mutex<Probe> = std::sync::Mutex::new(Probe::Unresolved);
+    static PROBE_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
+
+    {
+        let mut state = STATE.lock().expect("ffmpeg probe lock");
+        match *state {
+            Probe::Found => return true,
+            Probe::MissedAt(at) if at.elapsed() < std::time::Duration::from_secs(3600) => {
+                return false;
+            }
+            _ => {}
+        }
     }
 
-    let available = xai_grok_config::shell::is_command_available("ffmpeg");
-    if available {
-        FOUND.store(true, Ordering::Relaxed);
+    // Arm one background probe; the caller gets the current (not-yet) answer.
+    if !PROBE_IN_FLIGHT.swap(true, Ordering::Relaxed) {
+        std::thread::Builder::new()
+            .name("ffmpeg-probe".into())
+            .spawn(|| {
+                let available = xai_grok_config::shell::is_command_available("ffmpeg");
+                let mut state = STATE.lock().expect("ffmpeg probe lock");
+                if available {
+                    *state = Probe::Found;
+                } else {
+                    *state = Probe::MissedAt(std::time::Instant::now());
+                }
+                PROBE_IN_FLIGHT.store(false, Ordering::Relaxed);
+            })
+            .expect("spawn ffmpeg probe");
     }
-    available
+    false
 }
 
 #[cfg(test)]

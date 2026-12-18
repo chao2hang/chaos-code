@@ -309,13 +309,13 @@ fn cancel_turn_panel_parks_and_returns_like_the_others() {
 fn a_parked_card_contributes_one_route_back() {
     let mut agent = make_agent();
     open_question(&mut agent);
-    assert!(hint_labels(&agent).contains(&"下一个答案".to_string()));
+    assert!(hint_labels(&agent).contains(&"滚动区".to_string()));
 
     agent.active_pane = AgentPane::Scrollback;
     let hints = agent.current_shortcut_hints(&ActionRegistry::defaults());
     let labels: Vec<String> = hints.iter().map(|h| h.label.to_string()).collect();
     assert!(
-        !labels.contains(&"下一个答案".to_string()),
+        !labels.contains(&"滚动区".to_string()),
         "parked, the card's own keys leave the bar, got {labels:?}"
     );
     assert_eq!(
@@ -350,7 +350,7 @@ fn the_bar_follows_the_router_when_two_cards_are_open() {
 
     let labels = hint_labels(&agent);
     assert!(
-        labels.contains(&"下一个选择".to_string()) && !labels.contains(&"下一个答案".to_string()),
+        labels.contains(&"下一个选择".to_string()) && !labels.contains(&"滚动区".to_string()),
         "the cancel-turn panel takes the keys, so it takes the bar too, got {labels:?}"
     );
 
@@ -379,7 +379,7 @@ fn elicitation_shares_the_question_layer_under_cancel_turn() {
     assert_eq!(agent.focused_card(), Some(BlockingCard::Question));
     let labels = hint_labels(&agent);
     assert!(
-        labels.contains(&"下一个答案".to_string()),
+        labels.contains(&"滚动区".to_string()),
         "the bar must name the question the user can see, got {labels:?}"
     );
 
@@ -392,7 +392,7 @@ fn elicitation_shares_the_question_layer_under_cancel_turn() {
     assert_eq!(agent.focused_card(), Some(BlockingCard::CancelTurn));
     let labels = hint_labels(&agent);
     assert!(
-        labels.contains(&"下一个选择".to_string()) && !labels.contains(&"下一个答案".to_string()),
+        labels.contains(&"下一个选择".to_string()) && !labels.contains(&"滚动区".to_string()),
         "the cancel-turn panel takes the keys, so it takes the bar too, got {labels:?}"
     );
 
@@ -494,7 +494,7 @@ fn plan_approval_takes_the_bar_wherever_it_takes_the_keys() {
     assert_eq!(agent.focused_card(), None, "so no card is taking keys");
     let labels = hint_labels(&agent);
     assert!(
-        !labels.contains(&"下一个答案".to_string()),
+        !labels.contains(&"滚动区".to_string()),
         "and the bar must not advertise the question card's walk, got {labels:?}"
     );
     assert!(
@@ -558,7 +558,7 @@ fn a_card_under_any_open_line_viewer_does_not_take_the_bar() {
     assert!(agent.line_viewer.is_some(), "the preview is open");
     assert_eq!(agent.key_owner(), KeyOwner::LineViewer);
     assert!(
-        !hint_labels(&agent).contains(&"下一个答案".to_string()),
+        !hint_labels(&agent).contains(&"滚动区".to_string()),
         "the bar must not advertise a walk the viewer would swallow"
     );
 }
@@ -937,17 +937,29 @@ fn vim_mode_focused_card_keeps_the_tab_contract() {
         "j walks the answer rows while the card holds the keyboard"
     );
     press(&mut agent, KeyCode::Tab, KeyModifiers::NONE);
-    // Two options and a freeform row, so Tab from option 1 lands on the freeform row (2)
-    assert_eq!(question_cursor(&agent), 2, "Tab still walks answers");
+    assert_eq!(
+        question_cursor(&agent),
+        1,
+        "Tab parks, it never walks answers"
+    );
+    assert_eq!(
+        agent.active_pane,
+        AgentPane::Scrollback,
+        "Tab parks the card behind the scrollback"
+    );
+    press(&mut agent, KeyCode::Tab, KeyModifiers::NONE);
     assert_eq!(
         agent.active_pane,
         AgentPane::Prompt,
-        "Tab never parks the card"
+        "Tab hands the keyboard back"
+    );
+    assert_eq!(
+        question_cursor(&agent),
+        1,
+        "the cursor resumes where it was parked"
     );
 
-    // Leave freeform with an arrow (a letter would enter InputMode), then `l` must still switch questions under vim mode
-    press(&mut agent, KeyCode::Up, KeyModifiers::NONE);
-    assert_eq!(question_cursor(&agent), 1);
+    // `l` must still switch questions under vim mode
     press(&mut agent, KeyCode::Char('l'), KeyModifiers::NONE);
     assert_eq!(
         question_tab(&agent),

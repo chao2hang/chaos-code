@@ -1,7 +1,8 @@
 // Per-test-case module for the `pty_e2e` integration test crate.
 //
-// Regression pin: Tab inside the `ask_user_question` card used to hand focus to the scrollback
-// The card stayed drawn and the shortcuts bar kept advertising card keys
+// Regression pin: the question card's footer and shortcuts bar promise the fork's key contract
+// (`↑/↓ navigate`, `Esc:取消选择`, `Tab:滚动区`, `Shift+x:关闭`), so Tab parks the card behind
+// the scrollback and Tab/Space bring it back — not upstream's Tab-walks-answers semantics.
 #[allow(unused_imports)]
 use super::common::*;
 
@@ -22,10 +23,18 @@ const DONE_SENTINEL: &str = "QUESTIONTABDONE";
 const TAB: &[u8] = b"\t";
 /// `BackTab`, the xterm encoding of Shift+Tab.
 const SHIFT_TAB: &[u8] = b"\x1b[Z";
+const UP: &[u8] = b"\x1b[A";
+const DOWN: &[u8] = b"\x1b[B";
 const RIGHT: &[u8] = b"\x1b[C";
 const ESC: &[u8] = b"\x1b";
 
-const FOCUSED_HINT: &str = "Tab:next answer";
+/// The card body's own footer advertises arrow navigation.
+const NAV_HINT: &str = "↑/↓ navigate";
+/// The shortcuts bar's focused-card contract.
+const FOCUSED_ESC_HINT: &str = "Esc:取消选择";
+const FOCUSED_TAB_HINT: &str = "Tab:滚动区";
+const FOCUSED_CLOSE_HINT: &str = "Shift+x:关闭";
+/// The scrollback's bar while a card is parked there: the way back onto the card.
 const PARKED_HINT: &str = "Tab/Space:question";
 
 fn ask_user_question_args() -> String {
@@ -37,7 +46,7 @@ fn ask_user_question_args() -> String {
                 "question": FIRST_QUESTION,
                 "options": [
                     option(FIRST_ROWS[0], "Implement features or fix bugs"),
-                    option(FIRST_ROWS[1], "Understand how things work"),
+                    option(FIRST_ROWS[1], "Understand things work"),
                     option(FIRST_ROWS[2], "Track down a flake"),
                 ],
             },
@@ -112,7 +121,7 @@ fn string_leaves(value: &serde_json::Value, out: &mut Vec<String>) {
     }
 }
 
-/// Drive the full Tab / Esc / answer-walk contract on a live `ask_user_question` card.
+/// Drive the fork's question-card key contract on a live `ask_user_question` card.
 /// `vim_mode` only changes the seed config; the contract is the same.
 async fn assert_question_tab_contract(vim_mode: bool) {
     let content = ContentController::start().await.expect("start content");
@@ -165,14 +174,25 @@ async fn assert_question_tab_contract(vim_mode: bool) {
         FIRST_ROWS[0],
         "card opens on the first answer",
     );
+
+    // The card body and the shortcuts bar advertise the focused-card contract
+    for anchor in [
+        NAV_HINT,
+        FOCUSED_ESC_HINT,
+        FOCUSED_TAB_HINT,
+        FOCUSED_CLOSE_HINT,
+    ] {
+        expect_text(&mut harness, anchor, "the focused card advertises its keys");
+    }
     write_screen_dump_if_requested(&harness, &dump("00_card_open"));
 
+    // Esc parks the card: it stays drawn, the bar names the way back, and the focused keys stop being advertised
     harness.inject_keys(ESC).expect("Esc parks the card");
     harness
         .wait_for_text(PARKED_HINT, Duration::from_secs(10))
         .expect("the bar names the way back into the parked card");
     assert!(
-        !harness.contains_text(FOCUSED_HINT),
+        !harness.contains_text(FOCUSED_TAB_HINT),
         "a parked card must not keep advertising keys it will not receive\nscreen:\n{}",
         harness.screen_contents()
     );
@@ -202,52 +222,46 @@ async fn assert_question_tab_contract(vim_mode: bool) {
         );
     }
 
+    // Tab hands the keyboard back; the cursor resumes where it was parked
     harness.inject_keys(TAB).expect("Tab back into the card");
     harness
-        .wait_for_text(FOCUSED_HINT, Duration::from_secs(10))
+        .wait_for_text(FOCUSED_TAB_HINT, Duration::from_secs(10))
         .expect("Tab hands the keyboard back");
     expect_cursor_row(
         &mut harness,
         FIRST_ROWS[0],
-        "the walk resumes where it was parked",
+        "the cursor resumes where it was parked",
     );
 
-    // Focused j walks answers the same way as Tab; vim mode must not steal it
-    harness.inject_keys(b"j").expect("focused j");
-    expect_cursor_row(
-        &mut harness,
-        FIRST_ROWS[1],
-        "focused j walks the next answer",
-    );
-    harness.inject_keys(b"k").expect("focused k");
-    expect_cursor_row(&mut harness, FIRST_ROWS[0], "focused k walks back");
+    // ↑/↓ walk the answers (the card body's advertised navigation)
+    harness.inject_keys(DOWN).expect("↓ walks answers");
+    expect_cursor_row(&mut harness, FIRST_ROWS[1], "↓ walks to the second answer");
+    harness.inject_keys(DOWN).expect("↓ walks answers");
+    expect_cursor_row(&mut harness, FIRST_ROWS[2], "↓ walks to the third answer");
+    harness.inject_keys(UP).expect("↑ walks back");
+    expect_cursor_row(&mut harness, FIRST_ROWS[1], "↑ walks back");
+    harness.inject_keys(UP).expect("↑ walks back");
+    expect_cursor_row(&mut harness, FIRST_ROWS[0], "↑ returns to the first answer");
 
     harness.inject_keys(b" ").expect("Space marks the answer");
 
-    for (step, expected) in FIRST_ROWS.iter().enumerate().skip(1) {
-        harness.inject_keys(TAB).expect("Tab");
-        expect_cursor_row(&mut harness, expected, &format!("Tab #{step}"));
-    }
-    write_screen_dump_if_requested(&harness, &dump("01_first_question_walked"));
-
-    harness.inject_keys(TAB).expect("Tab off the last answer");
+    // The Tab cycle is a park round-trip, not a walk: focus→park→focus leaves the cursor untouched
+    harness.inject_keys(TAB).expect("Tab parks the card again");
+    harness
+        .wait_for_text(PARKED_HINT, Duration::from_secs(10))
+        .expect("the second park names the way back too");
+    harness.inject_keys(TAB).expect("Tab back into the card");
+    harness
+        .wait_for_text(FOCUSED_TAB_HINT, Duration::from_secs(10))
+        .expect("the card regains the keyboard");
     expect_cursor_row(
         &mut harness,
         FIRST_ROWS[0],
-        "Tab past the last answer wraps to the first",
+        "the park round-trip never moves the cursor",
     );
-    expect_text(
-        &mut harness,
-        "[1/2]",
-        "the walk never leaves the question on screen",
-    );
-    write_screen_dump_if_requested(&harness, &dump("02_wrapped_to_first"));
-    assert!(
-        harness.contains_text(FOCUSED_HINT),
-        "the card still owns the keyboard after the wrap\nscreen:\n{}",
-        harness.screen_contents()
-    );
+    write_screen_dump_if_requested(&harness, &dump("01_park_round_trip"));
 
+    // Shift+Tab still walks backwards, wrapping at both ends
     harness
         .inject_keys(SHIFT_TAB)
         .expect("Shift+Tab wraps back");
@@ -256,20 +270,36 @@ async fn assert_question_tab_contract(vim_mode: bool) {
         FIRST_ROWS[3],
         "before the first answer, Shift+Tab wraps to the last",
     );
-    expect_text(&mut harness, "[1/2]", "and still inside question 1");
-    write_screen_dump_if_requested(&harness, &dump("03_wrapped_to_last"));
+    expect_text(
+        &mut harness,
+        "[1/2]",
+        "the walk never leaves the question on screen",
+    );
+
+    // Parking works from any row, and the freeform row keeps the cursor across the park
+    harness
+        .inject_keys(TAB)
+        .expect("Tab parks from the freeform row too");
+    harness
+        .wait_for_text(PARKED_HINT, Duration::from_secs(10))
+        .expect("parking works from any row");
+    harness.inject_keys(TAB).expect("Tab back into the card");
+    harness
+        .wait_for_text(FOCUSED_TAB_HINT, Duration::from_secs(10))
+        .expect("the card regains the keyboard");
+    expect_cursor_row(
+        &mut harness,
+        FIRST_ROWS[3],
+        "the cursor stays on the freeform row across the park",
+    );
+    write_screen_dump_if_requested(&harness, &dump("02_wrapped_to_last"));
 
     harness.inject_keys(RIGHT).expect("→ to question 2");
     expect_cursor_row(&mut harness, SECOND_ROWS[0], "→ crosses into question 2");
     expect_text(&mut harness, "[2/2]", "→ moves between questions, not Tab");
-    write_screen_dump_if_requested(&harness, &dump("04_second_question"));
 
-    harness.inject_keys(TAB).expect("Tab");
-    expect_cursor_row(
-        &mut harness,
-        SECOND_ROWS[1],
-        "the walk resumes inside question 2",
-    );
+    harness.inject_keys(DOWN).expect("↓ walks question 2");
+    expect_cursor_row(&mut harness, SECOND_ROWS[1], "↓ walks inside question 2");
     harness.inject_keys(b"\r").expect("submit answers");
     harness
         .wait_for_text(DONE_SENTINEL, Duration::from_secs(30))
@@ -304,7 +334,7 @@ async fn question_tab_cycles_answers() {
     assert_question_tab_contract(false).await;
 }
 
-/// Same contract under `[ui].vim_mode = true`: focused j/k walk answers, Esc parks, parked j/k stay on the scrollback, Tab returns, wrap and submit.
+/// Same contract under `[ui].vim_mode = true`: arrows walk answers, Esc parks, parked j/k stay on the scrollback, Tab cycles, wrap and submit.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "PTY e2e; run the owning pty_e2e_* Cargo test with --ignored (see Cargo.toml)"]
 async fn question_tab_cycles_answers_in_vim_mode() {
