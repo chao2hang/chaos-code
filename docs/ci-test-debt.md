@@ -2706,6 +2706,28 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   器、光标带等 volatile 像素或转储逐字节比对；帧流冻结或渲染遮挡下键位
   假设不可判定，渲染层表象会把根因带偏到键路/契约层。本批两处修复前探针
   三源取证定谳、修复后真机 PTY 转绿收口，即该判据的执行样本。
+- **writer_blocked 收案（债集 10→3，CI 收证待 round 19）：根因翻案——
+  spawn 差异理论证伪，真因是哨兵匹配层级错位**。诊断 run 里直连 spawn 的
+  pager 完美渲染欢迎屏（完整启动序列＋中文欢迎艺术字 30KB/4s），
+  respond_to_queries/cwd/参数差异面全部排除；真因：欢迎屏以光标定位转义
+  逐格绘制（字节流形如「退 ESC[17;60H 出」），哨兵在裸字节流里永不连续
+  ——harness 路径经屏幕跟踪器（终端模拟拼装）能匹配，直连 tap 的裸字节
+  匹配 45s 永假阴性，round 17 CI 挂点「welcome screen never rendered」
+  与此同源。修复：tap 的 wait_for_bytes 加 escape-stripped 视图
+  （strip_ansi 剥 CSI/OSC/DCS 后重扫，原始匹配保留在前）；改动全部在
+  测试文件私有作用域，harness 共享路径与 wrap 族裸字节哨兵零波及。判据
+  沉淀：**哨兵匹配的层级必须与采集层级一致**——屏幕态哨兵配屏幕跟踪器，
+  字节流哨兵配裸流；跨层匹配是把渲染问题误诊成启动问题的标准路径。
+- **question_tab 取证中段更新：「渲染冻结」升格「冻结 vs 延迟崩溃」二分
+  假说**。两轮符号化捕获受挫（v1 捕获窗被并行任务污染、v3 pgrep 全程
+  未见探针 pager），但 v1 的 /proc/<pid>/environ 在 +33s 消失——早于
+  55s 探针窗终点：若 pager 在卡片挂出 ~25-30s 后崩溃（SIGSEGV/abort），
+  屏幕跟踪器持死前最后一帧、baseline==after 成立（frozen=true 与崩溃
+  兼容）、计时器凝固、round 17 失败断言 process running:true 是 +10s
+  时点（崩溃前）。下一单元首验：逐秒存活曲线，首选用 child.try_wait()
+  轮询——崩溃中途返回真实退出状态、冻结全程 None，一次观测直接二分并
+  顺带拿退出码，比 /proc 存在性采样无 pid 歧义；冻结活进程＝渲染管线
+  死锁，崩溃死屏＝卡片代码段延迟崩溃，两者修复路径完全不同。
 
 ## Risk
 

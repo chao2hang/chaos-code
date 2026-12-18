@@ -51,11 +51,71 @@ impl PtyTap {
                 if output.windows(needle.len()).any(|w| w == needle.as_bytes()) {
                     return true;
                 }
+                // The welcome text draws with cursor moves between its cells
+                // (`退 ESC[17;60H 出`), so a raw byte scan never sees the
+                // sentinel contiguous — the harness paths match through the
+                // screen tracker, but this tap sees the raw stream. Retry the
+                // match against an escape-stripped view of the same bytes.
+                let stripped = strip_ansi(&output);
+                if stripped
+                    .windows(needle.len())
+                    .any(|w| w == needle.as_bytes())
+                {
+                    return true;
+                }
             }
             std::thread::sleep(Duration::from_millis(100));
         }
         false
     }
+}
+
+/// Remove ANSI escape sequences (CSI, OSC, DCS) so a text needle can match
+/// across the cursor-positioning moves the renderer inserts between cells.
+fn strip_ansi(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == 0x1b && i + 1 < bytes.len() {
+            match bytes[i + 1] {
+                b'[' => {
+                    // CSI: ESC [ params.. final byte (@-~).
+                    i += 2;
+                    while i < bytes.len() && !(0x40..=0x7e).contains(&bytes[i]) {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+                b']' => {
+                    // OSC: ESC ] payload BEL or ESC \.
+                    i += 2;
+                    while i < bytes.len() && bytes[i] != 0x07 {
+                        if bytes[i] == 0x1b && i + 1 < bytes.len() && bytes[i + 1] == b'\\' {
+                            i += 1;
+                            break;
+                        }
+                        i += 1;
+                    }
+                    i += 1;
+                }
+                b'P' => {
+                    // DCS: ESC P payload ESC \.
+                    i += 2;
+                    while i + 1 < bytes.len() && !(bytes[i] == 0x1b && bytes[i + 1] == b'\\') {
+                        i += 1;
+                    }
+                    i += 2;
+                }
+                _ => {
+                    i += 1;
+                }
+            }
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    out
 }
 
 /// Regression test for the blocked-tty mid-turn freeze: pre-fix, a terminal that stopped reading
