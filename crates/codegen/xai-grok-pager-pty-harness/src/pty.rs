@@ -4,6 +4,8 @@ use std::ffi::OsStr;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::sync::mpsc;
+#[cfg(windows)]
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
@@ -159,6 +161,15 @@ impl PtyController {
                 sandbox.apply_to_command_builder(&mut cmd);
             }
             crate::pty_spawn::apply_child_env(&mut cmd, env);
+            // The harness's screen is a full-glyph terminal (alacritty-based), but a bare ConPTY
+            // carries no terminal-brand env, so the pager's legacy-ConHost default-deny would swap
+            // the chrome glyphs (❯ → >) and break e2e anchors. Opt the harness into fancy glyphs
+            // through the pager's own QA escape hatch, unless the caller pinned the value.
+            if !env.iter().any(|op| {
+                matches!(op, EnvOp::Set(k, _) if k.to_str() == Some("GROK_FORCE_LEGACY_CONSOLE"))
+            }) {
+                cmd.env("GROK_FORCE_LEGACY_CONSOLE", "false");
+            }
             #[allow(clippy::disallowed_methods)]
             pair.slave.spawn_command(cmd)?
         };
@@ -174,8 +185,23 @@ impl PtyController {
         drop(pair.slave);
 
         let reader = pair.master.try_clone_reader()?;
-        let writer = pair.master.take_writer()?;
-        let reader_rx = spawn_reader(reader);
+        let raw_writer = pair.master.take_writer()?;
+        // Windows ConPTY emits a DSR cursor query (`ESC 6n`) at session start and passes no child
+        // output through until the connected terminal answers with a cursor-position report; a
+        // bare pipe reader never answers, so the reader thread doubles as the terminal's
+        // responder (see [`spawn_reader`]). portable-pty exposes a single writer handle, so the
+        // controller's `inject_keys` and the responder share it behind a mutex.
+        #[cfg(windows)]
+        let (writer, responder): (Box<dyn Write + Send>, Option<Box<dyn Write + Send>>) = {
+            let shared = SharedWriteHandle(Arc::new(Mutex::new(raw_writer)));
+            (
+                Box::new(shared.clone()) as Box<dyn Write + Send>,
+                Some(Box::new(shared) as Box<dyn Write + Send>),
+            )
+        };
+        #[cfg(not(windows))]
+        let (writer, responder) = (raw_writer, None);
+        let reader_rx = spawn_reader(reader, responder);
 
         Ok(Self {
             child,
@@ -565,9 +591,44 @@ fn set_operations<'a>(env: &'a [(&'a str, &'a str)]) -> Vec<EnvOp<'a>> {
         .collect()
 }
 
+/// A `Box<dyn Write>` shared between the controller's `inject_keys` and the reader thread's
+/// ConPTY DSR responder. Concurrent writers must be serialized, and portable-pty's master
+/// exposes only one writer handle, so the responder and the controller each hold a clone of
+/// this adapter over the same underlying writer.
+#[cfg(windows)]
+#[derive(Clone)]
+struct SharedWriteHandle(Arc<Mutex<Box<dyn Write + Send>>>);
+#[cfg(windows)]
+impl Write for SharedWriteHandle {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .flush()
+    }
+}
+
+/// True when the chunk carries a DSR cursor query (`ESC [ 6 n`), the sequence ConPTY
+/// passes through to the connected terminal at session start.
+fn contains_cpr_query(chunk: &[u8]) -> bool {
+    chunk.windows(4).any(|w| w == b"\x1b[6n")
+}
+
 /// Spawn a background thread that reads from the PTY master and sends chunks over an `mpsc` channel.
 /// The reader is blocking (WezTerm pattern), so it must live on its own thread.
-fn spawn_reader(mut reader: Box<dyn Read + Send>) -> mpsc::Receiver<Vec<u8>> {
+/// On Windows the thread also answers the ConPTY startup DSR with a home-position CPR
+/// (`ESC [ 1 ; 1 R`), the minimal-terminal role: without that answer conhost passes nothing
+/// through and every native spawn renders empty.
+fn spawn_reader(
+    mut reader: Box<dyn Read + Send>,
+    mut responder: Option<Box<dyn Write + Send>>,
+) -> mpsc::Receiver<Vec<u8>> {
     let (tx, rx) = mpsc::channel();
     std::thread::Builder::new()
         .name("pty-reader".into())
@@ -577,6 +638,15 @@ fn spawn_reader(mut reader: Box<dyn Read + Send>) -> mpsc::Receiver<Vec<u8>> {
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
+                        if let Some(w) = responder.as_mut()
+                            && contains_cpr_query(&buf[..n])
+                        {
+                            // Answer every DSR, not just the startup one: a terminal always
+                            // answers. Write failures leave the stream alone; the response is
+                            // best-effort, never a panic site.
+                            let _ = w.write_all(b"\x1b[1;1R");
+                            let _ = w.flush();
+                        }
                         if tx.send(buf[..n].to_vec()).is_err() {
                             break;
                         }

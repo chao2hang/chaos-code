@@ -2922,6 +2922,57 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   生产前）；门禁语义入账：基线 tsv 外的增量一律先修后并。macos 容量
   取消第 6 次（零步），因修复提交在即（自然重摇）跳过手动重掷；
   windows 已知签名原样（226/7＋3377/1）。
+- **round 25 裁决（run 50304731620，56fa9eadc census 修复轮）：七
+  实质腿全绿＝census 修复获 CI 确认（workflows present 转绿、expect
+  基线恢复）；冒烟 48/49 维持（question_tab×2 绿、wrap_host
+  CI-only）；windows 已知签名原样（226/7＋3377/1）**。macos 容量取
+  消第 7 次（零步）——**overall `failure` 翻盘点定案：windows 系
+  continue-on-error 不翻盘（19-23 五轮 windows 红而 overall
+  success），macos 零步取消才翻 overall（18/24/25 三轮同形，24 轮
+  workflows 红与 25 轮全绿的对照排除门禁因素）**；按既定程序对该
+  job 补一次 rerun：重掷入队后仍零步容量取消（第 8 次），一次重掷
+  已耗、按程序收案待下批推送自然重摇。冒烟债终态维持：48/49，唯一
+  红＝wrap_host（CI-only）。
+- **空渲染单元收案：根因双链闭环——主因＝ConPTY DSR 握手停等
+  （Windows 11 26H2 build 26300），副因＝legacy-ConHost 字形回退
+  default-deny；原生 Windows 零字节→串行 31/33**。证据链：三臂全收
+  4 字节 ESC[6n（cmd echo/--version/TUI 三种子进程输出全未流过＝
+  ConPTY 层不变量）；A2 对照（回 CPR→71 字节流动、发控制字节
+  'x'→仍空）钉死 CPR 应答即解锁；C2（TUI＋CPR）流出 111KB 全量渲染。
+  机制：conhost 建会话时向连接终端发 DSR 查询、收到 CPR 前不传任何子
+  进程输出；harness 纯管道读者从不应答；portable-pty 0.9.0 源码零
+  DSR 处理。修复 A（pty.rs spawn_reader）：Windows 读者线程扫描块内
+  ESC[6n 自动应答 ESC[1;1R（终端最小语义，每次都答）；take_writer 单
+  句柄经 SharedWriteHandle(Arc<Mutex>) 与 inject_keys 共享（写串行
+  化）；锁中毒 into_inner 恢复、写失败 let _＝零新增 panic 位；unix
+  路径 responder=None 行为零变化。副因链：❯(U+276F) 字节完全缺失、
+  被替换为 >＝glyphs.rs legacy-ConHost 回退（裸 ConPTY 无
+  WT_SESSION/TERM_PROGRAM→Unknown→default-deny 判 legacy→全 chrome
+  字形回退），产品按设计正确；修复 B：Windows spawn 分支检查式注入
+  GROK_FORCE_LEGACY_CONSOLE=false（产品自带 QA 开关，调用方显式设
+  置则不注入）；验证 ❯ 字节出现（marker=1、总字节差 +2 与 ❯3B↔>1B
+  精确吻合）。判据沉淀：**harness 扮演终端时必须应答终端协议的最小
+  面（DSR→CPR），纯管道读者在 ConPTY 上不是中立观察者**。原生收盘
+  （修复后串行＝CI 口径）：33 例（unix-gated 外全集）31 绿/2 红；
+  并行模式 plan_overlay 闪红（串行复核过）＝原生并行负载特征，CI
+  串行脚本无此问题。**两残留红独立立案**：(1) fullscreen_editor——
+  编辑往返成功（含 .bat 变体），仅 bracketed_paste 重使能断言红；
+  DECSET 2004 透传已证（字节流 decset2004h=1）＝产品 Windows editor
+  重使能路径待查（候选下单元）；(2) embedded——acp_initialize 吃满
+  30s 阶段预算 outcome=timeout、欢迎屏未渲染（auth 探测 411ms→
+  10.3s 预算警告→roundtrip 29,975ms）＝产品侧启动 fetch 超时的
+  Windows 差异（并裁方域）——两例即 windows 平台腿排查钥匙的第一批
+  材料。CHANGELOG 裁决：两处均测试基建、无用户可见行为变化，ledger
+  记档即可（legacy 注入仅影响 PTY harness 环境）。OsString 微发现随
+  批清（pty_spawn.rs:265 cfg 门控一行）。并裁复验（WSL 权威树全量
+  回路）：fmt/clippy/单测/bin/全量冒烟 49/49（256.91s）零 unix 回
+  归；clippy 两连拦（dead struct→unused imports＝cfg 门控连锁三
+  层）再证并裁侧 WSL 门禁纪律拦下 Windows 检查盲区。附带发现：lib
+  修复解锁原生 `--all-targets` 后暴露下一层缺口——pty_e2e_minimal
+  目标原生 Windows 仍不编译（common.rs cfg(unix) helper 被 minimal
+  用例无条件调用，E0425×2；预存在、非本批范围，与两残留红同归
+  windows 平台腿材料；本批原生验证范围＝lib＋smoke 目标，均编译通
+  过）。
 
 ## Risk
 
