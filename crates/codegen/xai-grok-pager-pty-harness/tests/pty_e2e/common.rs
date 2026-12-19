@@ -1016,8 +1016,8 @@ pub(crate) fn enable_feedback_posting(
     ops
 }
 
-/// The Write tab's empty-composer placeholder: the one string that says the feedback form is open on Write.
-pub(crate) const FEEDBACK_MODAL_PLACEHOLDER_SENTINEL: &str = "Tell us what happened";
+/// The 撰写 tab's empty-composer placeholder: the one string that says the feedback form is open on 撰写.
+pub(crate) const FEEDBACK_MODAL_PLACEHOLDER_SENTINEL: &str = "说说发生了什么";
 
 /// Open the feedback form via bare `/feedback` and wait for its Write tab. Paced: a single-shot burst can
 /// land Enter before the composer absorbed the slash filter under remote CI load.
@@ -1097,7 +1097,7 @@ pub(crate) fn drive_draft_send(
     );
     content.set_feedback_failure(false);
 
-    let draft_row = format!("Unclassified · Other · {report}");
+    let draft_row = format!("未分类 · 其他 · {report}");
     inject_keys_paced(harness, b"/feedback");
     harness.inject_keys(b"\r").expect("submit bare /feedback");
     harness
@@ -1105,7 +1105,7 @@ pub(crate) fn drive_draft_send(
         .expect("bare /feedback opens on the Drafts tab with the predraft row");
     harness.inject_keys(b"\r").expect("load the selected draft");
     harness
-        .wait_for_text("Type: (choose)", Duration::from_secs(15))
+        .wait_for_text("类型：（选择）", Duration::from_secs(15))
         .expect("the loaded predraft shows its unset Type row");
     harness.inject_keys(b"\r").expect("send the typeless draft");
     harness
@@ -1117,13 +1117,13 @@ pub(crate) fn drive_draft_send(
     harness.inject_keys(b"\t").expect("focus the Type row");
     harness.inject_keys(keys::RIGHT).expect("cycle Type");
     harness
-        .wait_for_text("Type: Idea", Duration::from_secs(15))
+        .wait_for_text("类型：Idea", Duration::from_secs(15))
         .expect("Right from an unset Type lands on Idea");
     harness.inject_keys(b"\t").expect("back to the composer");
     harness.inject_keys(b"\r").expect("send the typed draft");
     harness
         .wait_until("draft modal closed", Duration::from_secs(30), |h| {
-            !h.contains_text("Type: Idea")
+            !h.contains_text("类型：Idea")
         })
         .expect("a successful draft send closes the modal");
 

@@ -16,14 +16,14 @@ use xai_grok_pager_pty_harness::{
 
 const USER_FEEDBACK_EVENT: &str = "grok-shell-user_feedback";
 
-const EMPTY_SUBMIT_SENTINEL: &str = "Add feedback text";
-const THANKS_SENTINEL: &str = "Thanks for the feedback";
+const EMPTY_SUBMIT_SENTINEL: &str = "发送前请添加反馈文本或图片";
+const THANKS_SENTINEL: &str = "感谢反馈";
 const SEND_FAILED_SENTINEL: &str = "Couldn't send feedback";
 /// Generic trace-step copy: the slash route supplies no `FeedbackType`.
-const TRACE_PROMPT_SENTINEL: &str = "Attach this session's trace to your feedback?";
-const TRACE_SEND_CHOICE: &str = "Send this session's trace";
-const TRACE_FEEDBACK_ONLY_CHOICE: &str = "No, just the feedback";
-const QUESTION_DISPLACED_SENTINEL: &str = "Feedback closed because the agent asked a question";
+const TRACE_PROMPT_SENTINEL: &str = "随反馈附上本会话记录";
+const TRACE_SEND_CHOICE: &str = "随本次反馈发送本会话记录";
+const TRACE_FEEDBACK_ONLY_CHOICE: &str = "不，只发送反馈";
+const QUESTION_DISPLACED_SENTINEL: &str = "反馈已关闭：agent 提出了问题";
 
 // ── Blocked tool turns ──────────────────────────────────────────────────
 
@@ -154,9 +154,11 @@ async fn feedback_modal_send_prefill_edit_and_palette_pty() {
         })
         .expect("main composer holds the draft");
     inject_keys_paced(&mut harness, b"\x10"); // Ctrl+P opens the command palette
-    inject_keys_paced(&mut harness, b"send feedback");
+    // The palette matches label/shortcut substrings only (no pinyin), so filter on
+    // the entry's `/feedback` shortcut rather than the Chinese label 「发送反馈」
+    inject_keys_paced(&mut harness, b"feedback");
     harness
-        .wait_for_text("Send Feedback", Duration::from_secs(15))
+        .wait_for_text("发送反馈", Duration::from_secs(15))
         .expect("palette filter shows the Send Feedback entry");
     harness.inject_keys(b"\r").expect("pick Send Feedback");
     harness
@@ -420,7 +422,7 @@ async fn feedback_modal_trace_step_and_upload_ordering_pty() {
     for report in [REPORT_POST_FAILURE, REPORT_INLINE_FAIL] {
         harness
             .wait_for_text(
-                &format!("Unclassified · Other · {report}"),
+                &format!("未分类 · 其他 · {report}"),
                 Duration::from_secs(15),
             )
             .expect("the Drafts tab lists the failed report");
@@ -428,7 +430,7 @@ async fn feedback_modal_trace_step_and_upload_ordering_pty() {
     harness.inject_keys(b"\x1b").expect("esc closes the modal");
     harness
         .wait_until("drafts modal closed", Duration::from_secs(15), |h| {
-            !h.contains_text(&format!("Unclassified · Other · {REPORT_INLINE_FAIL}"))
+            !h.contains_text(&format!("未分类 · 其他 · {REPORT_INLINE_FAIL}"))
         })
         .expect("Esc should close the Drafts modal");
     assert_eq!(

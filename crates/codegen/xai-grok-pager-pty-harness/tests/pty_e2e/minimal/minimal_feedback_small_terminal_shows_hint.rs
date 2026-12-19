@@ -2,7 +2,7 @@
 #[allow(unused_imports)]
 use crate::common::*;
 
-const TOO_SMALL_HINT_SENTINEL: &str = "needs a bigger terminal";
+const TOO_SMALL_HINT_SENTINEL: &str = "需要更大的终端";
 
 /// Minimal: a live band too short for the feedback form paints the one-row Esc hint instead of an
 /// invisible key owner, and Esc closes it back to the idle prompt.

@@ -3374,6 +3374,61 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   50492584487）＝6be1cced0 止血确认绿：批 1 五跨文件锚漏网＋
   config_layers flake 均未再现，CI 恢复绿通道。
 
+- **Round 37 裁决（run 50504775078，b126b022e＝批 2 后首绿）**：权威
+  腿 rust test＋pty smoke 46m23s 全绿——批 2 全部锚（全角括号
+  （SuperGrok）、三标签、footer 六快捷键、表单四字段、错误文案 11 处）
+  在 CI 全量套件零漏网，跨文件锚新规第二次验证通过；macos 绿；windows
+  平台腿＝既有非阻塞同 8 例（xai-grok-sandbox violation 族 7＋tools
+  bash cmd_prefix_prepended 1）逐名核验零新增，批 2 触及 crate（pager）
+  零红。近八轮七绿（31-34 绿、35 红、36-37 绿）。
+
+- **本地化批 3 收案（memory_modal＋feedback 系＋i-search 微批）**：
+  memory_modal 六态空窗/禁用＋footer 全快捷键＋删除确认/状态行＋过滤
+  无匹配与占位；feedback 系全量（撰写/草稿 tabs、空提交错误、trace
+  四臂提问＋三选项＋一次性授权声明、七关闭原因、类型/任务/失败元数据
+  行（（选择）全角括号循裁定）、草稿行未分类·其他、空态、放弃/删除
+  确认、快捷键栏、标题「反馈」、图片粘贴 toast）；极简带区过小提示
+  （pager-minimal/feedback.rs 普查漏网补上）；i-search 微批＝
+  modal_window「i 搜索」＋跨文件锚（agents/settings 标签页、cheatsheet
+  footer、dashboard 位置选择器 render_tests、app/modals 恒真负锚复活）；
+  CJK read 宽度跳列第 6-9 例（memory buffer_text、feedback tests、
+  pager-minimal lib、dashboard test_support）＋dashboard「再按一次」
+  读法配对锚；复活既有英文死锚（feedback PTY 四例、scripted vim
+  palette 退出/新建会话×3；Commands 框名与 No matches 保留＝产线未翻
+  正确配对；palette 过滤改 `/feedback` 快捷键子串——中文标签无拼音
+  匹配）。**并裁侧两处批内补修**：「/ to filter…」未聚焦占位漏翻→
+  「/ 过滤…」＋空态负锚 No file selected 恒真→「未选择文件」。**编码
+  扫描升级为字符类别级**（私用区/全角字母/类别外三检）零标记。
+  **六项发现裁决**：①trace-step 门＝config_ui 家族既有债（门链 verified
+  ：agent_ops.rs:3639 个人 OAuth＋FeedbackTraceCard 特性
+  （GROK_FEEDBACK_TRACE_CARD）＋团队 posture；harness
+  enable_feedback_posting 只播 GROK_FEEDBACK_ENABLED）；②**config_ui
+  家族首跑普查 15/30**（30 红≈13 测试族：公告×6、verb_group×4、
+  订阅门×3、reasoning_efforts×3、agent_type_mismatch×4、extensions×2
+  等，屏面证据示产线渲染正常、无一属批 3 面）＝立家族债单元（无 CI
+  入口盲区，同 scroll_selection 形态；对端仅探 feedback 四例，全家族
+  普查由并裁补）；③原生 full-lib 首个完整数据点（--skip
+  terminal_restore 绕既有 0xC0000005 后 10257/92：2 锚已修绿＋90
+  本地环境红分九簇：dispatch 工作树 23/agent_view 19/scrollback
+  render 17/diagnostics::fix 10/单例 7/workspace 4/hooks 4/git_info
+  3/doctor 3；CI windows 腿不含 pager lib＝全本地项）入账为原生普查
+  基线；④clipboard toast 族（「Clipboard unreachable: wrote {}」
+  render crate＋transcript 内联×2＋paste/mermaid/memory 四调用面含
+  锚）＝独立候选；⑤近邻英文产线入批 4-5 普查（picker No matches:
+  1941、vim toast:656、Commands 框名、Delete This Session、minimal
+  crate full_view/plan/panel、dispatch notes 三族、settings defs.rs:
+  751「开 增加…」直译空格残＝产品级修正随批 4）；⑥memory toggle
+  toast 透传 MemoryToggleResponse.message＝服务端产线后续批。flake 两
+  笔零批因果：minimal_resize_reanchors（timing，单跑绿）、
+  unregister_best_effort（文件锁，复跑绿）。**验证（新规全量）**：WSL
+  并集同步 116 文件字节级零差／fmt／clippy 全 target 零告警／pager
+  lib **10405/0**（22.92s）／minimal **96/0**／config **472/0**／
+  harness lib 98/0／bin 构建／冒烟 **49/49**（256.49s）／minimal e2e
+  **42/42**（115.70s）／scripted vim **1/1**（7.45s 复活首绿）／
+  config_ui 首跑普查 15/30；对端原生受影响面 115/0＋288/0＋76/0＋
+  2/2、smoke 33/33、minimal e2e 41/41、scripted 1/1、feedback 族
+  3/4（双平台同红＝门债）。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

@@ -2731,7 +2731,7 @@ mod session_picker_delete_tests {
         });
         assert!(listed_text.contains("/ search"));
         assert!(
-            !listed_text.contains("i search"),
+            !listed_text.contains("i 搜索"),
             "leaving search must not change the hint bar, got: {listed_text:?}"
         );
         crate::appearance::cache::set_vim_mode(false);

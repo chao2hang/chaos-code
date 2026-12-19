@@ -2965,14 +2965,14 @@ mod tests {
         assert!(
             build_agents_tab_shortcuts(&s)
                 .iter()
-                .any(|sc| sc.label == "i search"),
-            "vim-mode Agents footer must advertise `i search`"
+                .any(|sc| sc.label == "i 搜索"),
+            "vim-mode Agents footer must advertise `i 搜索`"
         );
         assert!(
             build_personas_tab_shortcuts(&s)
                 .iter()
-                .any(|sc| sc.label == "i search"),
-            "vim-mode Personas footer must advertise `i search`"
+                .any(|sc| sc.label == "i 搜索"),
+            "vim-mode Personas footer must advertise `i 搜索`"
         );
         assert!(
             build_personas_tab_shortcuts(&s)

@@ -7,11 +7,18 @@ use super::state::{DashboardRowId, RowState};
 
 /// Visible text in left-to-right order, including wide-cell glyphs.
 pub(super) fn buf_to_text(buf: &Buffer) -> String {
+    use unicode_width::UnicodeWidthStr;
     let mut content = String::new();
     for y in 0..buf.area.height {
-        for x in 0..buf.area.width {
+        let mut x = 0;
+        while x < buf.area.width {
             if let Some(cell) = buf.cell((x, y)) {
-                content.push_str(cell.symbol());
+                let s = cell.symbol();
+                content.push_str(s);
+                // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                x += (s.width() as u16).max(1);
+            } else {
+                x += 1;
             }
         }
         content.push('\n');

@@ -111,22 +111,22 @@ impl FeedbackModalState {
         );
         let mut shortcuts = vec![
             Shortcut {
-                label: "↑↓/j k move",
+                label: "↑↓/j k 移动",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "/ search",
+                label: "/ 搜索",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "Enter open",
+                label: "Enter 打开",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "d delete",
+                label: "d 删除",
                 clickable: false,
                 id: 0,
             },
@@ -143,14 +143,14 @@ impl FeedbackModalState {
             buf.set_stringn(
                 content.x,
                 content.y,
-                "Discard the current Write composition and open the selected draft?",
+                "放弃当前撰写内容并打开所选草稿？",
                 content.width as usize,
                 normal,
             );
             buf.set_stringn(
                 content.x,
                 content.y.saturating_add(2),
-                "y discard  |  n cancel",
+                "y 放弃  |  n 取消",
                 content.width as usize,
                 dim,
             );
@@ -161,18 +161,18 @@ impl FeedbackModalState {
         }
         if let Some(draft_id) = self.delete_confirm.as_ref() {
             let prompt = if self.metadata.draft_id.as_ref() == Some(draft_id) {
-                "Delete the stored recovery copy? Your current edits will remain."
+                "删除已保存的恢复副本？你当前的编辑将保留。"
             } else {
-                "Delete this feedback draft?"
+                "删除这条反馈草稿？"
             };
             buf.set_stringn(content.x, content.y, prompt, content.width as usize, normal);
             buf.set_stringn(
                 content.x,
                 content.y.saturating_add(2),
                 if self.draft_delete.is_some() {
-                    "Deleting…"
+                    "正在删除…"
                 } else {
-                    "y delete  |  n cancel"
+                    "y 删除  |  n 取消"
                 },
                 content.width as usize,
                 dim,
@@ -191,7 +191,7 @@ impl FeedbackModalState {
                 buf.set_stringn(
                     content.x,
                     content.y,
-                    "Open Drafts to load saved feedback.",
+                    "打开「草稿」加载已保存的反馈。",
                     content.width as usize,
                     dim,
                 );
@@ -200,7 +200,7 @@ impl FeedbackModalState {
                 buf.set_stringn(
                     content.x,
                     content.y,
-                    "Loading drafts…",
+                    "正在加载草稿…",
                     content.width as usize,
                     dim,
                 );
@@ -270,8 +270,8 @@ impl FeedbackModalState {
                         .failure_mode
                         .map(|value| format!(" · {}", value.label()))
                         .unwrap_or_default();
-                    let r#type = draft.r#type.map_or("Unclassified", |value| value.label());
-                    let task = draft.task_category.map_or("Other", |value| value.label());
+                    let r#type = draft.r#type.map_or("未分类", |value| value.label());
+                    let task = draft.task_category.map_or("其他", |value| value.label());
                     let line = format!("{marker} {type} · {task}{failure} · {preview}");
                     let style = if is_selected {
                         ratatui::style::Style::default()
@@ -288,9 +288,9 @@ impl FeedbackModalState {
                 }
                 if rendered == 0 && y < content.bottom() {
                     let empty = if rows.is_empty() {
-                        "No drafts."
+                        "暂无草稿。"
                     } else {
-                        "No matching drafts."
+                        "无匹配草稿。"
                     };
                     buf.set_stringn(content.x, y, empty, content.width as usize, dim);
                 }
@@ -329,7 +329,7 @@ impl FeedbackModalState {
             ratatui::style::Style::default().fg(theme.text_primary),
         );
         let disclosure = ratatui::text::Line::styled(
-            "One archive of this session is sent with this report only. Nothing is turned on for future sessions.",
+            "仅随本次反馈发送一份本会话归档。不会为未来的会话开启任何内容。",
             ratatui::style::Style::default().fg(theme.gray),
         );
         for wrapped in crate::render::wrapping::word_wrap_line(&disclosure, width) {
@@ -373,7 +373,7 @@ impl FeedbackModalState {
         PromptStyle {
             show_prefix: false,
             placeholder_when_focused: true,
-            placeholder_override: Some("Tell us what happened"),
+            placeholder_override: Some("说说发生了什么"),
             // Chips only: the fullscreen preview overlay would paint over the modal.
             image_preview: false,
             ..PromptStyle::overlay()
@@ -382,25 +382,25 @@ impl FeedbackModalState {
 
     const WRITE_SHORTCUTS: &[Shortcut<'static>] = &[
         Shortcut {
-            label: "Enter submit",
+            label: "Enter 提交",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "Esc cancel",
+            label: "Esc 取消",
             clickable: true,
             id: CANCEL_SHORTCUT_ID,
         },
     ];
 
     const UNKNOWN_SUBMIT_SHORTCUTS: &[Shortcut<'static>] = &[Shortcut {
-        label: "Esc close",
+        label: "Esc 关闭",
         clickable: false,
         id: 0,
     }];
 
     const TERMINAL_SUBMIT_SHORTCUTS: &[Shortcut<'static>] = &[Shortcut {
-        label: "Esc close",
+        label: "Esc 关闭",
         clickable: false,
         id: 0,
     }];
@@ -408,17 +408,17 @@ impl FeedbackModalState {
     /// Same as [`Self::WRITE_SHORTCUTS`] plus the label-row hint; shown only when enums were supplied.
     const WRITE_SHORTCUTS_WITH_LABELS: &[Shortcut<'static>] = &[
         Shortcut {
-            label: "Enter submit",
+            label: "Enter 提交",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "↑/Tab labels",
+            label: "↑/Tab 标签",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "Esc cancel",
+            label: "Esc 取消",
             clickable: true,
             id: CANCEL_SHORTCUT_ID,
         },
@@ -427,22 +427,22 @@ impl FeedbackModalState {
     // Esc while a label row is focused returns to the composer, so no cancel hint here.
     const METADATA_SHORTCUTS: &[Shortcut<'static>] = &[
         Shortcut {
-            label: "↑↓ move",
+            label: "↑↓ 移动",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "←→ value",
+            label: "←→ 改值",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "Enter edit",
+            label: "Enter 编辑",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "Tab done",
+            label: "Tab 完成",
             clickable: false,
             id: 0,
         },
@@ -451,12 +451,12 @@ impl FeedbackModalState {
     // Not clickable: a click must not confirm a consent choice, and Esc here backs out instead of cancelling.
     const TRACE_SHORTCUTS: &[Shortcut<'static>] = &[
         Shortcut {
-            label: "Enter select",
+            label: "Enter 选择",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "Esc back",
+            label: "Esc 返回",
             clickable: false,
             id: 2,
         },
@@ -472,7 +472,7 @@ impl FeedbackModalState {
             sizing.v_margin = sizing.v_margin.min(3);
         }
         ModalWindowConfig {
-            title: "Feedback",
+            title: "反馈",
             tabs: Some(FEEDBACK_TABS),
             shortcuts,
             sizing,

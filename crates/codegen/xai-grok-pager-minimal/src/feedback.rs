@@ -12,8 +12,7 @@ use xai_grok_pager::theme::Theme;
 use xai_grok_pager::views::feedback_modal::FeedbackModalState;
 
 /// Shown when the band is too small for the form (`render` returns `None` below 6 rows or 20 columns).
-const FEEDBACK_BAND_TOO_SMALL_HINT: &str =
-    "Feedback form needs a bigger terminal - press Esc to close";
+const FEEDBACK_BAND_TOO_SMALL_HINT: &str = "反馈表单需要更大的终端，按 Esc 关闭";
 
 /// Paint the form over `area` and hand back the Write caret plus the post-flush escapes.
 /// The minimal prompt paints inline image previews, so a frame without its own escapes must still clear a stale placement or it sits over the form.
@@ -69,7 +68,7 @@ mod tests {
         let (cursor, _) = render(&mut buf, area, &mut modal, &theme, false);
 
         let text = crate::buffer_text(&buf);
-        for needle in ["Feedback", "Write", "Drafts"] {
+        for needle in ["反馈", "撰写", "草稿"] {
             assert!(text.contains(needle), "{needle:?} missing from:\n{text}");
         }
         assert!(

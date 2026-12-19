@@ -2,7 +2,7 @@
 #[allow(unused_imports)]
 use crate::common::*;
 
-const DRAFTS_TAB_SENTINEL: &str = "Drafts";
+const DRAFTS_TAB_SENTINEL: &str = "草稿";
 const THANKS_SENTINEL: &str = "感谢反馈！";
 const WRITE_REPORT: &str = "minimal-pty-write-tab-report-abc";
 const MAIN_DRAFT: &str = "minimal-pty-main-draft-preserved-xyz";

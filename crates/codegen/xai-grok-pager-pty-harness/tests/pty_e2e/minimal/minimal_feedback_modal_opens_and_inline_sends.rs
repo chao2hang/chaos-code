@@ -3,7 +3,7 @@
 use crate::common::*;
 use xai_grok_pager_pty_harness::inference_request_count;
 
-const DRAFTS_TAB_SENTINEL: &str = "Drafts";
+const DRAFTS_TAB_SENTINEL: &str = "草稿";
 const THANKS_SENTINEL: &str = "感谢反馈！";
 const INLINE_FEEDBACK: &str = "minimal-pty-feedback-report-xyz";
 

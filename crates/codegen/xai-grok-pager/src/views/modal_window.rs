@@ -182,13 +182,13 @@ pub struct Shortcut<'a> {
     pub id: usize,
 }
 
-/// Append an `i search` footer hint when a vim-nav picker is in NAV mode (vim-mode on and search not yet active).
+/// Append an `i 搜索` footer hint when a vim-nav picker is in NAV mode (vim-mode on and search not yet active).
 /// The hint is how users discover they can start typing.
 /// No-op otherwise. Shared by the picker modals' footer builders.
 pub fn push_vim_nav_search_hint<'a>(shortcuts: &mut Vec<Shortcut<'a>>, search_active: bool) {
     if !search_active && crate::appearance::cache::load_vim_mode() {
         shortcuts.push(Shortcut {
-            label: "i search",
+            label: "i 搜索",
             clickable: false,
             id: 0,
         });
@@ -1127,14 +1127,14 @@ mod tests {
         }
     }
 
-    /// The `i search` footer hint appears only in vim NAV mode (vim-mode on, search inactive), not when typing and not when vim-mode is off.
+    /// The `i 搜索` footer hint appears only in vim NAV mode (vim-mode on, search inactive), not when typing and not when vim-mode is off.
     #[test]
     fn vim_nav_search_hint_only_in_vim_nav_mode() {
         crate::appearance::cache::set_vim_mode(true);
         let mut nav: Vec<Shortcut<'static>> = vec![];
         push_vim_nav_search_hint(&mut nav, false);
         assert!(
-            nav.iter().any(|s| s.label == "i search"),
+            nav.iter().any(|s| s.label == "i 搜索"),
             "vim + nav must surface the i hint"
         );
 

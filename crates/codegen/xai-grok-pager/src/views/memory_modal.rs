@@ -58,19 +58,18 @@ const NOTICE_MAX_WIDTH: u16 = 72;
 // Notices use bold leads rather than `#` headings: heading text takes the theme accent color.
 /// Only advertises the actions the shell reported as available in this session.
 fn empty_state_markdown(capture_enabled: bool, dream_enabled: bool) -> String {
-    let mut text = String::from("**Nothing remembered yet.**\n\n");
+    let mut text = String::from("**还没有记住任何内容。**\n\n");
     if capture_enabled {
-        text.push_str("- Keep working. Notes are saved automatically after each completed turn.\n");
+        text.push_str("- 继续工作即可。每轮结束后会自动保存笔记。\n");
     }
-    text.push_str("- `/remember <note>` saves something specific right now.\n");
+    text.push_str("- `/remember <笔记>` 立即保存指定内容。\n");
     if dream_enabled {
-        text.push_str("- `/dream` organizes saved notes into topics.\n");
+        text.push_str("- `/dream` 把已保存的笔记整理成主题。\n");
     }
     text.push_str(
-        "\nChaos remembers conventions, decisions, and project facts across sessions so you \
-         don't have to repeat yourself. Notes live in **workspace** memory for this repository and \
-         **global** memory shared across all your projects; each has a generated `MEMORY.md` index \
-         that fills in as notes are saved.\n",
+        "\nChaos 跨会话记住惯例、决策与项目事实，省去你的重复交代。笔记存放在本仓库的 \
+         **workspace**（工作区）记忆与跨项目共享的 **global**（全局）记忆中；各自有一份随保存 \
+         自动生成的 `MEMORY.md` 索引。\n",
     );
     text
 }
@@ -79,47 +78,41 @@ fn disabled_state_markdown(reason: Option<MemoryDisabledReason>) -> &'static str
     match reason {
         None | Some(MemoryDisabledReason::SessionToggle) => {
             "\
-**Memory is off for this session.** Press **t** to turn it back on.
+**本会话已关闭记忆。** 按 **t** 重新开启。
 
-While off, Chaos isn't reading or saving notes; anything already remembered is kept on disk. \
-Memory carries conventions, decisions, and project facts between sessions so you don't have \
-to repeat yourself."
+关闭期间 Chaos 不读取也不保存笔记；已记住的内容仍保留在磁盘上。记忆在会话间 \
+携带惯例、决策与项目事实，省去你的重复交代。"
         }
         Some(MemoryDisabledReason::ConfigOptOut) => {
             "\
-**Memory is off** (`[memory] enabled = false` in `config.toml`). Press **t** to turn it on for \
-this session.
+**记忆已关闭**（`config.toml` 中 `[memory] enabled = false`）。按 **t** 在本会话开启。
 
-The toggle lasts for this session only; new sessions follow `config.toml`. Set `enabled = true` \
-there (or remove the line) to keep memory on. Anything already remembered is kept on disk."
+该开关只影响当前会话；新会话遵循 `config.toml`。在那里设 `enabled = true`（或删掉 \
+该行）可保持记忆开启。已记住的内容仍保留在磁盘上。"
         }
         Some(MemoryDisabledReason::ProcessDisabled) => {
             "\
-**Memory is off for this process.** Start a new session without `--no-memory` or \
-`GROK_MEMORY=0` to use it.
+**整个进程已关闭记忆。** 不带 `--no-memory` 或 `GROK_MEMORY=0` 新开会话即可使用。
 
-Memory was turned off when Chaos started, so it can't be turned on here. Anything already \
-remembered is kept on disk."
+记忆在 Chaos 启动时被关闭，无法在此开启。已记住的内容仍保留在磁盘上。"
         }
         Some(MemoryDisabledReason::RolloutRestricted) => {
             "\
-**Memory is unavailable in this session.** Start a new session to pick up your current settings.
+**本会话无法使用记忆。** 新开会话以套用你的当前设置。
 
-This session's memory settings were pinned when it started, and they disable memory, so it \
-can't be turned on here. Press **s** for details."
+本会话的记忆设置在启动时已固定且处于关闭状态，无法在此开启。按 **s** 查看详情。"
         }
         Some(MemoryDisabledReason::NotConfigured) => {
             "\
-**Memory isn't configured.** Press **s** for details.
+**记忆尚未配置。** 按 **s** 查看详情。
 
-No memory storage is set up for this session, so there is nothing to browse or turn on."
+本会话没有可用的记忆存储，既无可浏览内容也无法开启。"
         }
         Some(MemoryDisabledReason::Unknown) => {
             "\
-**Memory is off for this session.** Press **s** for details.
+**本会话已关闭记忆。** 按 **s** 查看详情。
 
-This session reports a reason this version of Chaos doesn't recognize; press **t** to try \
-turning it back on."
+本会话上报了一个当前版本 Chaos 无法识别的原因；可按 **t** 尝试重新开启。"
         }
     }
 }
@@ -1063,9 +1056,9 @@ fn render_file_list(buf: &mut Buffer, area: Rect, state: &mut MemoryModalState, 
     let viewport = state.query.viewport(area.width as usize);
     if state.query().is_empty() {
         let placeholder = if filter_focused {
-            "type to filter..."
+            "输入以过滤…"
         } else {
-            "/ to filter..."
+            "/ 过滤…"
         };
         buf.set_span(
             area.x,
@@ -1247,8 +1240,8 @@ fn render_no_matches(buf: &mut Buffer, area: Rect, y: u16, query: &str, theme: &
     let width = area.width as usize;
     let style = Style::default().fg(theme.gray_dim).bg(theme.bg_base);
     let lines = [
-        format!("No notes match \u{201C}{query}\u{201D}"),
-        "Backspace clears the filter".to_owned(),
+        format!("没有匹配「{query}」的笔记"),
+        "Backspace 清除过滤".to_owned(),
     ];
     for (row, text) in lines.iter().enumerate() {
         let y = y + row as u16;
@@ -1270,7 +1263,7 @@ fn render_preview(buf: &mut Buffer, area: Rect, state: &mut MemoryModalState, th
         state.preview_plain_width = 0;
         // With a filter that matches nothing the list already explains; an empty pane is clearer.
         if !state.filter_has_no_matches() {
-            let msg = "No file selected";
+            let msg = "未选择文件";
             let style = Style::default().fg(theme.gray_dim).bg(theme.bg_base);
             let cy = area.y + area.height / 2;
             let cx = area.x + area.width.saturating_sub(msg.width() as u16) / 2;
@@ -1790,19 +1783,19 @@ fn handle_browse(state: &mut MemoryModalState, key: &KeyEvent) -> InputOutcome {
             };
             if state.preview_hash.is_none() {
                 state.status = Some(MemoryStatusLine {
-                    text: "Can't delete: this note couldn't be read for verification.".to_owned(),
+                    text: "无法删除：读不出该笔记以供核对。".to_owned(),
                     is_error: true,
                     ticks_remaining: None,
                 });
                 return InputOutcome::Changed;
             }
             let scope = match entry.source.as_str() {
-                "session" => "session logs".to_owned(),
-                source => format!("{source} memory"),
+                "session" => "会话日志".to_owned(),
+                source => format!("{source} 记忆"),
             };
             state.status = Some(MemoryStatusLine {
                 text: format!(
-                    "Delete {} from {scope}? Dream may re-derive it from future sessions. x confirm · any other key cancels",
+                    "从{scope}删除「{}」？/dream 之后可能从未来的会话重新推导出来。x 确认 · 其它任意键取消",
                     entry.label
                 ),
                 is_error: false,
@@ -1874,72 +1867,64 @@ fn build_shortcuts(state: &MemoryModalState) -> Vec<Shortcut<'static>> {
         MemoryModalMode::Browse if !state.memory_enabled => {
             let mut shortcuts = Vec::new();
             if state.can_enable() {
-                shortcuts.push(plain("t turn on"));
+                shortcuts.push(plain("t 开启"));
             }
             shortcuts.push(plain(fullscreen_label));
-            shortcuts.push(plain("Esc close"));
+            shortcuts.push(plain("Esc 关闭"));
             shortcuts
         }
         MemoryModalMode::Browse if !state.has_notes() => {
-            vec![
-                plain("t turn off"),
-                plain(fullscreen_label),
-                plain("Esc close"),
-            ]
+            vec![plain("t 关闭"), plain(fullscreen_label), plain("Esc 关闭")]
         }
         MemoryModalMode::PreviewFocused => vec![
-            plain("\u{2191}/\u{2193} scroll"),
-            plain("drag to copy"),
+            plain("\u{2191}/\u{2193} 滚动"),
+            plain("拖选复制"),
             plain(if state.split_shown {
-                "Esc list"
+                "Esc 列表"
             } else {
-                "Esc back"
+                "Esc 返回"
             }),
             plain(fullscreen_label),
         ],
         MemoryModalMode::Browse => {
             let mut shortcuts = vec![
-                plain("\u{2191}/\u{2193} nav"),
-                plain("/ search"),
+                plain("\u{2191}/\u{2193} 导航"),
+                plain("/ 搜索"),
                 plain(if state.split_shown {
-                    "Enter read"
+                    "Enter 阅读"
                 } else {
-                    "Enter open"
+                    "Enter 打开"
                 }),
-                plain("y copy path"),
+                plain("y 复制路径"),
             ];
             if state.can_delete_selected() {
-                shortcuts.push(plain("x delete"));
+                shortcuts.push(plain("x 删除"));
             }
-            shortcuts.extend([
-                plain("t turn off"),
-                plain(fullscreen_label),
-                plain("Esc close"),
-            ]);
-            // Browse is nav mode (filter inactive), so append `i search` last (matching the shared pickers)
+            shortcuts.extend([plain("t 关闭"), plain(fullscreen_label), plain("Esc 关闭")]);
+            // Browse is nav mode (filter inactive), so append the i hint last (matching the shared pickers)
             modal_window::push_vim_nav_search_hint(&mut shortcuts, false);
             shortcuts
         }
         MemoryModalMode::FilterFocused => vec![
             Shortcut {
-                label: "type to filter",
+                label: "输入以过滤",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "Esc exit filter",
+                label: "Esc 退出过滤",
                 clickable: false,
                 id: 0,
             },
         ],
         MemoryModalMode::ConfirmingDelete { .. } => vec![
             Shortcut {
-                label: "x confirm delete",
+                label: "x 确认删除",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "any key cancel",
+                label: "任意键取消",
                 clickable: false,
                 id: 0,
             },
@@ -2241,12 +2226,9 @@ mod tests {
         state.invalidate_filter();
         state.clamp_selected();
         let text = render_full(&mut state);
-        assert!(
-            text.contains("No notes match \u{201C}xyzzy\u{201D}"),
-            "{text}"
-        );
-        assert!(text.contains("Backspace clears the filter"), "{text}");
-        assert!(!text.contains("No file selected"), "{text}");
+        assert!(text.contains("没有匹配「xyzzy」的笔记"), "{text}");
+        assert!(text.contains("Backspace 清除过滤"), "{text}");
+        assert!(!text.contains("未选择文件"), "{text}");
     }
 
     #[test]
@@ -2366,8 +2348,8 @@ mod tests {
         handle_memory_key(&mut state, &KeyEvent::new(KeyCode::End, KeyModifiers::NONE));
         assert!(render_full(&mut state).contains("line 60"));
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert!(labels.contains(&"drag to copy"), "{labels:?}");
-        assert!(labels.contains(&"Esc list"), "{labels:?}");
+        assert!(labels.contains(&"拖选复制"), "{labels:?}");
+        assert!(labels.contains(&"Esc 列表"), "{labels:?}");
         handle_memory_key(&mut state, &KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
         assert_eq!(state.mode, MemoryModalMode::Browse);
     }
@@ -2381,7 +2363,7 @@ mod tests {
         assert!(!text.contains("line 2"), "{text}");
         assert!(!state.split_shown);
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert!(labels.contains(&"Enter open"), "{labels:?}");
+        assert!(labels.contains(&"Enter 打开"), "{labels:?}");
 
         handle_memory_key(
             &mut state,
@@ -2392,7 +2374,7 @@ mod tests {
         assert!(!text.contains("long.md"), "{text}");
         assert_eq!(state.list_area, Rect::default());
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert!(labels.contains(&"Esc back"), "{labels:?}");
+        assert!(labels.contains(&"Esc 返回"), "{labels:?}");
 
         handle_memory_key(&mut state, &KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
         let text = render_at(&mut state, 70, 30);
@@ -2580,7 +2562,7 @@ mod tests {
         let expected_hash = blake3::hash(b"# Anyrun\n\nnotes\n").to_hex().to_string();
 
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert!(labels.contains(&"x delete"));
+        assert!(labels.contains(&"x 删除"));
 
         // Any key other than `x` cancels the confirmation.
         handle_memory_key(&mut state, &plain_key('x'));
@@ -2692,25 +2674,32 @@ mod tests {
         }
     }
 
-    /// Wiring check: the Browse footer carries the shared `i search` hint under vim nav mode.
+    /// Wiring check: the Browse footer carries the shared `i 搜索` hint under vim nav mode.
     #[test]
     fn browse_footer_advertises_i_search_under_vim() {
         crate::appearance::cache::set_vim_mode(true);
         let vim = build_shortcuts(&MemoryModalState::new(build_test_entries()));
         assert!(
-            vim.iter().any(|s| s.label == "i search"),
-            "vim-mode Browse footer must advertise `i search`"
+            vim.iter().any(|s| s.label == "i 搜索"),
+            "vim-mode Browse footer must advertise `i 搜索`"
         );
         crate::appearance::cache::set_vim_mode(false);
     }
 
     fn buffer_text(buf: &Buffer) -> String {
+        use unicode_width::UnicodeWidthStr;
         let area = buf.area;
         let mut out = String::new();
         for y in area.y..area.y + area.height {
-            for x in area.x..area.x + area.width {
+            let mut x = area.x;
+            while x < area.x + area.width {
                 if let Some(cell) = buf.cell((x, y)) {
-                    out.push_str(cell.symbol());
+                    let s = cell.symbol();
+                    out.push_str(s);
+                    // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                    x += (s.width() as u16).max(1);
+                } else {
+                    x += 1;
                 }
             }
             out.push('\n');
@@ -2746,13 +2735,13 @@ mod tests {
         ]));
         assert!(!state.has_notes());
         let text = render_full(&mut state);
-        assert!(text.contains("Nothing remembered yet"), "{text}");
+        assert!(text.contains("还没有记住任何内容"), "{text}");
         assert!(text.contains("/remember"), "{text}");
         assert!(text.contains("/dream"), "{text}");
-        assert!(text.contains("saved automatically"), "{text}");
-        assert!(!text.contains("No file selected"), "{text}");
+        assert!(text.contains("自动保存"), "{text}");
+        assert!(!text.contains("未选择文件"), "{text}");
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert_eq!(labels, vec!["t turn off", "^F fullscreen", "Esc close"]);
+        assert_eq!(labels, vec!["t 关闭", "^F fullscreen", "Esc 关闭"]);
 
         // Capture and manual Dream can be pinned off; the copy must not promise them.
         let mut restricted = MemoryModalState::new(build_entries(vec![manifest("global")]))
@@ -2777,7 +2766,7 @@ mod tests {
         ]));
         assert!(with_topic.has_notes());
         let text = render_full(&mut with_topic);
-        assert!(!text.contains("Nothing remembered yet"), "{text}");
+        assert!(!text.contains("还没有记住任何内容"), "{text}");
         assert!(text.contains("anyrun.md"), "{text}");
 
         // Legacy MEMORY.md is user content, not a generated index; the shell leaves `generated` unset.
@@ -2792,7 +2781,7 @@ mod tests {
             },
         ]));
         assert!(legacy.has_notes());
-        assert!(!render_full(&mut legacy).contains("Nothing remembered yet"));
+        assert!(!render_full(&mut legacy).contains("还没有记住任何内容"));
     }
 
     #[test]
@@ -2800,10 +2789,10 @@ mod tests {
         let mut state = MemoryModalState::new(Vec::new())
             .with_enabled(false, Some(MemoryDisabledReason::SessionToggle));
         let text = render_full(&mut state);
-        assert!(text.contains("Memory is off for this session"), "{text}");
-        assert!(text.contains("Press t to turn it back on"), "{text}");
+        assert!(text.contains("本会话已关闭记忆"), "{text}");
+        assert!(text.contains("按 t 重新开启"), "{text}");
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert_eq!(labels, vec!["t turn on", "^F fullscreen", "Esc close"]);
+        assert_eq!(labels, vec!["t 开启", "^F fullscreen", "Esc 关闭"]);
     }
 
     #[test]
@@ -2812,10 +2801,10 @@ mod tests {
             .with_enabled(false, Some(MemoryDisabledReason::ConfigOptOut));
         let text = render_full(&mut state);
         assert!(text.contains("[memory] enabled = false"), "{text}");
-        assert!(text.contains("this session only"), "{text}");
+        assert!(text.contains("只影响当前会话"), "{text}");
         assert!(state.can_enable());
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert_eq!(labels, vec!["t turn on", "^F fullscreen", "Esc close"]);
+        assert_eq!(labels, vec!["t 开启", "^F fullscreen", "Esc 关闭"]);
         assert!(matches!(
             handle_memory_key(&mut state, &plain_key('t')),
             InputOutcome::Action(Action::MemoryToggle { enabled: true })
@@ -2827,11 +2816,11 @@ mod tests {
         let mut state = MemoryModalState::new(Vec::new())
             .with_enabled(false, Some(MemoryDisabledReason::ProcessDisabled));
         let text = render_full(&mut state);
-        assert!(text.contains("Memory is off for this process"), "{text}");
+        assert!(text.contains("整个进程已关闭记忆"), "{text}");
         assert!(text.contains("--no-memory"), "{text}");
         assert!(!state.can_enable());
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert_eq!(labels, vec!["^F fullscreen", "Esc close"]);
+        assert_eq!(labels, vec!["^F fullscreen", "Esc 关闭"]);
         assert!(matches!(
             handle_memory_key(&mut state, &plain_key('t')),
             InputOutcome::Unchanged
@@ -2843,12 +2832,9 @@ mod tests {
         let mut state = MemoryModalState::new(Vec::new())
             .with_enabled(false, Some(MemoryDisabledReason::RolloutRestricted));
         let text = render_full(&mut state);
-        assert!(
-            text.contains("Memory is unavailable in this session"),
-            "{text}"
-        );
+        assert!(text.contains("本会话无法使用记忆"), "{text}");
         let labels: Vec<&str> = build_shortcuts(&state).iter().map(|s| s.label).collect();
-        assert_eq!(labels, vec!["^F fullscreen", "Esc close"]);
+        assert_eq!(labels, vec!["^F fullscreen", "Esc 关闭"]);
         assert!(matches!(
             handle_memory_key(&mut state, &plain_key('t')),
             InputOutcome::Unchanged

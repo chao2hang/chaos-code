@@ -29,13 +29,12 @@ use enum_picker::EnumPicker;
 
 static NEXT_FEEDBACK_MODAL_ID: AtomicU64 = AtomicU64::new(1);
 static NEXT_FEEDBACK_SUBMISSION_ID: AtomicU64 = AtomicU64::new(1);
-const FEEDBACK_TABS: &[&str] = &["Write", "Drafts"];
+const FEEDBACK_TABS: &[&str] = &["撰写", "草稿"];
 // One id shared by the footer `Shortcut` and the mouse `ShortcutActivated` arm; drifting them breaks click-to-cancel.
 const CANCEL_SHORTCUT_ID: usize = 1;
 const DRAFT_DOUBLE_CLICK_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(300);
 /// One copy of the empty-submit refusal: the key layer and the submit dispatcher must not drift apart.
-pub(crate) const FEEDBACK_EMPTY_SUBMIT_ERROR: &str =
-    "Add feedback text or an image before sending.";
+pub(crate) const FEEDBACK_EMPTY_SUBMIT_ERROR: &str = "发送前请添加反馈文本或图片。";
 /// Open-generation identity: a deferred paste or submit completion applies only to the same still-open modal, never a reopened one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FeedbackModalId(u64);
@@ -89,13 +88,13 @@ pub(crate) enum FeedbackModalDisplacement {
 impl FeedbackModalDisplacement {
     pub(crate) fn notice(self) -> &'static str {
         match self {
-            Self::CancelTurn => "Feedback closed because the turn-cancel prompt needs an answer.",
-            Self::PlanApproval => "Feedback closed because a plan is ready for approval.",
-            Self::Permission => "Feedback closed because a permission request needs an answer.",
-            Self::AcpQuestion => "Feedback closed because the agent asked a question.",
-            Self::LocalQuestion => "Feedback closed because another prompt needs an answer.",
-            Self::McpElicitation => "Feedback closed because a tool needs your input.",
-            Self::HookBlockedPrompt => "Feedback closed because a hook blocked the prompt.",
+            Self::CancelTurn => "反馈已关闭：需要回答取消轮次的确认。",
+            Self::PlanApproval => "反馈已关闭：有计划等待批准。",
+            Self::Permission => "反馈已关闭：有权限请求需要处理。",
+            Self::AcpQuestion => "反馈已关闭：agent 提出了问题。",
+            Self::LocalQuestion => "反馈已关闭：有其它提示需要回答。",
+            Self::McpElicitation => "反馈已关闭：有工具需要你的输入。",
+            Self::HookBlockedPrompt => "反馈已关闭：hook 拦截了提示。",
         }
     }
 }
@@ -118,9 +117,9 @@ impl FeedbackTraceChoice {
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Self::SendThisSession => "Send this session's trace",
-            Self::FeedbackOnly => "No, just the feedback",
-            Self::NeverAsk => "No, and don't ask again",
+            Self::SendThisSession => "随本次反馈发送本会话记录",
+            Self::FeedbackOnly => "不，只发送反馈",
+            Self::NeverAsk => "不，并且不再询问",
         }
     }
 }
@@ -181,19 +180,19 @@ impl FeedbackModalMetadata {
     fn field_text(&self, field: MetadataField) -> Option<String> {
         match field {
             MetadataField::Type => Some(match &self.r#type {
-                Some(value) => format!("Type: {}", value.label()),
-                None if self.draft_id.is_some() => "Type: (choose)".to_string(),
+                Some(value) => format!("类型：{}", value.label()),
+                None if self.draft_id.is_some() => "类型：（选择）".to_string(),
                 None => return None,
             }),
             MetadataField::Task => Some(match &self.task_category {
-                Some(value) => format!("Task: {}", value.label()),
-                None if self.draft_id.is_some() => "Task: (choose)".to_string(),
+                Some(value) => format!("任务：{}", value.label()),
+                None if self.draft_id.is_some() => "任务：（选择）".to_string(),
                 None => return None,
             }),
             MetadataField::Failure => self
                 .failure_mode
                 .as_ref()
-                .map(|value| format!("Failure: {}", value.label())),
+                .map(|value| format!("失败：{}", value.label())),
         }
     }
 
@@ -383,8 +382,7 @@ impl FeedbackModalState {
             image_rehydrations_in_flight,
             deferred_submit: false,
             trace_outcome_reported: false,
-            error: (rejected_images > 0)
-                .then(|| format!("Dropped {rejected_images} invalid image(s).")),
+            error: (rejected_images > 0).then(|| format!("已丢弃 {rejected_images} 张无效图片。")),
             drafts: DraftsState::Unloaded,
             open_on_drafts_if_any,
             draft_generation: 0,
@@ -611,12 +609,10 @@ impl FeedbackModalState {
     /// an absent type uses the neutral line, and user-authored text never picks it.
     fn trace_prompt(&self) -> &'static str {
         match self.metadata.r#type {
-            Some(FeedbackType::Bug) => "Attach this session's trace to help us debug this bug?",
-            Some(FeedbackType::Idea) => "Attach this session's trace to give this idea context?",
-            Some(FeedbackType::MissingCapability) => {
-                "Attach this session's trace to show what was missing?"
-            }
-            None => "Attach this session's trace to your feedback?",
+            Some(FeedbackType::Bug) => "附上本会话记录帮助我们调试这个 bug？",
+            Some(FeedbackType::Idea) => "附上本会话记录为这个想法提供上下文？",
+            Some(FeedbackType::MissingCapability) => "附上本会话记录展示缺失的能力？",
+            None => "随反馈附上本会话记录？",
         }
     }
 

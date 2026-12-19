@@ -2,6 +2,23 @@
 
 ## 未发布
 
+### 变更：界面文案本地化批 3——记忆弹窗、反馈系统与选择器搜索提示
+
+记忆弹窗全面中文化：六种空窗/禁用态（还没有记住任何内容、本会话已关闭记忆、记忆已
+关闭、整个进程已关闭记忆、本会话无法使用记忆、记忆尚未配置）、footer 全部快捷键
+（t 开启/关闭记忆、Esc 关闭/列表/返回、↑/↓ 导航滚动、/ 搜索、Enter 阅读/打开、y 复制
+路径、x 删除、拖选复制、过滤与删除确认流程）。反馈系统全面中文化：撰写/草稿两标签、
+空提交错误、trace 确认步骤（按类型四臂提问、三个选项与一次性授权范围声明）、七种
+关闭原因、元数据字段（类型/任务/失败）、草稿列表与空态、放弃/删除确认、全部快捷键
+栏与标题「反馈」；极简模式的带区过小提示同步（「反馈表单需要更大的终端，按 Esc
+关闭」）。pickers footer 的 "i search" 提示改「i 搜索」（modal_window 与 agents/settings 标签页、
+cheatsheet footer 及 dashboard 位置选择器测试锚同步）。顺带修复 pager-minimal 与 dashboard 测试
+支撑的 read 逐 cell 收集拆 CJK 问题（同批 1/2 修复模式，第 8、9 例）；pty harness 的
+feedback 全量四例与共享 draft-send 例程、scripted vim palette 场景的锚全部对齐，
+feedback 全量 PTY 族与 scripted vim 场景的既有英文死锚（致谢、调色板条目、退出、命令、
+新建会话）随本批复活。wire 序列化（serde snake_case）与分类值（Bug/Idea 等）保持
+原文。
+
 ### 变更：界面文案本地化批 2——用量弹窗与 agents/personas 管理
 
 /usage 三标签（上下文用量／用量额度／会话信息）与 footer 快捷键提示全面中文化；额度

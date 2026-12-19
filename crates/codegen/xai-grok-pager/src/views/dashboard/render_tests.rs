@@ -551,8 +551,8 @@ fn dashboard_session_picker_renders_simple_open_surface() {
         "dashboard /resume must advertise / search, got: {content:?}"
     );
     assert!(
-        !content.contains("i search"),
-        "leaving the field must not add an i search hint, got: {content:?}"
+        !content.contains("i 搜索"),
+        "leaving the field must not add an i 搜索 hint, got: {content:?}"
     );
     crate::appearance::cache::set_vim_mode(false);
     assert!(
@@ -1462,8 +1462,8 @@ fn location_picker_footer_shows_i_hint_in_vim_nav() {
     let mut buf = Buffer::empty(area);
     render_location_picker(&mut buf, area, &theme, &mut nav);
     assert!(
-        buf_to_text(&buf).contains("i search"),
-        "location picker footer must show `i search` in vim nav mode",
+        buf_to_text(&buf).contains("i 搜索"),
+        "location picker footer must show `i 搜索` in vim nav mode",
     );
 
     // Vim on in INPUT (the open default): hint absent
@@ -1472,8 +1472,8 @@ fn location_picker_footer_shows_i_hint_in_vim_nav() {
     let mut buf_input = Buffer::empty(area);
     render_location_picker(&mut buf_input, area, &theme, &mut input);
     assert!(
-        !buf_to_text(&buf_input).contains("i search"),
-        "no `i search` hint while typing (input mode)",
+        !buf_to_text(&buf_input).contains("i 搜索"),
+        "no `i 搜索` hint while typing (input mode)",
     );
 
     // Vim off: hint absent regardless of mode
@@ -1483,8 +1483,8 @@ fn location_picker_footer_shows_i_hint_in_vim_nav() {
     let mut buf_off = Buffer::empty(area);
     render_location_picker(&mut buf_off, area, &theme, &mut off);
     assert!(
-        !buf_to_text(&buf_off).contains("i search"),
-        "no `i search` hint when vim-mode is off",
+        !buf_to_text(&buf_off).contains("i 搜索"),
+        "no `i 搜索` hint when vim-mode is off",
     );
 }
 
@@ -4588,7 +4588,7 @@ fn render_footer_delete_confirm_uses_pending_hint() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("再 按 一 次"),
+        content.contains("再按一次"),
         "stop-confirm footer must say `再按一次`, got: {content:?}",
     );
     assert!(

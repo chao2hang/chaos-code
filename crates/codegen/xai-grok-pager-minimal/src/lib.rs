@@ -79,11 +79,20 @@ pub fn install() {
 /// Every row of `buf` as text, one line per row, for the render tests' substring assertions.
 #[cfg(test)]
 pub(crate) fn buffer_text(buf: &ratatui::buffer::Buffer) -> String {
+    use unicode_width::UnicodeWidthStr;
     let area = buf.area;
     let mut out = String::new();
     for y in area.y..area.y + area.height {
-        for x in area.x..area.x + area.width {
-            out.push_str(buf.cell((x, y)).map(|c| c.symbol()).unwrap_or(" "));
+        let mut x = area.x;
+        while x < area.x + area.width {
+            if let Some(cell) = buf.cell((x, y)) {
+                let s = cell.symbol();
+                out.push_str(s);
+                // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                x += (s.width() as u16).max(1);
+            } else {
+                x += 1;
+            }
         }
         out.push('\n');
     }

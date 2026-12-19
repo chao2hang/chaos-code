@@ -1104,8 +1104,8 @@ fn modal_footer_advertises_i_search_under_vim() {
     let _vim_mode = VimModeGuard::set(true);
     let footer = modal_footer(false);
     assert!(
-        footer.iter().any(|s| s.label == "i search"),
-        "vim-mode cheatsheet footer must advertise `i search`"
+        footer.iter().any(|s| s.label == "i 搜索"),
+        "vim-mode cheatsheet footer must advertise `i 搜索`"
     );
     assert!(
         footer.iter().any(|s| s.label == "/ 搜索"),

@@ -918,7 +918,7 @@ fn browse_footer_advertises_i_search_under_vim() {
     let s = make_state();
     assert!(matches!(s.mode(), SettingsModalMode::Browse));
     assert!(
-        build_shortcuts(&s).iter().any(|sc| sc.label == "i search"),
+        build_shortcuts(&s).iter().any(|sc| sc.label == "i 搜索"),
         "vim-mode Browse footer must advertise `i search`"
     );
     crate::appearance::cache::set_vim_mode(false);

@@ -50,12 +50,22 @@ fn draft(id: &str, details: &str, taxonomy: FeedbackTaxonomy) -> FeedbackDraft {
 }
 
 fn buffer_text(buf: &Buffer) -> String {
+    use unicode_width::UnicodeWidthStr;
     (buf.area.top()..buf.area.bottom())
         .map(|y| {
-            (buf.area.left()..buf.area.right())
-                .filter_map(|x| buf.cell((x, y)))
-                .map(|cell| cell.symbol())
-                .collect::<String>()
+            let mut text = String::new();
+            let mut x = buf.area.left();
+            while x < buf.area.right() {
+                if let Some(cell) = buf.cell((x, y)) {
+                    let s = cell.symbol();
+                    text.push_str(s);
+                    // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                    x += (s.width() as u16).max(1);
+                } else {
+                    x += 1;
+                }
+            }
+            text
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -88,9 +98,9 @@ fn render_uses_feedback_chrome_and_write_tab() {
         .expect("wide area should render the modal");
 
     let rendered = buffer_text(&buf);
-    assert!(rendered.contains("Feedback"));
-    assert!(rendered.contains("Write"));
-    assert!(rendered.contains("Drafts"));
+    assert!(rendered.contains("反馈"));
+    assert!(rendered.contains("撰写"));
+    assert!(rendered.contains("草稿"));
     assert!(rendered.contains("rendered report"));
     assert!(modal.window.popup_area.is_some());
     assert_eq!(modal.window.tab_count, 2);
@@ -267,9 +277,9 @@ fn supplied_metadata_renders_labels_but_never_the_draft_id() {
         .expect("clamped width should still render the modal");
 
     let rendered = buffer_text(&buf);
-    let type_row = row_of(&rendered, "Type: Bug");
-    let task_row = row_of(&rendered, "Task: Debug");
-    let failure_row = row_of(&rendered, "Failure: Code quality");
+    let type_row = row_of(&rendered, "类型：Bug");
+    let task_row = row_of(&rendered, "任务：Debug");
+    let failure_row = row_of(&rendered, "失败：Code quality");
     assert_eq!(task_row, type_row + 1, "one full-width row per enum");
     assert_eq!(failure_row, task_row + 1, "one full-width row per enum");
     assert!(rendered.contains("labeled report"));
@@ -308,7 +318,7 @@ fn tight_height_drops_the_label_rows_before_the_composer() {
 
     let rendered = buffer_text(&buf);
     assert!(
-        !rendered.contains("Type: Bug"),
+        !rendered.contains("类型：Bug"),
         "labels yield to the composer when rows run out"
     );
     assert!(rendered.contains("tight"));
@@ -413,9 +423,9 @@ fn left_right_cycle_the_focused_rows_value_with_wrap() {
     assert_eq!(modal.metadata().r#type, Some(FeedbackType::Idea));
     // The cycled value renders in place: only the Type row's text changed, the rows stay put.
     let rendered = render_to_text(&mut modal);
-    let type_row = row_of(&rendered, "Type: Idea");
-    assert_eq!(row_of(&rendered, "Task: Debug"), type_row + 1);
-    assert_eq!(row_of(&rendered, "Failure: Code quality"), type_row + 2);
+    let type_row = row_of(&rendered, "类型：Idea");
+    assert_eq!(row_of(&rendered, "任务：Debug"), type_row + 1);
+    assert_eq!(row_of(&rendered, "失败：Code quality"), type_row + 2);
     // Left steps back to the previous variant.
     modal.handle_key(&key(KeyCode::Left, KeyModifiers::NONE));
     assert_eq!(modal.metadata().r#type, Some(FeedbackType::Bug));
@@ -471,9 +481,9 @@ fn label_text_left_aligns_with_the_composer_draft() {
     };
     let rendered = buffer_text(&buf);
     let draft_col = col_of(&rendered, "aligned draft");
-    assert_eq!(col_of(&rendered, "Type: Bug"), draft_col);
-    assert_eq!(col_of(&rendered, "Task: Debug"), draft_col);
-    assert_eq!(col_of(&rendered, "Failure: Code quality"), draft_col);
+    assert_eq!(col_of(&rendered, "类型：Bug"), draft_col);
+    assert_eq!(col_of(&rendered, "任务：Debug"), draft_col);
+    assert_eq!(col_of(&rendered, "失败：Code quality"), draft_col);
 
     // Focusing a row draws the marker left of the text; the words stay at the draft's column.
     modal.handle_key(&key(KeyCode::Tab, KeyModifiers::NONE));
@@ -482,11 +492,11 @@ fn label_text_left_aligns_with_the_composer_draft() {
         .render(&mut buf, area, &Theme::current(), false)
         .expect("wide area should render the modal");
     let rendered = buffer_text(&buf);
-    assert_eq!(col_of(&rendered, "Type: Bug"), draft_col);
+    assert_eq!(col_of(&rendered, "类型：Bug"), draft_col);
     assert!(
         rendered
             .lines()
-            .any(|line| line.contains('\u{276F}') && line.contains("Type: Bug")),
+            .any(|line| line.contains('\u{276F}') && line.contains("类型：Bug")),
         "the focused row carries the gutter marker"
     );
 }
@@ -619,7 +629,7 @@ fn clicking_a_label_row_focuses_it() {
     let rendered = buffer_text(&buf);
     let row = rendered
         .lines()
-        .position(|line| line.contains("Task: Debug"))
+        .position(|line| line.contains("任务：Debug"))
         .expect("Task row renders") as u16;
     let click = MouseEvent {
         kind: MouseEventKind::Down(MouseButton::Left),
@@ -828,7 +838,7 @@ fn open_picker_renders_the_variant_list_over_the_composer() {
         "the picker replaces the composer"
     );
     assert!(
-        rendered.contains("Type: Bug"),
+        rendered.contains("类型：Bug"),
         "the label rows stay as context above the picker"
     );
     assert!(
@@ -850,14 +860,14 @@ fn metadata_row_is_not_rendered_disabled_gray() {
         .expect("wide area should render the modal");
 
     let rendered = buffer_text(&buf);
-    let row = row_of(&rendered, "Type: Bug");
+    let row = row_of(&rendered, "类型：Bug");
     let line = rendered.lines().nth(row).unwrap();
     // Byte offsets overshoot columns once the border's box-drawing chars appear; count cells instead.
     let col = line
-        .find("Type: Bug")
+        .find("类型：Bug")
         .and_then(|idx| line.get(..idx))
         .map(|s| s.chars().count() as u16)
-        .unwrap_or_else(|| panic!("Type: Bug must render"));
+        .unwrap_or_else(|| panic!("类型：Bug must render"));
     assert_ne!(
         buf.cell((col, row as u16)).unwrap().style().fg,
         Some(theme.gray)
@@ -1430,7 +1440,7 @@ fn trace_copy_follows_supplied_type_never_user_text() {
     });
     modal.begin_trace_step();
     let rendered = render_to_text(&mut modal);
-    assert!(rendered.contains("debug this bug"), "{rendered}");
+    assert!(rendered.contains("帮助我们调试这个 bug"), "{rendered}");
     assert!(
         !rendered.contains("an idea about the crash"),
         "the trace step hides the composer draft"
@@ -1444,9 +1454,9 @@ fn trace_copy_follows_supplied_type_never_user_text() {
     });
     modal.begin_trace_step();
     let rendered = render_to_text(&mut modal);
-    assert!(rendered.contains("to your feedback?"), "{rendered}");
+    assert!(rendered.contains("随反馈附上本会话记录？"), "{rendered}");
     assert!(
-        !rendered.contains("debug this bug"),
+        !rendered.contains("帮助我们调试这个 bug"),
         "type must never be inferred from user-authored text"
     );
 }
@@ -1463,7 +1473,7 @@ fn trace_step_renders_every_choice_at_eighty_by_twenty_four_and_enter_decides_th
         .expect("supported terminal should render the trace step");
     let rendered = buffer_text(&buf);
     // The one-shot consent scope may wrap at this width, so check both halves.
-    for assurance in ["Nothing", "is turned on for future sessions."] {
+    for assurance in ["不会为未来的会话", "开启任何内容。"] {
         assert!(rendered.contains(assurance), "{rendered}");
     }
     for choice in FeedbackTraceChoice::ALL {

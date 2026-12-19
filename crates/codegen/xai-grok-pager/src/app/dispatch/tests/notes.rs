@@ -1854,7 +1854,7 @@ fn acp_question_displaces_feedback_modal_and_keeps_main_draft() {
         "the question stashes the untouched main draft, not the feedback text"
     );
     assert!(
-        last_system_text(&app, AgentId(0)).contains("Feedback closed"),
+        last_system_text(&app, AgentId(0)).contains("反馈已关闭"),
         "displacement must leave a visible notice"
     );
 }
@@ -1893,10 +1893,7 @@ fn permission_ingress_displaces_feedback_modal() {
         "",
         "the discarded draft must not land in the composer"
     );
-    assert!(
-        last_system_text(&app, AgentId(0))
-            .contains("Feedback closed because a permission request needs an answer")
-    );
+    assert!(last_system_text(&app, AgentId(0)).contains("反馈已关闭：有权限请求需要处理。"));
 }
 /// The cancel-turn prompt evicts the open modal immediately before it installs.
 #[test]
@@ -1919,7 +1916,7 @@ fn cancel_turn_prompt_displaces_feedback_modal() {
         agent.feedback_modal.is_none(),
         "cancel prompt evicts feedback"
     );
-    assert!(last_system_text(&app, id).contains("Feedback closed"));
+    assert!(last_system_text(&app, id).contains("反馈已关闭"));
 }
 /// A plan approval evicts the open modal through the production ext-method handler.
 #[test]
@@ -1947,7 +1944,7 @@ fn plan_approval_ingress_displaces_feedback_modal() {
         "plan approval evicts feedback"
     );
     assert!(agent.plan_approval_view.is_some(), "approval installed");
-    assert!(last_system_text(&app, AgentId(0)).contains("Feedback closed"));
+    assert!(last_system_text(&app, AgentId(0)).contains("反馈已关闭"));
 }
 /// An MCP elicitation evicts the open modal through the production ext-method handler:
 /// it is a `BlockingCard` the modal intercept would otherwise key-starve.
@@ -1978,7 +1975,7 @@ fn mcp_elicitation_ingress_displaces_feedback_modal() {
         "elicitation evicts feedback"
     );
     assert!(agent.elicitation_view.is_some(), "elicitation installed");
-    assert!(last_system_text(&app, AgentId(0)).contains("Feedback closed"));
+    assert!(last_system_text(&app, AgentId(0)).contains("反馈已关闭"));
 }
 /// Confirm a trace choice through the production key layer, then dispatch the resulting submit.
 fn confirm_trace_choice(
