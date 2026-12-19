@@ -90,11 +90,20 @@ async fn plan_overlay_slash_runs_command() {
     );
     assert_eq!(1, content.feedback_posts().len());
 
-    let screen = harness.screen_contents();
-    assert!(
-        screen.contains("请求修改") && screen.contains("等待计划批准"),
-        "the command must leave plan approval open; screen:\n{screen}"
-    );
+    // The keystroke race can land mid-repaint (one frame may clear the turn status
+    // row before the draft row repaints), so settle before asserting the parked state
+    harness
+        .wait_until(
+            "the command leaves plan approval open",
+            Duration::from_secs(10),
+            |h| h.contains_text("请求修改") && h.contains_text("等待计划批准"),
+        )
+        .unwrap_or_else(|e| {
+            panic!(
+                "the command must leave plan approval open: {e}\nscreen:\n{}",
+                harness.screen_contents()
+            )
+        });
     let full = harness.full_text();
     assert!(
         !full.contains("Plan revision sent."),
@@ -131,11 +140,20 @@ async fn plan_overlay_slash_runs_command() {
     inject_keys_paced(&mut harness, b"/feedback again");
     harness.inject_keys(b"\t").expect("focus preview");
     harness.inject_keys(b"a").expect("approve over slash notes");
-    assert!(
-        harness.contains_text("等待计划批准"),
-        "an un-empty 'a' must not approve; screen:\n{}",
-        harness.screen_contents()
-    );
+    // Same repaint race as above: the keystroke must not approve, so the parked state
+    // returns once the frame settles; a real approval makes this wait time out
+    harness
+        .wait_until(
+            "an un-empty 'a' must not approve",
+            Duration::from_secs(10),
+            |h| h.contains_text("等待计划批准"),
+        )
+        .unwrap_or_else(|e| {
+            panic!(
+                "an un-empty 'a' must not approve: {e}\nscreen:\n{}",
+                harness.screen_contents()
+            )
+        });
     assert_eq!(
         1,
         content.feedback_posts().len(),

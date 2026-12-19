@@ -3131,6 +3131,44 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   ignored 跑＋1 非 ignored 滤出）／原生 42（probe_failure 编译剔除），
   39 绿＋3 红两平台同型同位。附带：round 27 记录的并裁会话控制台树
   劣化（~377s/例）本批不复现（抽查处 2.5s/例），观察项自愈、留观。
+- **round 29 裁决（run 50399814360，635caeb05，1h45m54s）：overall
+  success＝round 26 以来首次全绿收官**。七实质腿全绿＝platform-gated
+  台账门禁拦截修复获 CI 确认（workflows present 4m57s、四预算
+  1401/88/11/499 生效）；pty smoke 47m48s 绿。macos-15 第 12 腿次
+  自然重摇真跑通过（47m55s）——容量连环取消 11 腿次的纪录终结、
+  无需人工干预。windows-latest 红为非阻塞存量原样：except-tools
+  226/7＋tools 3377/1，逐名核对＝violation 家族 7 例（coarse/
+  propose/build_cache×2/denial/protected-parent/rename/policy）＋
+  implementations::grok_build::bash cmd_prefix_prepended 1 例，
+  零新增零愈合，1.2.1 前保持。
+- **plan_overlay 原生 flake 单元收案（测试侧帧内竞态，非产品缺陷）**：
+  六连跑 3 红新鲜取证（powershell 哨 298/294ms 平静期），两处失败
+  （:94/:134 两断言点）同签名——转储里 draft 含完整命令文本（含尾
+  'a'）、slash dropdown 在场、plan footer 在场，唯「等待计划批准」
+  状态行缺席＝断言条件失败点；旧假说「draft 丢尾键」系转储解读偏差。
+  定性：**断言零等待截获帧内不一致中间态**——draft 变更触发部分
+  重绘，「等待计划批准」标签（views/plan_approval_view.rs 的
+  plan_approval_status_label 提供、渲染进 turn 区）所在状态区先清
+  后画而 draft 区未及重绘（或反之），重绘完成与断言执行的相对时序
+  定成败＝稳定 ~50% flake（CI 史无此测试红＝CI 机器时序恰落绿侧、
+  本机落临界区）。修复（单文件 plan_overlay_slash_runs_command.rs）：
+  两处立即断言改 `wait_until` 10s 稳定等待（断言语义不变、真失败
+  仍挂且超时转储比中间态更可读），与 harness 既有 wait_until/
+  wait_minimal_ready 模式同理。验证：原生 10 连跑 10/10 绿
+  （133.35s，50% 基率下残留概率 ~0.1%）＋WSL 3/3（9.3s/轮）＋
+  并裁侧原生复验 3/3（10.5–11.9s）。**判据沉淀：PT 断言前零等待＝
+  帧内竞态陷阱——屏幕状态断言（尤其跨多个 UI 区的组合条件）必须在
+  注入/POST 后等稳定帧再断言；立即断言在快路径机器上偶然绿、时序
+  抖动下爆 flake**。修复不在 d0b01148a、随下批走。
+- **round 30 裁决（run 50415273074，d0b01148a＝minimal 家族收官批）：
+  overall success＝两连绿收官**。七实质腿全绿——workflows present
+  4m47s 绿＝probe_failure 新登记行＋预算 blind-windows 87→88 获 CI
+  接受（门控登记链三段全过：工作树验证→WSL 复验→CI 确认）；pty
+  smoke 40m13s 绿＝minimal 批次零 CI 回归。macos-15 36m10s 二连真跑
+  通过（容量取消纪录终结后稳定）。windows-latest 红为非阻塞存量
+  原样：except-tools 226/7＋tools 3377/1，逐名核对＝round 29 同
+  8 例签名（violation 家族 7＋implementations::grok_build::bash
+  cmd_prefix_prepended 1），零新增零愈合。
 
 ## Risk
 
