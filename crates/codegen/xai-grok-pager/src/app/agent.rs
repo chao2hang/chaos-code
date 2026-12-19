@@ -118,17 +118,17 @@ pub enum AgentCommand {
     MemoryDream,
 }
 impl AgentCommand {
-    /// Human-readable label for the status line (e.g., "Compacting").
+    /// Human-readable label for the status line (e.g., 「正在压缩」).
     pub fn display_name(&self) -> &'static str {
         match self {
-            Self::Compact => "Compacting",
-            Self::SwitchModelCompact => "Switching model",
-            Self::CreateWorktree => "Creating worktree",
-            Self::RestoreWorktree => "Restoring session in worktree",
-            Self::RestoreCode => "Restoring code",
-            Self::ForkSession => "Forking session",
-            Self::MemoryFlush => "Flushing memory",
-            Self::MemoryDream => "Consolidating memory",
+            Self::Compact => "正在压缩",
+            Self::SwitchModelCompact => "正在切换模型",
+            Self::CreateWorktree => "正在创建工作树",
+            Self::RestoreWorktree => "正在恢复工作树会话",
+            Self::RestoreCode => "正在恢复代码",
+            Self::ForkSession => "正在派生会话",
+            Self::MemoryFlush => "正在写入记忆",
+            Self::MemoryDream => "正在整理记忆",
         }
     }
     /// The raw command text (e.g., "/compact").

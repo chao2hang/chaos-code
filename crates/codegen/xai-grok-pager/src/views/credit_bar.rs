@@ -34,12 +34,12 @@ pub struct CreditBalance {
 }
 
 impl CreditBalance {
-    /// Label for the percentage allowance, chosen from the period type: "Weekly limit" / "Monthly limit", falling back to "Usage" when unknown.
+    /// Label for the percentage allowance, chosen from the period type: 「每周额度」 / 「每月额度」, falling back to 「用量」 when unknown.
     pub fn usage_label(&self) -> &'static str {
         match self.period_type.as_deref() {
-            Some(t) if t.contains("WEEKLY") => "Weekly limit",
-            Some(t) if t.contains("MONTHLY") => "Monthly limit",
-            _ => "Usage",
+            Some(t) if t.contains("WEEKLY") => "每周额度",
+            Some(t) if t.contains("MONTHLY") => "每月额度",
+            _ => "用量",
         }
     }
 }
@@ -95,12 +95,12 @@ fn fmt_dollars(cents: i64) -> String {
 pub fn format_usage_summary(balance: &CreditBalance, autotopup: Option<&AutoTopupInfo>) -> String {
     // Floor to match the backend SpendingLimiter's `as u8` truncation (99.994% renders as 99%, never 100% until truly exhausted)
     let mut lines = vec![format!(
-        "{}: {}%",
+        "{}：{}%",
         balance.usage_label(),
         balance.usage_pct.floor() as i64
     )];
     if let Some(reset) = &balance.period_end_display {
-        lines.push(format!("Next reset: {reset}"));
+        lines.push(format!("下次重置：{reset}"));
     }
 
     // Billing stores credit / top-up amounts as negative cents (accounting convention); display the absolute USD value, matching the web clients
@@ -110,18 +110,18 @@ pub fn format_usage_summary(balance: &CreditBalance, autotopup: Option<&AutoTopu
         .filter(|c| *c > 0)
     {
         lines.push(String::new());
-        lines.push(format!("Credits: {}", fmt_dollars(prepaid)));
+        lines.push(format!("额度余额：{}", fmt_dollars(prepaid)));
         match autotopup {
             Some(at) if at.enabled && at.topup_amount_cents.is_some() => {
                 lines.push(format!(
-                    "Auto topup: {}",
+                    "自动充值：{}",
                     fmt_dollars(at.topup_amount_cents.unwrap().abs())
                 ));
                 if let Some(max) = at.max_amount_cents {
-                    lines.push(format!("Max monthly topup: {}", fmt_dollars(max.abs())));
+                    lines.push(format!("每月充值上限：{}", fmt_dollars(max.abs())));
                 }
             }
-            _ => lines.push("Auto topup: disabled".to_string()),
+            _ => lines.push("自动充值：已关闭".to_string()),
         }
     }
 
@@ -131,7 +131,7 @@ pub fn format_usage_summary(balance: &CreditBalance, autotopup: Option<&AutoTopu
         let used = balance.on_demand_used_cents.unwrap_or(0).abs() as f64 / 100.0;
         let cap = balance.on_demand_cap_cents.unwrap_or(0).abs() as f64 / 100.0;
         lines.push(String::new());
-        lines.push(format!("Pay-as-you-go: ${used:.2} used of ${cap:.2} limit"));
+        lines.push(format!("按量付费：已用 ${used:.2} / 上限 ${cap:.2}"));
     }
 
     lines.join("\n")
@@ -177,7 +177,7 @@ pub fn usage_warning_for_session(
                 let used = balance.on_demand_used_cents.unwrap_or(0).abs();
                 let remaining = (cap - used).max(0);
                 if remaining <= LOW_BALANCE_CENTS {
-                    let text = format!("Pay-as-you-go limit left: {}", fmt_dollars(remaining));
+                    let text = format!("按量付费剩余额度：{}", fmt_dollars(remaining));
                     return Some((text, remaining <= PAY_AS_YOU_GO_CRITICAL_CENTS));
                 }
             }
@@ -189,7 +189,7 @@ pub fn usage_warning_for_session(
             // "Left" is the complement of floored usage, so it agrees with the floored summary: 99.994% shows "1% left", not "0%"
             let remaining = (100 - pct.floor() as i64).max(0);
             let label = balance.usage_label();
-            return Some((format!("{label} left: {remaining}%"), pct > 95.0));
+            return Some((format!("{label}剩余：{remaining}%"), pct > 95.0));
         }
         return None;
     };
@@ -199,12 +199,7 @@ pub fn usage_warning_for_session(
         return None;
     }
 
-    let credits_warning = || {
-        (
-            format!("Credits left: {}", fmt_dollars(credits_cents)),
-            true,
-        )
-    };
+    let credits_warning = || (format!("剩余额度：{}", fmt_dollars(credits_cents)), true);
 
     // Auto top-up gates the warning: unknown stays silent; disabled warns when low
     // Enabled without a max never warns; enabled with a max warns below one top-up amount
@@ -246,7 +241,7 @@ pub fn credit_bar_line_for_session(
         theme.accent_success
     };
 
-    let text = format!("Credits used: {pct:.0}%");
+    let text = format!("已用额度：{pct:.0}%");
 
     let style = Style::default().fg(color).bg(theme.bg_base);
     Some(Line::from(Span::styled(text, style)))
@@ -287,7 +282,7 @@ mod tests {
         };
         // Even with an auto-topup rule present, zero prepaid omits the credits block
         let out = format_usage_summary(&b, Some(&topup(true, Some(2000), Some(10000))));
-        assert_eq!(out, "Usage: 25%\nNext reset: June 14, 16:00");
+        assert_eq!(out, "用量：25%\n下次重置：June 14, 16:00");
     }
 
     #[test]
@@ -298,12 +293,12 @@ mod tests {
         };
         assert_eq!(
             format_usage_summary(&b, None),
-            "Usage: 25%\n\nCredits: $100\nAuto topup: disabled"
+            "用量：25%\n\n额度余额：$100\n自动充值：已关闭"
         );
         // A disabled rule renders the same.
         assert_eq!(
             format_usage_summary(&b, Some(&topup(false, Some(2000), Some(10000)))),
-            "Usage: 25%\n\nCredits: $100\nAuto topup: disabled"
+            "用量：25%\n\n额度余额：$100\n自动充值：已关闭"
         );
     }
 
@@ -315,7 +310,7 @@ mod tests {
         };
         assert_eq!(
             format_usage_summary(&b, Some(&topup(true, Some(2000), None))),
-            "Usage: 25%\n\nCredits: $100\nAuto topup: $20"
+            "用量：25%\n\n额度余额：$100\n自动充值：$20"
         );
     }
 
@@ -328,7 +323,7 @@ mod tests {
         };
         assert_eq!(
             format_usage_summary(&b, Some(&topup(true, Some(2000), Some(10000)))),
-            "Usage: 25%\nNext reset: June 14, 16:00\n\nCredits: $100\nAuto topup: $20\nMax monthly topup: $100"
+            "用量：25%\n下次重置：June 14, 16:00\n\n额度余额：$100\n自动充值：$20\n每月充值上限：$100"
         );
     }
 
@@ -340,7 +335,7 @@ mod tests {
         };
         assert_eq!(
             format_usage_summary(&b, Some(&topup(true, Some(550), None))),
-            "Usage: 25%\n\nCredits: $12.50\nAuto topup: $5.50"
+            "用量：25%\n\n额度余额：$12.50\n自动充值：$5.50"
         );
     }
 
@@ -353,7 +348,7 @@ mod tests {
         };
         assert_eq!(
             format_usage_summary(&b, Some(&topup(true, Some(-500), Some(-1000)))),
-            "Usage: 100%\n\nCredits: $5\nAuto topup: $5\nMax monthly topup: $10"
+            "用量：100%\n\n额度余额：$5\n自动充值：$5\n每月充值上限：$10"
         );
     }
 
@@ -369,7 +364,7 @@ mod tests {
         };
         assert_eq!(
             format_usage_summary(&b, None),
-            "Monthly limit: 91%\nNext reset: June 30, 16:00\n\nPay-as-you-go: $3.55 used of $50.00 limit"
+            "每月额度：91%\n下次重置：June 30, 16:00\n\n按量付费：已用 $3.55 / 上限 $50.00"
         );
     }
 
@@ -383,7 +378,7 @@ mod tests {
         };
         assert_eq!(
             format_usage_summary(&b, None),
-            "Monthly limit: 91%\nNext reset: June 30, 16:00"
+            "每月额度：91%\n下次重置：June 30, 16:00"
         );
     }
 
@@ -398,26 +393,26 @@ mod tests {
     fn usage_label_from_period_type() {
         assert_eq!(
             bal_period(0.0, "USAGE_PERIOD_TYPE_WEEKLY").usage_label(),
-            "Weekly limit"
+            "每周额度"
         );
         assert_eq!(
             bal_period(0.0, "USAGE_PERIOD_TYPE_MONTHLY").usage_label(),
-            "Monthly limit"
+            "每月额度"
         );
-        // Unknown / unspecified / absent falls back to "Usage"
+        // Unknown / unspecified / absent falls back to 「用量」
         assert_eq!(
             bal_period(0.0, "USAGE_PERIOD_TYPE_UNSPECIFIED").usage_label(),
-            "Usage"
+            "用量"
         );
-        assert_eq!(bal(0.0).usage_label(), "Usage");
+        assert_eq!(bal(0.0).usage_label(), "用量");
     }
 
     #[test]
     fn summary_uses_period_label() {
         let weekly = bal_period(25.0, "USAGE_PERIOD_TYPE_WEEKLY");
-        assert_eq!(format_usage_summary(&weekly, None), "Weekly limit: 25%");
+        assert_eq!(format_usage_summary(&weekly, None), "每周额度：25%");
         let monthly = bal_period(25.0, "USAGE_PERIOD_TYPE_MONTHLY");
-        assert_eq!(format_usage_summary(&monthly, None), "Monthly limit: 25%");
+        assert_eq!(format_usage_summary(&monthly, None), "每月额度：25%");
     }
 
     #[test]
@@ -425,7 +420,7 @@ mod tests {
         let weekly = bal_period(92.0, "USAGE_PERIOD_TYPE_WEEKLY");
         assert_eq!(
             usage_warning(&weekly, None, true),
-            Some(("Weekly limit left: 8%".to_string(), false))
+            Some(("每周额度剩余：8%".to_string(), false))
         );
     }
 
@@ -433,10 +428,10 @@ mod tests {
     fn summary_floors_usage_percent() {
         // Match the backend SpendingLimiter (`as u8` truncation): 99.994% must render as 99%, not round up to 100%
         let almost = bal_period(99.994, "USAGE_PERIOD_TYPE_WEEKLY");
-        assert_eq!(format_usage_summary(&almost, None), "Weekly limit: 99%");
+        assert_eq!(format_usage_summary(&almost, None), "每周额度：99%");
         // A true 100% still shows 100%.
         let full = bal_period(100.0, "USAGE_PERIOD_TYPE_WEEKLY");
-        assert_eq!(format_usage_summary(&full, None), "Weekly limit: 100%");
+        assert_eq!(format_usage_summary(&full, None), "每周额度：100%");
     }
 
     #[test]
@@ -445,13 +440,13 @@ mod tests {
         let almost = bal_period(99.994, "USAGE_PERIOD_TYPE_WEEKLY");
         assert_eq!(
             usage_warning(&almost, None, true),
-            Some(("Weekly limit left: 1%".to_string(), true))
+            Some(("每周额度剩余：1%".to_string(), true))
         );
         // A true 100% (no credits) shows "0% left"
         let full = bal_period(100.0, "USAGE_PERIOD_TYPE_WEEKLY");
         assert_eq!(
             usage_warning(&full, None, true),
-            Some(("Weekly limit left: 0%".to_string(), true))
+            Some(("每周额度剩余：0%".to_string(), true))
         );
     }
 
@@ -460,11 +455,11 @@ mod tests {
         assert_eq!(usage_warning(&bal(50.0), None, true), None);
         assert_eq!(
             usage_warning(&bal(92.0), None, true),
-            Some(("Usage left: 8%".to_string(), false))
+            Some(("用量剩余：8%".to_string(), false))
         );
         assert_eq!(
             usage_warning(&bal(97.0), None, true),
-            Some(("Usage left: 3%".to_string(), true))
+            Some(("用量剩余：3%".to_string(), true))
         );
     }
 
@@ -504,7 +499,7 @@ mod tests {
         };
         assert_eq!(
             usage_warning(&exhausted, Some(&disabled), true),
-            Some(("Credits left: $4.53".to_string(), true))
+            Some(("剩余额度：$4.53".to_string(), true))
         );
     }
 
@@ -518,7 +513,7 @@ mod tests {
         let disabled = topup(false, None, None);
         assert_eq!(
             usage_warning(&b, Some(&disabled), true),
-            Some(("Credits left: $4.53".to_string(), true))
+            Some(("剩余额度：$4.53".to_string(), true))
         );
     }
 
@@ -537,7 +532,7 @@ mod tests {
         };
         assert_eq!(
             usage_warning(&at_ten, Some(&disabled), true),
-            Some(("Credits left: $10".to_string(), true))
+            Some(("剩余额度：$10".to_string(), true))
         );
     }
 
@@ -562,7 +557,7 @@ mod tests {
         };
         assert_eq!(
             usage_warning(&b, Some(&topup(true, Some(2000), Some(10000))), true),
-            Some(("Credits left: $15".to_string(), true))
+            Some(("剩余额度：$15".to_string(), true))
         );
         let plenty = CreditBalance {
             prepaid_balance_cents: Some(2500),
@@ -582,7 +577,7 @@ mod tests {
         };
         assert_eq!(
             usage_warning(&b, Some(&topup(true, Some(-2000), Some(-10000))), true),
-            Some(("Credits left: $4.53".to_string(), true))
+            Some(("剩余额度：$4.53".to_string(), true))
         );
     }
 
@@ -605,7 +600,7 @@ mod tests {
         };
         assert_eq!(
             usage_warning(&zero, None, true),
-            Some(("Usage left: 1%".to_string(), true))
+            Some(("用量剩余：1%".to_string(), true))
         );
     }
 
@@ -625,13 +620,13 @@ mod tests {
         let grey = pay_as_you_go(100.0, 5000, 4200);
         assert_eq!(
             usage_warning(&grey, None, true),
-            Some(("Pay-as-you-go limit left: $8".to_string(), false))
+            Some(("按量付费剩余额度：$8".to_string(), false))
         );
         // $50 cap, $46 used leaves $4, critical (yellow)
         let yellow = pay_as_you_go(100.0, 5000, 4600);
         assert_eq!(
             usage_warning(&yellow, None, true),
-            Some(("Pay-as-you-go limit left: $4".to_string(), true))
+            Some(("按量付费剩余额度：$4".to_string(), true))
         );
     }
 
@@ -641,13 +636,13 @@ mod tests {
         let at_ten = pay_as_you_go(100.0, 5000, 4000);
         assert_eq!(
             usage_warning(&at_ten, None, true),
-            Some(("Pay-as-you-go limit left: $10".to_string(), false))
+            Some(("按量付费剩余额度：$10".to_string(), false))
         );
         // Exactly $5 left is critical (yellow)
         let at_five = pay_as_you_go(100.0, 5000, 4500);
         assert_eq!(
             usage_warning(&at_five, None, true),
-            Some(("Pay-as-you-go limit left: $5".to_string(), true))
+            Some(("按量付费剩余额度：$5".to_string(), true))
         );
     }
 
@@ -671,7 +666,7 @@ mod tests {
         let b = pay_as_you_go(100.0, 5000, 4650);
         assert_eq!(
             usage_warning(&b, None, true),
-            Some(("Pay-as-you-go limit left: $3.50".to_string(), true))
+            Some(("按量付费剩余额度：$3.50".to_string(), true))
         );
     }
 
@@ -680,7 +675,7 @@ mod tests {
         let theme = Theme::default();
         let line = credit_bar_line(&bal(24.0), false, &theme);
         let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-        assert_eq!(text, "Credits used: 24%");
+        assert_eq!(text, "已用额度：24%");
     }
 
     #[test]
@@ -711,7 +706,7 @@ mod tests {
         let theme = Theme::default();
         let line = credit_bar_line(&bal(0.0), false, &theme);
         let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-        assert_eq!(text, "Credits used: 0%");
+        assert_eq!(text, "已用额度：0%");
         assert_eq!(
             line.spans.first().and_then(|s| s.style.fg),
             Some(theme.accent_success)
@@ -759,7 +754,7 @@ mod tests {
         let theme = Theme::default();
         let line = credit_bar_line(&bal(150.0), false, &theme);
         let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-        assert_eq!(text, "Credits used: 150%");
+        assert_eq!(text, "已用额度：150%");
         assert_eq!(
             line.spans.first().and_then(|s| s.style.fg),
             Some(theme.accent_error)
@@ -771,7 +766,7 @@ mod tests {
         let theme = Theme::default();
         let line = credit_bar_line(&bal(33.7), false, &theme);
         let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-        assert_eq!(text, "Credits used: 34%");
+        assert_eq!(text, "已用额度：34%");
     }
 
     #[test]
@@ -788,7 +783,7 @@ mod tests {
         // The credit bar uses usage_pct (not effective_usage_pct).
         let line = credit_bar_line(&balance, false, &theme);
         let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-        assert_eq!(text, "Credits used: 50%");
+        assert_eq!(text, "已用额度：50%");
     }
 
     #[test]

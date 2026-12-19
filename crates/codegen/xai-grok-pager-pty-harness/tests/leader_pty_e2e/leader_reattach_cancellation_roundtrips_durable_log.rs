@@ -80,7 +80,7 @@ async fn leader_reattach_cancellation_roundtrips_durable_log() {
     // As in the completion test, a fresh reattach lands Idle either way, so the spinner checks guard regressions rather than prove the replay
     // Bare substrings (not the full `…`-suffixed labels) are simple stable matches for the spinner labels
     // The wait for the labels to disappear is bounded rather than a fixed settle
-    wait_for_labels_absent(&mut c, &["Waiting", "Cancelling"], Duration::from_secs(5));
+    wait_for_labels_absent(&mut c, &["等待中", "正在取消"], Duration::from_secs(5));
 
     assert!(
         !c.contains_text("panicked"),
@@ -88,12 +88,12 @@ async fn leader_reattach_cancellation_roundtrips_durable_log() {
         c.screen_contents()
     );
     assert!(
-        !c.contains_text("Waiting"),
+        !c.contains_text("等待中"),
         "C is stranded on the active-turn spinner\nscreen:\n{}",
         c.screen_contents()
     );
     assert!(
-        !c.contains_text("Cancelling"),
+        !c.contains_text("正在取消"),
         "C is stranded on the cancelling spinner\nscreen:\n{}",
         c.screen_contents()
     );

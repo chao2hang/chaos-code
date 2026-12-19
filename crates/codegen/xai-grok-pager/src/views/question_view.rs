@@ -1509,7 +1509,7 @@ fn build_freeform_line(
     } else {
         // Empty: show placeholder
         (
-            "Type your answer here".to_string(),
+            "在此输入回答".to_string(),
             Style::default().fg(fg(theme.gray)).bg(row_bg),
         )
     };

@@ -55,7 +55,7 @@ async fn leader_reattach_completion_roundtrips_durable_log() {
     // A finished turn clears the leader's prompt slot, so a fresh reattach lands Idle even without the guard in the
     // replaying client. The "Waiting" check therefore guards against a regression rather than proving the feature. The
     // wait is bounded rather than a fixed sleep, which could flake under load.
-    wait_for_labels_absent(&mut c, &["Waiting"], Duration::from_secs(5));
+    wait_for_labels_absent(&mut c, &["等待中"], Duration::from_secs(5));
 
     assert!(
         c.is_running().expect("poll pager liveness"),
@@ -68,7 +68,7 @@ async fn leader_reattach_completion_roundtrips_durable_log() {
         c.screen_contents()
     );
     assert!(
-        !c.contains_text("Waiting"),
+        !c.contains_text("等待中"),
         "C is stranded on the active-turn spinner\nscreen:\n{}",
         c.screen_contents()
     );

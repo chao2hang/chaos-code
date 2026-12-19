@@ -215,10 +215,7 @@ pub fn render_turn_status(
                 format!("{} ", crate::glyphs::diamond_filled()),
                 Style::default().fg(diamond_color),
             ),
-            Span::styled(
-                "agent idle ~ waiting on your edit",
-                Style::default().fg(theme.gray),
-            ),
+            Span::styled("智能体空闲 ~ 等待你的编辑", Style::default().fg(theme.gray)),
         ];
         buf.set_line(area.x, area.y, &Line::from(spans), area.width);
         return TurnStatusOutput::default();
@@ -369,7 +366,7 @@ pub fn render_turn_status(
                     .strip_prefix("Ask: ")
                     .or_else(|| title.strip_prefix("Ask "))
                     .unwrap_or(title.as_str());
-                let msg = format!("Waiting on answers for {detail}");
+                let msg = format!("等待答复：{detail}");
                 let display = truncate_str(&msg, available_for_label);
                 left_spans.push(Span::styled(display, activity_style));
             } else if let Some(desc) = description
@@ -490,22 +487,22 @@ fn compute_activity(
     match (state, activity) {
         (AgentState::TurnCancelling | AgentState::CommandCancelling { .. }, _) => (
             Style::default().fg(theme.accent_error),
-            "Cancelling…".to_string(),
+            "正在取消…".to_string(),
             false,
         ),
         (AgentState::TurnRunning, _) if goal_verifying => (
             Style::default().fg(theme.text_secondary),
-            "Verifying…".to_string(),
+            "正在验证…".to_string(),
             false,
         ),
         (AgentState::TurnRunning, Some(TurnActivity::Thinking)) => (
             Style::default().fg(theme.text_secondary),
-            "Thinking…".to_string(),
+            "正在思考…".to_string(),
             false,
         ),
         (AgentState::TurnRunning, Some(TurnActivity::Responding)) => (
             Style::default().fg(theme.text_secondary),
-            "Responding…".to_string(),
+            "正在回复…".to_string(),
             false,
         ),
         (AgentState::TurnRunning, Some(TurnActivity::ToolRunning { title, description })) => {
@@ -523,7 +520,7 @@ fn compute_activity(
         }
         (AgentState::TurnRunning, Some(TurnActivity::AutoCompacting)) => (
             Style::default().fg(theme.text_secondary),
-            "Compacting…".to_string(),
+            "正在压缩…".to_string(),
             false,
         ),
         (
@@ -557,12 +554,12 @@ fn compute_activity(
         ),
         (AgentState::TurnRunning, None) if is_bash_turn => (
             Style::default().fg(theme.text_secondary),
-            "Running…".to_string(),
+            "运行中…".to_string(),
             false,
         ),
         (AgentState::TurnRunning, None) => (
             Style::default().fg(theme.text_secondary),
-            "Waiting…".to_string(),
+            "等待中…".to_string(),
             false,
         ),
         (
@@ -605,7 +602,7 @@ fn render_starting_session(
     let style = Style::default().fg(theme.gray_dim);
     let spans = vec![
         Span::styled(format!("{frame} "), style),
-        Span::styled("Starting session…", style),
+        Span::styled("正在启动会话…", style),
         Span::styled(timer_str, style),
     ];
     buf.set_line(area.x, area.y, &Line::from(spans), area.width);
@@ -717,9 +714,9 @@ mod tests {
     fn activity_label_reads_verifying_while_goal_verifying_overriding_stale_activity() {
         let theme = Theme::current();
         let (_, label, _) = compute_activity(&theme, &AgentState::TurnRunning, &None, false, true);
-        assert_eq!(label, "Verifying…");
+        assert_eq!(label, "正在验证…");
         let (_, label, _) = compute_activity(&theme, &AgentState::TurnRunning, &None, false, false);
-        assert_eq!(label, "Waiting…");
+        assert_eq!(label, "等待中…");
         for activity in [TurnActivity::Responding, TurnActivity::Thinking] {
             let (_, label, _) = compute_activity(
                 &theme,
@@ -728,7 +725,7 @@ mod tests {
                 false,
                 true,
             );
-            assert_eq!(label, "Verifying…");
+            assert_eq!(label, "正在验证…");
         }
         let (_, label, _) = compute_activity(
             &theme,
@@ -737,7 +734,7 @@ mod tests {
             false,
             false,
         );
-        assert_eq!(label, "Responding…");
+        assert_eq!(label, "正在回复…");
     }
     #[test]
     fn waiting_reason_renders_specific_label() {
@@ -781,7 +778,7 @@ mod tests {
     fn bash_turn_still_renders_running_not_waiting() {
         let theme = Theme::current();
         let (_, label, _) = compute_activity(&theme, &AgentState::TurnRunning, &None, true, false);
-        assert_eq!(label, "Running…");
+        assert_eq!(label, "运行中…");
     }
     #[test]
     fn family_switch_compact_label_matches_loader() {
@@ -791,7 +788,7 @@ mod tests {
             started_at: Instant::now(),
         };
         let (_, label, _) = compute_activity(&theme, &state, &None, false, false);
-        assert_eq!(label, "Switching model…");
+        assert_eq!(label, "正在切换模型…");
         assert!(should_show(&state, false, None, Watchers::default(), false));
     }
     #[test]
@@ -805,7 +802,7 @@ mod tests {
         args.turn_elapsed = Some(Duration::from_secs(12));
         let text = render_row_text(args, 80);
         assert!(
-            text.contains("Switching model…"),
+            text.contains("正在切换模型…"),
             "status line must keep the family-switch copy, got: {text:?}"
         );
         assert!(
@@ -876,7 +873,7 @@ mod tests {
         );
         let text = buffer_text(&buf, Rect::new(0, 0, 80, 1));
         assert!(
-            text.contains("Cancelling") && text.contains("[stop]"),
+            text.contains("正在取消") && text.contains("[stop]"),
             "got: {text:?}"
         );
     }
@@ -942,11 +939,22 @@ mod tests {
     }
     /// Collect every rendered glyph in `area` into a single string.
     fn buffer_text(buf: &Buffer, area: Rect) -> String {
+        use unicode_width::UnicodeWidthStr;
         (area.y..area.y + area.height)
             .map(|y| {
-                (area.x..area.x + area.width)
-                    .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol().to_string()))
-                    .collect::<String>()
+                let mut text = String::new();
+                let mut x = area.x;
+                while x < area.x + area.width {
+                    if let Some(c) = buf.cell((x, y)) {
+                        let s = c.symbol();
+                        text.push_str(s);
+                        // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                        x += (s.width() as u16).max(1);
+                    } else {
+                        x += 1;
+                    }
+                }
+                text
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -1269,7 +1277,7 @@ mod tests {
         args.held_queue_top_sendable = true;
         let text = render_row_text(args, 80);
         assert!(
-            text.contains("等 待 子 代 理 … 5m59s · 1 queued, Enter to send now"),
+            text.contains("等待子代理… 5m59s · 1 queued, Enter to send now"),
             "phase timer must sit between the wait label and the queued hint, got: {text:?}"
         );
     }
@@ -1286,12 +1294,12 @@ mod tests {
         };
         let wide = render(PHASE_TIMER_MIN_WIDTH);
         assert!(
-            wide.contains("等 待 回 复 … 4m0s") && wide.contains("11s"),
+            wide.contains("等待回复… 4m0s") && wide.contains("11s"),
             "a wide row keeps both timers, got: {wide:?}"
         );
         let narrow = render(PHASE_TIMER_MIN_WIDTH - 1);
         assert!(
-            narrow.contains("等 待 回 复 …") && narrow.contains("11s"),
+            narrow.contains("等待回复…") && narrow.contains("11s"),
             "the narrow row keeps the label and turn timer, got: {narrow:?}"
         );
         assert!(
@@ -1370,8 +1378,8 @@ mod tests {
     fn idle_starting_session_renders_the_row() {
         let text = render_idle_starting_session();
         assert!(
-            text.contains("Starting session"),
-            "an unanswered session/new must render 'Starting session…', got: {text:?}"
+            text.contains("正在启动会话"),
+            "an unanswered session/new must render '正在启动会话…', got: {text:?}"
         );
     }
     #[test]

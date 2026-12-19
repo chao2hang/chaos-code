@@ -3272,6 +3272,37 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   PermissionDenied 文件锁族——首次 Windows 单测数据点）＋
   extensions_modal handle_key_tab_completes（路径补全相对/绝对差异）
   ——归平台腿账目族。
+- **round 34 裁决（run 50461538678，63e728417＝裸 Grok 清扫批）：
+  overall success＝六连绿**。七实质腿全绿——pty smoke 40m59s 绿＝
+  四处自称文案（含 fit_docs_tip 更名＋CJK 首字锚）零 CI 回归；macos-15
+  27m03s 六连真跑通过。windows-latest 红为非阻塞存量原样：except-tools
+  226/7＋tools 3377/1，逐名核对＝同 8 例签名（violation 家族 7＋
+  implementations::grok_build::bash cmd_prefix_prepended 1），零新增
+  零愈合。
+- **本地化批 1 收案（姊妹①切分首批：turn_status 残臂＋credit_bar＋
+  question 占位符）**：额度条与 /usage 摘要 12 处产品文案＋17 处单测锚
+  （含 :410-690 段 warning 断言族 22 处数字变体——首批锚清点不全，
+  教训入账：**锚清点必须 grep 数字/金额变体全族**）；turn_status 残臂
+  （等待答复/正在启动会话/智能体空闲/compute_activity 五固定词）
+  ＋6 处单测锚＋buffer_text CJK 占位缺陷连带修复（逐 cell read 遇
+  双宽字符拆占位→宽度跳列，与 minimal live.rs 同款，**CJK read 修复
+  已三处先例**，抽取公共 helper 入 test-support 已立项为系列后独立
+  微批）；agent.rs display_name 八词；question_view 占位符＋e2e 常量
+  两处；leader reattach 两测试 spinner 消失守护锚同步（absent 语义
+  不变）。术语表 v1 初始化（30 条，%TEMP% 工作件）：全角冒号、数字
+  金额 ASCII、「正在…」＋省略号＝spinner 无省略号＝display_name 三条
+  基线约定。验证：三表面单测双平台 134/134（首轮 23 红＝数字变体
+  锚漏网＋占位拆字，二轮补齐）；WSL 八段全绿（同步 7/7＋孪生脏集
+  与 Windows 全量 diff 集合级零差＝完整性判据修正：**预期脏集由
+  git diff --name-only 1e9ed4f6f 生成，停用笔算**／fmt／守卫 1401/
+  88/11/499 无漂移／clippy 全 target -D warnings／bin 构建／过滤面
+  1732 全绿／冒烟 49/49 71.43s／minimal 42/42 33.89s）＋leader e2e
+  补跑（reattach 2/2 绿）＋对端原生冒烟 33/33、minimal 41/41。
+  **campaign_leader_mode_remote_dismiss_on_model_pick 裁决**：CI 无
+  leader_pty_e2e 入口（pty-smoke.sh:16 明示 Not covered＝无 CI 史
+  可查），对端双平台 stash 对照＋我 WSL 复现（2/3 绿、campaign 红）
+  三方互证＝既有跨平台红、与文案零因果，归 no-entry-point 家族已知
+  红账目（campaigns_state.json 持久化断言时序候选，入候选清单）。
 
 ## Risk
 

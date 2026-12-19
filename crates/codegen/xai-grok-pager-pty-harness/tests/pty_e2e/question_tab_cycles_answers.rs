@@ -14,9 +14,9 @@ const FIRST_ROWS: [&str; 4] = [
     "Writing or editing code",
     "Explaining the codebase",
     "Debugging a failure",
-    "Type your answer here",
+    "在此输入回答",
 ];
-const SECOND_ROWS: [&str; 3] = ["A quick summary", "Every detail", "Type your answer here"];
+const SECOND_ROWS: [&str; 3] = ["A quick summary", "Every detail", "在此输入回答"];
 
 const DONE_SENTINEL: &str = "QUESTIONTABDONE";
 
