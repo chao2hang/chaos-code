@@ -771,9 +771,7 @@ pub async fn run_update_if_available(
         return Ok(false);
     }
     if inst == WINGET {
-        eprintln!(
-            "A new version of Grok Build is available: {current_version} -> {latest_version}"
-        );
+        eprintln!("A new version of Chaos is available: {current_version} -> {latest_version}");
         let target = if has_version_cap(&policy) {
             crate::winget::Target::Exact(&latest_version)
         } else {

@@ -3204,6 +3204,43 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   家族收官数字：WSL 43/43（42 跑全绿＋1 滤出）、原生 42 例全绿
   （41 跑＋1 滤出，probe_failure 平台编译剔除）＝家族零红**。
   CHANGELOG 未发布节补极简模式汉化条目。
+- **round 31 裁决（run 50426544715，27cdb0e43＝plan_overlay flake
+  收案批）：overall success＝三连绿**。七实质腿全绿——pty smoke
+  36m04s 绿＝plan_overlay wait_until 修复（帧内稳定断言替代立即
+  断言）经 CI 确认（原生 3/3＋WSL 3/3＋对端 10/10 的第三方复核）；
+  macos-15 15m57s 三连真跑通过。windows-latest 红为非阻塞存量
+  原样：except-tools 226/7＋tools 3377/1，逐名核对＝同 8 例签名
+  （violation 家族 7＋implementations::grok_build::bash
+  cmd_prefix_prepended 1），零新增零愈合。
+- **round 32 裁决（run 50429756298，de0abfadb＝产品域 mini 批）：
+  overall success＝四连绿**。七实质腿全绿——pty smoke 39m43s 绿＝
+  live.rs 引擎改动（汉化模板＋CJK 宽度修复）与 quit_resets 断言级
+  cfg 门控零 CI 回归；macos-15 43m09s 四连真跑通过。windows-latest
+  红为非阻塞存量原样：except-tools 226/7＋tools 3377/1，逐名核对＝
+  同 8 例签名（violation 家族 7＋implementations::grok_build::bash
+  cmd_prefix_prepended 1），零新增零愈合。
+- **品牌清扫批收案（排期②：显示名 Grok Build 用户面与 agent 模板残留）**：
+  7 文件批准范围全落＝记忆弹窗 4 处（含 :81 裸「Grok」产品自称）、
+  OAuth 关闭页、winget 更新横幅、feedback-ingest 描述、三模板自称
+  （prompt.md TUI 文档指称/subagent_prompt/apply_patch_prompt）；
+  prompt_encrypted.rs 经 encrypt_templates.py 再生（P0 先例流程），
+  正确性由既有 test_encrypted_templates_not_stale（模板明文重加密
+  逐字节断言）把关，暂存规范化后仅 3 数组 6 行入对象库。缓办与保留
+  按裁决执行：winget 通道三连（winget.rs 包 ID/:68 文案＋
+  auto_update.rs:857 `grok update` 引导命令）、config.rs 五条 preset
+  描述、grok-build* preset 家族、~/.grok 双读路径、C/D/E/F 类整类；
+  测试侧锚定预检＝七字符串零断言锚定（consent_tests 负断言守卫不涉）。
+  验证：WSL 十段全绿（双树字节级同步 8/8＋脏集 64／fmt／门禁守卫
+  1401/88/11/499 无漂移／clippy 全 target -D warnings／bin 构建／
+  agent 584（含再生断言）／update／login 490 全绿＝原生 46 红确系
+  Windows 特有假红族、与 OAuth 页零耦合／pager memory+dock 过滤面
+  198／冒烟 49/49 74.02s／minimal 42/42 34.66s）＋原生抽查
+  test_encrypted_templates_not_stale 1/1 绿＋对端原生冒烟 33/33、
+  minimal 41/41、update 双平台 169。原生单测附带 Windows 平台腿
+  新材料（stash 双向对照排除、与本批零因果）：agent 4 红
+  （plugins/skills 正斜杠路径断言族）、login 46 红（auth_provider
+  shell 执行/Unix 路径假设族）、pager memory_trace 全跑并发红
+  （单跑绿）——归 windows 平台腿账目族。
 
 ## Risk
 

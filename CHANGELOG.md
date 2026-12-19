@@ -2,6 +2,15 @@
 
 ## 未发布
 
+### 变更：品牌清扫——用户可见文案与 agent 提示词从 Grok Build 切换为 Chaos
+
+7 处用户可见残留替换为 Chaos：记忆弹窗引导文案（4 处，含裸 "Grok" 产品自称）、
+OAuth 浏览器关闭提示、CLI 更新横幅、feedback-ingest 工具描述；三份 agent 模板
+（系统提示的 TUI 文档指称、子代理自称、apply-patch CLI 自称）同步替换并经
+encrypt_templates.py 再生加密产物。grok-build* preset 家族（ID＋预设描述＋agent
+定义）作为上游风格的外部指称与 codex 命名对称保留；开发注释、测试夹具与合法上游
+引用（文档与同步记录对上游项目的指称）整类不动。
+
 ### 修复：极简（原生滚动）模式退出确认提示中英混排、信息栏计划模式标签漏翻
 
 极简模式双击退出的确认提示此前渲染成 "press Ctrl+q again to 退出"——提示模板是
