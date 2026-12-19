@@ -1199,7 +1199,7 @@ mod tests {
         use ratatui::layout::Rect;
 
         let theme = Theme::current();
-        const TEXT: &str = "Tip · Ask Grok about the docs";
+        const TEXT: &str = "提示 · 可对 Chaos 说";
         let row_text = |width: u16| {
             let area = Rect {
                 x: 0,
@@ -1215,13 +1215,15 @@ mod tests {
         };
 
         let wide = row_text(80);
-        let start = wide.find("Tip").expect("Tip");
+        // The lead glyph's char index equals its column start (the leading pad is all ASCII
+        // spaces), unlike a mid-string anchor whose char index drifts from its column.
+        let start = wide.find("提").expect("lead glyph anchor");
         let trailing = wide.chars().rev().take_while(|c| *c == ' ').count();
         assert!(start.abs_diff(trailing) <= 1, "not centered: {wide:?}");
-        assert!(wide.contains("Ask Grok about the docs"));
+        assert!(wide.contains("Chaos"));
 
         let tiny = row_text(10);
-        assert!(tiny.contains("Tip"));
+        assert!(tiny.contains("提"));
         assert!(tiny.trim_end().chars().count() <= 10);
     }
 

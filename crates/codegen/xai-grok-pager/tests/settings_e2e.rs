@@ -3726,7 +3726,7 @@ fn reset_overlay_dims_all_rows_except_target() {
     }
 }
 
-/// The settings modal renders a 1-line "Ask Grok" tip footer at the bottom of the content area. It shows in Browse,
+/// The settings modal renders a 1-line "提示 · 可对 Chaos 说" tip footer at the bottom of the content area. It shows in Browse,
 /// FilterFocused, and PickingEnum modes (always-on tip). The footer is suppressed in `EditingValue` because the
 /// editor needs every line for input and validation.
 #[test]

@@ -327,9 +327,7 @@ async fn run_setup_command(json: bool) {
             );
         }
         SetupOutcome::Staged => {
-            eprintln!(
-                "Managed configuration update verified; it takes effect the next time Grok starts."
-            );
+            eprintln!("托管配置更新已验证；将于下次启动 Chaos 时生效。");
         }
         SetupOutcome::Failed(e) => {
             eprintln!("无法应用托管配置：{e}");

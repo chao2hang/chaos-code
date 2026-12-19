@@ -4788,7 +4788,7 @@ fn row_layout_bool_without_chevron() {
     assert_eq!(row_layout(39, label, value, false), RowLayout::TwoLine);
 }
 
-// User-feedback follow-up: always reserve a blank line between the "Tip · Ask Grok…" docs footer
+// User-feedback follow-up: always reserve a blank line between the "提示 · 可对 Chaos 说…" docs footer
 // and the keybindings hints. The chrome sets `footer_lines` to `predicted_hint_rows + 1`, so a
 // blank row always separates the tip from the first hint line.
 

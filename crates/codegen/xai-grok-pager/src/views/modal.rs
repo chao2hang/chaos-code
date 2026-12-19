@@ -1034,28 +1034,29 @@ pub fn apply_doc_mouse_scroll(kind: crossterm::event::MouseEventKind, scroll: &m
 }
 const DOCS_USER_GUIDE_REL: &str = "docs/user-guide";
 /// Prefer keeping the on-disk path when width is tight.
-fn fit_docs_ask_grok_tip(docs_path: &str, width: usize) -> String {
+/// Wording mirrors the settings modal's docs footer (settings_modal/render.rs), the sibling
+/// surface of this tip.
+fn fit_docs_tip(docs_path: &str, width: usize) -> String {
     use crate::render::line_utils::truncate_str;
     if width == 0 {
         return String::new();
     }
-    let long =
-        format!("Tip · Ask Grok about the docs ({docs_path}), e.g. \"how do I set up MCP?\"");
+    let long = format!("提示 · 可对 Chaos 说：「怎么配置 MCP？」——文档在 {docs_path}");
     if long.width() <= width {
         return long;
     }
-    let short = format!("Tip · Ask Grok about the docs · {docs_path}");
+    let short = format!("提示 · 可让 Chaos 帮你查文档 · {docs_path}");
     if short.width() <= width {
         return short;
     }
-    let path_only = format!("Tip · {docs_path}");
+    let path_only = format!("提示 · {docs_path}");
     if path_only.width() <= width {
         return path_only;
     }
-    const PREFIX: &str = "Tip · ";
+    const PREFIX: &str = "提示 · ";
     let budget = width.saturating_sub(PREFIX.width());
     if budget == 0 {
-        return truncate_str("Tip", width);
+        return truncate_str("提示", width);
     }
     format!("{PREFIX}{}", truncate_str(docs_path, budget))
 }
@@ -1131,7 +1132,7 @@ pub fn render_doc_picker_overlay(
     let (picker_area, tip_area) = split_content_for_tip_footer(mca.content);
     if let Some(tip_rect) = tip_area {
         let docs_path = crate::util::display_user_grok_path(DOCS_USER_GUIDE_REL);
-        let tip_line = fit_docs_ask_grok_tip(&docs_path, tip_rect.width as usize);
+        let tip_line = fit_docs_tip(&docs_path, tip_rect.width as usize);
         render_centered_tip_footer(buf, tip_rect, theme, &tip_line);
     }
     const NARROW_THRESHOLD: u16 = 70;
@@ -1517,8 +1518,7 @@ mod palette_sharing_tests {
 #[cfg(test)]
 mod doc_picker_tip_tests {
     use super::{
-        ActiveModal, DOCS_USER_GUIDE_REL, fit_docs_ask_grok_tip, howto_list_modal,
-        render_doc_picker_overlay,
+        ActiveModal, DOCS_USER_GUIDE_REL, fit_docs_tip, howto_list_modal, render_doc_picker_overlay,
     };
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;
@@ -1526,14 +1526,14 @@ mod doc_picker_tip_tests {
     #[test]
     fn fit_docs_tip_prefers_path_and_never_overflows() {
         let path = crate::util::display_user_grok_path(DOCS_USER_GUIDE_REL);
-        let long = format!("Tip · Ask Grok about the docs ({path}), e.g. \"how do I set up MCP?\"");
-        let short = format!("Tip · Ask Grok about the docs · {path}");
-        let path_only = format!("Tip · {path}");
-        assert_eq!(fit_docs_ask_grok_tip(&path, long.width()), long);
-        assert_eq!(fit_docs_ask_grok_tip(&path, short.width()), short);
-        assert_eq!(fit_docs_ask_grok_tip(&path, path_only.width()), path_only);
+        let long = format!("提示 · 可对 Chaos 说：「怎么配置 MCP？」——文档在 {path}");
+        let short = format!("提示 · 可让 Chaos 帮你查文档 · {path}");
+        let path_only = format!("提示 · {path}");
+        assert_eq!(fit_docs_tip(&path, long.width()), long);
+        assert_eq!(fit_docs_tip(&path, short.width()), short);
+        assert_eq!(fit_docs_tip(&path, path_only.width()), path_only);
         for w in [5usize, 12, 20, 30] {
-            let line = fit_docs_ask_grok_tip(&path, w);
+            let line = fit_docs_tip(&path, w);
             assert!(line.width() <= w, "overflow at {w}: {line:?}");
         }
     }
@@ -1567,10 +1567,7 @@ mod doc_picker_tip_tests {
             }
             all.push('\n');
         }
-        assert!(
-            all.contains("Tip") && all.contains("Ask Grok"),
-            "missing tip footer:\n{all}"
-        );
+        assert!(all.contains("Chaos"), "missing tip footer:\n{all}");
         assert!(
             all.contains("docs/user-guide") || all.contains("docs\\user-guide"),
             "missing docs path:\n{all}"
