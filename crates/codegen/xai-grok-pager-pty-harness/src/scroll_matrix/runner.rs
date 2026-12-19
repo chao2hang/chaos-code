@@ -176,7 +176,7 @@ async fn run_cell_inner(cell: MatrixCell, binary: &Path, log_path: &Path) -> Res
     if let Some(mut streaming_turn) = streaming_turn {
         streaming_turn.release();
         let deadline = Instant::now() + COMPLETION_TIMEOUT;
-        while harness.contains_text("Responding") {
+        while harness.contains_text("正在回复") {
             if Instant::now() >= deadline {
                 bail!("teardown: turn never completed after the expectation release");
             }

@@ -1015,7 +1015,7 @@ mod tests {
         let text: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
         assert_eq!(
             text.first().map(String::as_str),
-            Some("Weekly limit (SuperGrok)")
+            Some("每周额度 (SuperGrok)")
         );
         assert!(
             text.get(2).is_some_and(|l| l.ends_with("50%")),

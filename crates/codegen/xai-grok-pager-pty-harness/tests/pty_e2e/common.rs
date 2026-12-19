@@ -520,8 +520,8 @@ pub(crate) async fn drive_to_scrollback_with_turn(
     // Tab is the leave-prompt / focus-scrollback key (Esc is reserved for the cancel / clear / rewind policy)
     harness.inject_keys(b"\t").expect("focus scrollback (tab)");
     harness.update(Duration::from_millis(500));
-    // Footer shows "Space:prompt" when scrollback owns keys (prompt is not focused).
-    let _ = harness.wait_for_text("Space:prompt", Duration::from_secs(5));
+    // Footer shows "Space:提示" when scrollback owns keys (prompt is not focused).
+    let _ = harness.wait_for_text("Space:提示", Duration::from_secs(5));
 }
 
 // ── Tool header selection (path/command operand only) ───────────────────

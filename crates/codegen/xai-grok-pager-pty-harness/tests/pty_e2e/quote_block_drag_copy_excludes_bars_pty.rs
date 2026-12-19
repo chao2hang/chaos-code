@@ -83,7 +83,7 @@ async fn quote_block_drag_copy_excludes_bars_pty() {
     // Focus scrollback so the drag targets the message, not the prompt.
     harness.inject_keys(b"\t").expect("focus scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(10))
+        .wait_for_text("Space:提示", Duration::from_secs(10))
         .expect("scrollback focused (Space:prompt hint) after Tab");
     // `QUOTE_OUTRO` streams in the SAME turn, so the turn-end relayout (spinner and hint rows disappearing) can land after the wait above
     // That relayout shifts the content rows; give it a generous fixed settle, then locate coordinates from the settled screen

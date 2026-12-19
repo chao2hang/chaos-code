@@ -791,10 +791,7 @@ mod tests {
         let rows = workspace_rows_with_provisional(&agents, None, &[AgentId(4)]);
         assert_eq!(rows.len(), 1, "live rows render before the snapshot loads");
         assert_eq!(nth(&rows, 0).state, RowState::Working);
-        assert_eq!(
-            nth(&rows, 0).activity.as_deref(),
-            Some("Creating worktree…")
-        );
+        assert_eq!(nth(&rows, 0).activity.as_deref(), Some("正在创建工作树…"));
     }
     #[test]
     fn empty_idle_provisional_agent_stays_hidden() {

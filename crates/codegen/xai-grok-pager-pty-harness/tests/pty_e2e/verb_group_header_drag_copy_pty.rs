@@ -117,7 +117,7 @@ async fn verb_group_header_drag_copy_pty() {
     // Focus scrollback so the drags target the transcript, not the prompt.
     harness.inject_keys(b"\t").expect("focus scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(10))
+        .wait_for_text("Space:提示", Duration::from_secs(10))
         .expect("scrollback focused (Space:prompt hint) after Tab");
 
     // FOLDED header: the drag copies the aggregated label, not the hidden member block's own text

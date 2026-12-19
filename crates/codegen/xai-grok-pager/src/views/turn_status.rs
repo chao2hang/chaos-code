@@ -1220,7 +1220,7 @@ mod tests {
             "parked with bg work must render the interruptible still-running cue, got: {text:?}"
         );
         assert!(
-            !text.contains("Waiting") && !text.contains("[stop]"),
+            !text.contains("等待中") && !text.contains("[stop]"),
             "parked must not render the running-turn chrome, got: {text:?}"
         );
     }

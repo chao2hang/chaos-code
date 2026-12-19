@@ -92,7 +92,7 @@ async fn drag_select_autoscroll_full_scrollout_copy_pty() {
 
     harness.inject_keys(b"\t").expect("focus scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(10))
+        .wait_for_text("Space:提示", Duration::from_secs(10))
         .expect("scrollback focused (Space:prompt hint) after Tab");
     harness.update(Duration::from_millis(500));
 

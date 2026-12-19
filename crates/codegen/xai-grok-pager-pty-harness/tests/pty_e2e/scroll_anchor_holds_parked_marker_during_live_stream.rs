@@ -81,7 +81,7 @@ async fn parked_marker_does_not_jolt_during_live_stream_after_wheel_up() {
     });
 
     assert!(
-        harness.contains_text("Responding"),
+        harness.contains_text("正在回复"),
         "stream ended before the no-input observation\nscreen:\n{}",
         harness.screen_contents()
     );
@@ -95,7 +95,7 @@ async fn parked_marker_does_not_jolt_during_live_stream_after_wheel_up() {
     harness.update(Duration::from_millis(800));
 
     assert!(
-        harness.contains_text("Responding"),
+        harness.contains_text("正在回复"),
         "stream ended during the no-input observation — cannot isolate layout drift\nscreen:\n{}",
         harness.screen_contents()
     );
@@ -128,7 +128,7 @@ async fn parked_marker_does_not_jolt_during_live_stream_after_wheel_up() {
 
     turn.release();
     let deadline = Instant::now() + Duration::from_secs(40);
-    while harness.contains_text("Responding") {
+    while harness.contains_text("正在回复") {
         assert!(
             Instant::now() < deadline,
             "turn never completed after release\nscreen:\n{}",

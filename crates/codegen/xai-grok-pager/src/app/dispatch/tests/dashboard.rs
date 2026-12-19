@@ -2630,7 +2630,7 @@ fn workspace_worktree_dispatch_shows_row_while_worktree_is_created() {
     );
     assert_eq!(
         rows.first().and_then(|r| r.activity.as_deref()),
-        Some("Creating worktree…")
+        Some("正在创建工作树…")
     );
 }
 /// An archive in flight hides the live agent's row even though the agent is still loaded.

@@ -3304,6 +3304,45 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   三方互证＝既有跨平台红、与文案零因果，归 no-entry-point 家族已知
   红账目（campaigns_state.json 持久化断言时序候选，入候选清单）。
 
+- **Round 35 裁决（run 50474085555，86cacf07e＝批 1 后首红）**：
+  六红＝五处批 1 跨文件锚漏网＋一处独立 flake。dashboard.rs:2633/
+  row.rs:796（「正在创建工作树…」）、row_activity_tests.rs:131
+  （「正在压缩…」）、usage_modal.rs:1018（「每周额度 (SuperGrok)」）、
+  pager-minimal live.rs:972（「正在回复」）；config_layers::
+  campaign_overlays…（hermetic、本仓 3/3 绿、未触 crate＝CI 时序
+  flake，入候选清单）。根因＝两侧验证均只跑过滤面（对端 134/134、
+  我 1732），CI 全量 pager lib 抓到跨文件断言。**两条新规**：①
+  本地化批验证禁过滤面，必须全量 pager lib＋pager-minimal＋config
+  双平台；②锚清点第 3 条＝跨文件 grep 覆盖 pty-harness 全家族（
+  本次连带抓出 wait_for_turn_idle 死锚、scroll-matrix 工具、滚轮
+  测试族等 9 处 CI 不覆盖暗桩）。
+
+- **Round 35 补救收案（跨文件锚批＋scroll_selection 家族首跑）**：
+  24 文件全测试侧零产品改动；A 组五锚＋turn_status parked 守卫硬化
+  （「等待中」防假绿）＋minimal live.rs 内联 read 宽度跳列（CJK
+  read 第四处先例）；B 组 harness 9 站点「正在回复」＋
+  wait_for_turn_idle「等待答复」死锚复活（旧串批 1 前即恒真）；
+  C 组 scroll_selection 家族首入回路：plan_scrollbar 既有英文死锚
+  （plan overlay 早中文、opt-in 从未跟上＝既有暗桩）＋「Space:提示」
+  软等待族＋「运行 (用户)」折叠头锚。**对端 PowerShell 批量替换
+  GBK 双重编码事故**：五文件「正在回复」全数 mojibake、WSL 重做未
+  覆盖该类；并裁侧 diff 增量集扫描捕获，其对「wheel×2＋
+  scroll_anchor」的行为层分判系误诊（mojibake 恒假 contains→断言
+  消息即 "turn ended despite the held completion gate"），修复后三
+  测全绿。**并裁侧事故自纠**：全文件启发式替换误伤合法非 ASCII
+  （—/→/退出），checkout＋九站点精确替换复正——**规约升级：CJK
+  源文件禁 ReadAllText/WriteAllText 且禁全文件启发式替换，一律逐
+  站点精确替换**。**家族账目**：scroll_selection 44 测 37 绿 6 红
+  （read_tool 拖选截断／response_top＋sticky_header 超时／
+  verb_group 折叠头／bash_full 后段／keep_text 行名锚候选）＋~15
+  文件恒真断言（esc_idle 系等）→立家族债单元（无 CI 入口、从未进
+  回路＝同 minimal 家族盲区形态）。**验证**：WSL 并集同步双树字节
+  级零差（集合级＋98 文件逐 cmp）／fmt／clippy 全 target -D
+  warnings／全量 pager lib 10405/0、minimal 96/0、config 472/0
+  （flake 未复现）、harness lib 98/0／scroll_selection 37/6 首跑
+  基线／冒烟 49/49 256.78s／minimal e2e 42/42；对端原生 smoke
+  33/33＋minimal 94/2（既有 cwd 双假红）。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

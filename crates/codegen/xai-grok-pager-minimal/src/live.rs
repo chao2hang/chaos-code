@@ -925,9 +925,20 @@ mod tests {
         let theme = Theme::current();
         let area = Rect::new(0, 0, 60, 1);
         let read = |buf: &Buffer| -> String {
-            (0..area.width)
-                .filter_map(|x| buf.cell((x, 0)).map(|c| c.symbol().to_string()))
-                .collect()
+            use unicode_width::UnicodeWidthStr;
+            let mut text = String::new();
+            let mut x = 0u16;
+            while x < area.width {
+                if let Some(c) = buf.cell((x, 0)) {
+                    let s = c.symbol();
+                    text.push_str(s);
+                    // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                    x += (s.width() as u16).max(1);
+                } else {
+                    x += 1;
+                }
+            }
+            text
         };
         xai_grok_pager::app::set_minimal_show_switch_back_to_fullscreen_for_test(false);
         let a = agent();
@@ -960,7 +971,7 @@ mod tests {
             &theme,
         );
         let text = read(&buf);
-        assert!(text.contains("Responding"), "rich activity: {text:?}");
+        assert!(text.contains("正在回复"), "rich activity: {text:?}");
         let mut buf = Buffer::empty(area);
         render_minimal_status(
             &mut buf,

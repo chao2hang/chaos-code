@@ -66,7 +66,7 @@ async fn quote_block_raw_mode_copy_keeps_source_pty() {
     // then toggle raw with `r` (ToggleRaw).
     harness.inject_keys(b"\t").expect("focus scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(10))
+        .wait_for_text("Space:提示", Duration::from_secs(10))
         .expect("scrollback focused (Space:prompt hint) after Tab");
     harness.update(Duration::from_millis(1000));
     let screen = harness.screen_contents();

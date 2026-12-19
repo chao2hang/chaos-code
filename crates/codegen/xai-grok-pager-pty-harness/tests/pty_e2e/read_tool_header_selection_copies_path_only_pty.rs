@@ -80,7 +80,7 @@ async fn read_tool_header_selection_copies_path_only_pty() {
     // The footer only appears once scrollback actually owns focus
     // The drag below therefore can't hit a frame where the prompt still has focus under host load
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(10))
+        .wait_for_text("Space:提示", Duration::from_secs(10))
         .expect("scrollback focused (Space:prompt hint) after Tab");
 
     let screen = harness.screen_contents();

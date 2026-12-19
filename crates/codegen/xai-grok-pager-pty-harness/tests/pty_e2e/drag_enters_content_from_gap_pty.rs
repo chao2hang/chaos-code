@@ -61,7 +61,7 @@ async fn drag_enters_content_from_gap_pty() {
 
     harness.inject_keys(b"\t").expect("focus scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(10))
+        .wait_for_text("Space:提示", Duration::from_secs(10))
         .expect("scrollback focused (Space:prompt hint) after Tab");
 
     let screen = harness.screen_contents();

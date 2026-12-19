@@ -130,7 +130,7 @@ fn live_turn_wake_command_loading_and_dispatch_keep_activity() {
                     command: AgentCommand::Compact,
                     started_at: Instant::now(),
                 };
-                "Compacting…"
+                "正在压缩…"
             }
             3 => {
                 agent.session.loading_replay = true;

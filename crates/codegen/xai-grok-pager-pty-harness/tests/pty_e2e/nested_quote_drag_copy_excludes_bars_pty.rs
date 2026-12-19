@@ -60,7 +60,7 @@ async fn nested_quote_drag_copy_excludes_bars_pty() {
 
     harness.inject_keys(b"\t").expect("focus scrollback");
     harness
-        .wait_for_text("Space:prompt", Duration::from_secs(10))
+        .wait_for_text("Space:提示", Duration::from_secs(10))
         .expect("scrollback focused (Space:prompt hint) after Tab");
     // Settle: the sentinel streams within the same turn, so the relayout at turn end can shift rows after the waits above; locate afterwards
     harness.update(Duration::from_millis(1500));

@@ -2,6 +2,18 @@
 
 ## 未发布
 
+### 工程：本地化批 1 跨文件测试锚补救，scroll 测试族首入验证回路
+
+CI 全量测试抓出本地化批 1 的 5 处跨文件英文旧锚（dashboard 与 row
+两处「正在创建工作树…」、row 活性「正在压缩…」、用量表头、极简
+"Responding"），连同 pty harness 同源暗桩（wait_for_turn_idle 等待
+子句、scroll-matrix 工具、滚轮/拖选测试族软等待锚）与既有英文死锚
+（plan_scrollbar、"Space:prompt" 族、"Run (user)" 折叠头）一并修复；
+scroll_selection 家族自此进入验证回路（首跑基线 37 绿/6 红，剩余红
+与约 15 处恒真断言立家族债单元跟踪）。两起 CJK 编码事故促成硬规：
+含中文的源文件一律逐站点精确替换，禁 PowerShell ReadAllText/
+WriteAllText 与全文件启发式替换。
+
 ### 变更：界面文案本地化批 1——用量额度与回合状态
 
 额度条与 /usage 摘要全面中文化（每周/每月额度、下次重置、额度余额、自动充值、按量付费）；

@@ -77,7 +77,7 @@ async fn wheel_scrolls_viewport_during_streaming_turn() {
     // Content-ordering witnesses that this happened mid-turn: the streaming status label is still up and the last chunk is not on screen
     // (The completion gate guarantees the turn itself cannot have ended.)
     assert!(
-        harness.contains_text("Responding"),
+        harness.contains_text("正在回复"),
         "movement observed but the streaming status label is gone — the turn \
          ended despite the held completion gate\nscreen:\n{}",
         harness.screen_contents()
@@ -91,7 +91,7 @@ async fn wheel_scrolls_viewport_during_streaming_turn() {
     // Release the gate and let the tail finish: the turn must complete (status label clears); scrolling mid-stream didn't wedge it
     turn.release();
     let deadline = std::time::Instant::now() + Duration::from_secs(40);
-    while harness.contains_text("Responding") {
+    while harness.contains_text("正在回复") {
         assert!(
             std::time::Instant::now() < deadline,
             "turn never completed after releasing its expectation\nscreen:\n{}",

@@ -72,7 +72,7 @@ async fn scroll_up_from_follow_bottom_then_back_down() -> Result<()> {
     loop {
         harness.update(Duration::from_millis(100));
         let s = harness.screen_contents();
-        let settled = !s.contains("Responding")
+        let settled = !s.contains("正在回复")
             && (s.contains("MARKER_BOTTOM_OF_RESPONSE") || s.contains("Turn completed"));
         if settled {
             break;

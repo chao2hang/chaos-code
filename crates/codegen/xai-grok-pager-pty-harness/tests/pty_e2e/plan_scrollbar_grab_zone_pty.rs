@@ -46,7 +46,7 @@ async fn plan_scrollbar_grab_zone_pty() {
         .inject_keys(b"present the plan\r")
         .expect("submit plan prompt");
     harness
-        .wait_for_text("Waiting on plan approval", Duration::from_secs(60))
+        .wait_for_text("等待计划批准", Duration::from_secs(60))
         .unwrap_or_else(|e| {
             panic!(
                 "plan approval never parked: {e}\nscreen:\n{}",
@@ -58,7 +58,7 @@ async fn plan_scrollbar_grab_zone_pty() {
             "plan approval preview interactive",
             Duration::from_secs(20),
             Duration::from_millis(250),
-            |h| h.contains_text("request changes") && h.contains_text("Waiting on plan approval"),
+            |h| h.contains_text("请求修改") && h.contains_text("等待计划批准"),
         )
         .unwrap_or_else(|e| {
             panic!(
@@ -84,7 +84,7 @@ async fn plan_scrollbar_grab_zone_pty() {
         .nth(title_row as usize)
         .map(|l| l.trim_end().chars().count() as u16 - 1)
         .expect("title row present");
-    let (approve_row, _) = locate_screen_text(&before, "approve").expect("footer approve visible");
+    let (approve_row, _) = locate_screen_text(&before, "批准").expect("footer approve visible");
     let track_bottom_row = approve_row - 2;
     let track_top_row = title_row + 1;
 
@@ -159,7 +159,7 @@ async fn plan_scrollbar_grab_zone_pty() {
 
     let after = harness.screen_contents();
     assert!(
-        after.contains("request changes"),
+        after.contains("请求修改"),
         "approval chrome must stay open after scrollbar gestures; screen:\n{after}"
     );
     assert!(
