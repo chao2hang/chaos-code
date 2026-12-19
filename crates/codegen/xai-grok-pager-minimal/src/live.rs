@@ -670,7 +670,7 @@ fn render_prompt_info(
         let effective_plan =
             minimal_api::plan_mode_pending(agent).unwrap_or(minimal_api::plan_mode_active(agent));
         let mode_flag: Option<(&str, Color)> = if effective_plan {
-            Some(("plan", theme.accent_plan))
+            Some(("计划", theme.accent_plan))
         } else if agent.session.is_yolo() {
             Some(("always-approve", theme.warning))
         } else if agent.session.is_auto() {
@@ -715,9 +715,9 @@ fn render_prompt_info(
     }
     buf.set_line(area.x, area.y, &Line::from(spans), area.width);
 }
-/// The double-press confirmation hint to show under the prompt (e.g. "press Ctrl+q again to quit").
+/// The double-press confirmation hint to show under the prompt (e.g. "Ctrl+Q:再按一次以退出").
 /// `None` when nothing is pending, the hint expired, or the pending action has no label (silent).
-/// Mirrors the full-TUI shortcuts-bar `PendingHint`, which minimal does not render.
+/// Mirrors the full-TUI shortcuts-bar `PendingHint` (same 再按一次以{label} wording), which minimal does not render.
 fn minimal_pending_hint(
     pending: &Option<xai_grok_pager::app::app_view::PendingAction>,
 ) -> Option<String> {
@@ -727,8 +727,9 @@ fn minimal_pending_hint(
     }
     let label = pending.label?;
     Some(format!(
-        "press {} again to {label}",
-        pending.shortcut.display()
+        "{}:再按一次以{}",
+        pending.shortcut.display(),
+        label
     ))
 }
 /// One-row warning-color hint (double-press confirmation, too-small feedback band).
@@ -1106,9 +1107,20 @@ mod tests {
         let theme = Theme::current();
         let area = Rect::new(0, 0, 80, 1);
         let read = |buf: &Buffer| -> String {
-            (0..area.width)
-                .filter_map(|x| buf.cell((x, 0)).map(|c| c.symbol().to_string()))
-                .collect()
+            use unicode_width::UnicodeWidthStr;
+            let mut text = String::new();
+            let mut x = 0u16;
+            while x < area.width {
+                if let Some(c) = buf.cell((x, 0)) {
+                    let s = c.symbol();
+                    text.push_str(s);
+                    // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                    x += (s.width() as u16).max(1);
+                } else {
+                    x += 1;
+                }
+            }
+            text
         };
         let render = |a: &xai_grok_pager::app::agent_view::AgentView| -> String {
             let mut buf = Buffer::empty(area);
@@ -1117,10 +1129,10 @@ mod tests {
         };
         let mut a = agent();
         let text = render(&a);
-        assert!(!text.contains("plan"), "normal shows no flag: {text:?}");
+        assert!(!text.contains("计划"), "normal shows no flag: {text:?}");
         assert!(!text.contains("always-approve"), "normal: {text:?}");
         minimal_api::set_plan_mode_pending(&mut a, Some(true));
-        assert!(render(&a).contains("plan"), "plan flag: {:?}", render(&a));
+        assert!(render(&a).contains("计划"), "plan flag: {:?}", render(&a));
         minimal_api::set_plan_mode_pending(&mut a, None);
         minimal_api::set_plan_mode_active(&mut a, false);
         minimal_api::set_yolo_mode_for_test(&mut a.session, true);
@@ -1142,7 +1154,7 @@ mod tests {
         let pending = Some(PendingAction::new(Action::Quit, shortcut, "quit"));
         assert_eq!(
             minimal_pending_hint(&pending).as_deref(),
-            Some("press Ctrl+q again to quit")
+            Some("Ctrl+q:再按一次以quit")
         );
         let silent = Some(PendingAction::with_ttl(
             Action::Quit,

@@ -26,13 +26,21 @@ async fn minimal_quit_resets_bracketed_paste() {
         harness.update(Duration::from_millis(100));
     }
 
-    let raw = String::from_utf8_lossy(harness.raw_output()).into_owned();
-    let enable = raw
-        .rfind("\x1b[?2004h")
-        .expect("minimal must enable bracketed paste");
-    assert!(
-        raw.rfind(RESET).is_some_and(|reset| reset > enable),
-        "minimal teardown must reset bracketed paste even though it never \
-         captures the mouse\nraw:\n{raw:?}"
-    );
+    // Native Windows: ConPTY sits between the child and the harness as a VT processor
+    // and rewrites the teardown's mouse-tracking resets — it absorbs `?1000/?1002/?1003/?1006l`
+    // (and `?1004l`) while passing `?1015l` and `?2004l` through, so the contiguous
+    // MOUSE_PASTE_RESET byte string never reaches the stream intact. The reset contract is a
+    // Unix-direct-tty property; the exit itself is still verified above on both platforms.
+    #[cfg(not(windows))]
+    {
+        let raw = String::from_utf8_lossy(harness.raw_output()).into_owned();
+        let enable = raw
+            .rfind("\x1b[?2004h")
+            .expect("minimal must enable bracketed paste");
+        assert!(
+            raw.rfind(RESET).is_some_and(|reset| reset > enable),
+            "minimal teardown must reset bracketed paste even though it never \
+             captures the mouse\nraw:\n{raw:?}"
+        );
+    }
 }

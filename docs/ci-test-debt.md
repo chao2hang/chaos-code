@@ -3169,6 +3169,41 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   原样：except-tools 226/7＋tools 3377/1，逐名核对＝round 29 同
   8 例签名（violation 家族 7＋implementations::grok_build::bash
   cmd_prefix_prepended 1），零新增零愈合。
+- **产品域 mini 批收案（排期①落地：三哨兵全转绿，minimal 家族零红）**：
+  修复 A＝minimal quit 确认提示（live.rs `minimal_pending_hint` 模板）：
+  根因比批次三走读定性浅一层——minimal 并非「不消费 pending_hint」，
+  live.rs:395 一直在经 render_warning_hint 渲染，真相＝提示模板是英文
+  残留 "press {} again to {label}"、渲染成 "press Ctrl+q again to
+  退出" 中英混排（对端第六次自我修正：走读只跟到 app_view.rs:4276
+  的 minimal_hook 移交、没进 live.rs 消费点；「屏面无提示」旧探针
+  ＝TTL 过期后才看屏的假象）；修复＝对齐 shortcuts_bar 中文式
+  "{shortcut}:再按一次以{label}"（shortcuts_bar.rs:231 同式）。修复
+  B＝信息栏模式标签 "plan"→「计划」（live.rs render_prompt_info）。
+  连带单测基建修复：live.rs tests 的 read() 逐 cell 收集把 CJK 双宽
+  字符占位列当空格收进（「计划」读成「计 划」，旧断言全 ASCII 从未
+  暴露）→ 改按 symbol 显示宽度跳列（unicode-width 既有依赖）。
+  quit_resets 第二层发现（豁免 quit 提示后推进到的尾部 raw 断言）：
+  ConPTY 作为 VT 处理层重写 teardown——吸收 ?1000l/?1002l/?1003l/
+  ?1006l（及 ?1004l）、透传 ?1015l/?2004l，MOUSE_PASTE_RESET 六序列
+  连续字节串在 ConPTY 下结构性不可见（WSL 直通 tty 断言绿）＝
+  probe_failure/editor 同型的平台可见性豁免：断言级 cfg(not(windows))
+  门控＋机制注释、退出本身（wait_exit_code）双平台保留；顺带修正
+  editor 单元「stderr 全丢」的过度概括（stderr 实际可达，丢的是部分
+  模式重置序列非全部）。**门禁实测（对端点名请求）：断言级 cfg 不
+  触发台账登记**——原生工作树＋WSL 双跑 guard exit 0（四预算
+  1401/88/11/499 无漂移）；判据实证化：平台门禁的检测面是条目级
+  cfg，函数体内断言级 cfg 属机制注释义务而非登记义务（editor 批
+  三断言先例本就未登记）。验证：WSL 七段全绿（fmt／门禁自检＋
+  守卫／clippy 全 target -D warnings／bin 构建／单测 96/96／家族
+  全量 42 跑全绿 35.40s／冒烟 49/49 71.08s＝产品引擎改动零回归）；
+  原生三哨兵 3/3 绿（60.48s/3.23s/1.83s，并裁侧复验）＋
+  pager-minimal 原生单测 94 绿/2 红（2 红＝既有 Windows cwd 假红
+  committed_block/transcript_uses_owning_session_cwd：fixture cwd
+  "/tmp"＋路径分隔符差异，该 crate 单测首次上 Windows 暴露、归
+  windows 平台腿材料非本批引入，span_profile 假红族）。**minimal
+  家族收官数字：WSL 43/43（42 跑全绿＋1 滤出）、原生 42 例全绿
+  （41 跑＋1 滤出，probe_failure 平台编译剔除）＝家族零红**。
+  CHANGELOG 未发布节补极简模式汉化条目。
 
 ## Risk
 
