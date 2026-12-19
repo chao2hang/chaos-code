@@ -46,9 +46,9 @@ impl UsageInfoTab {
 
     pub fn label(self) -> &'static str {
         match self {
-            UsageInfoTab::ContextUsage => "Context usage",
-            UsageInfoTab::UsageLimit => "Usage limit",
-            UsageInfoTab::SessionInfo => "Session info",
+            UsageInfoTab::ContextUsage => "上下文用量",
+            UsageInfoTab::UsageLimit => "用量额度",
+            UsageInfoTab::SessionInfo => "会话信息",
         }
     }
 
@@ -547,19 +547,19 @@ pub fn render_usage_modal(
 
     let mut shortcuts: Vec<Shortcut> = vec![
         Shortcut {
-            label: "Tab switch",
+            label: "Tab 切换",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "\u{2191}/\u{2193} scroll",
+            label: "↑/↓ 滚动",
             clickable: false,
             id: 0,
         },
     ];
     if state.ctx.session_id.is_some() {
         shortcuts.push(Shortcut {
-            label: "c copy session ID",
+            label: "c 复制会话 ID",
             clickable: true,
             id: COPY_SESSION_ID_SHORTCUT,
         });
@@ -568,13 +568,13 @@ pub fn render_usage_modal(
         && state.session_fields.as_ref().is_some_and(|f| !f.is_empty())
     {
         shortcuts.push(Shortcut {
-            label: "y copy all",
+            label: "y 全部复制",
             clickable: true,
             id: COPY_ALL_SESSION_INFO_SHORTCUT,
         });
     }
     shortcuts.push(Shortcut {
-        label: "Esc close",
+        label: "Esc 关闭",
         clickable: false,
         id: 0,
     });
@@ -736,18 +736,15 @@ fn muted_line(theme: &Theme, s: impl Into<String>) -> Line<'static> {
 
 fn context_tab_lines(state: &UsageInfoModalState, theme: &Theme, width: u16) -> Vec<Line<'static>> {
     if let Some(error) = &state.context_error {
-        return vec![muted_line(
-            theme,
-            format!("Couldn't load context usage: {error}"),
-        )];
+        return vec![muted_line(theme, format!("无法加载上下文用量：{error}"))];
     }
     if let Some(block) = &state.context {
         return block.lines_for_width(theme, width);
     }
     if state.ctx.session_id.is_none() {
-        return vec![muted_line(theme, "No active session.")];
+        return vec![muted_line(theme, "暂无活动会话。")];
     }
-    vec![muted_line(theme, "Loading context usage\u{2026}")]
+    vec![muted_line(theme, "正在加载上下文用量\u{2026}")]
 }
 
 /// Account allowance followed by this session's token/cost totals.
@@ -761,17 +758,17 @@ fn usage_limit_lines(
     if state.ctx.chat_kind {
         // Gateway chat sessions have no Build coding credits to show.
     } else if !state.ctx.usage_visible {
-        lines.push(muted_line(theme, "Usage limits are managed by your team."));
+        lines.push(muted_line(theme, "用量额度由你的团队管理。"));
     } else if let Some(url) = &state.ctx.billing_redirect_url {
-        lines.push(plain(theme, format!("Please check your usage on {url}")));
+        lines.push(plain(theme, format!("请在 {url} 查看你的用量")));
     } else if let Some(bal) = balance {
         lines.extend(allowance_lines(state, bal, theme));
     } else if let Some(error) = &state.billing_error {
-        lines.push(muted_line(theme, format!("Couldn't load usage: {error}")));
+        lines.push(muted_line(theme, format!("无法加载用量：{error}")));
     } else if state.billing_loading {
-        lines.push(muted_line(theme, "Loading usage\u{2026}"));
+        lines.push(muted_line(theme, "正在加载用量\u{2026}"));
     } else {
-        lines.push(muted_line(theme, "No billing data available."));
+        lines.push(muted_line(theme, "暂无可用的账单数据。"));
     }
 
     if let Some(usage_text) = &state.session_usage_text {
@@ -789,7 +786,7 @@ fn usage_limit_lines(
         if !lines.is_empty() {
             lines.push(Line::default());
         }
-        lines.push(muted_line(theme, "Loading session usage\u{2026}"));
+        lines.push(muted_line(theme, "正在加载会话用量\u{2026}"));
     }
     lines
 }
@@ -803,7 +800,7 @@ fn allowance_lines(
 
     // "Weekly limit", "Monthly limit", or "Usage", plus the plan name
     let header = match &state.ctx.subscription_tier {
-        Some(tier) => format!("{} ({tier})", bal.usage_label()),
+        Some(tier) => format!("{}（{tier}）", bal.usage_label()),
         None => bal.usage_label().to_string(),
     };
     lines.push(Line::styled(header, header_style(theme)));
@@ -829,7 +826,7 @@ fn allowance_lines(
     ]));
 
     if let Some(reset) = &bal.period_end_display {
-        lines.push(muted_line(theme, format!("Resets: {reset}")));
+        lines.push(muted_line(theme, format!("下次重置：{reset}")));
     }
 
     // Prepaid credits (stored as negative cents, an accounting convention)
@@ -837,7 +834,7 @@ fn allowance_lines(
         lines.push(Line::default());
         lines.push(plain(
             theme,
-            format!("Credits: ${:.2}", prepaid as f64 / 100.0),
+            format!("额度余额：${:.2}", prepaid as f64 / 100.0),
         ));
     }
 
@@ -846,10 +843,10 @@ fn allowance_lines(
         let used = bal.on_demand_used_cents.unwrap_or(0).abs() as f64 / 100.0;
         let cap = bal.on_demand_cap_cents.unwrap_or(0).abs() as f64 / 100.0;
         lines.push(Line::default());
-        lines.push(Line::styled("Pay as you go: Enabled", header_style(theme)));
+        lines.push(Line::styled("按量付费：已启用", header_style(theme)));
         lines.push(muted_line(
             theme,
-            format!("Usage: ${used:.2} / ${cap:.2} per month"),
+            format!("用量：${used:.2} / ${cap:.2} 每月"),
         ));
     }
     lines
@@ -859,22 +856,19 @@ fn session_info_content(state: &UsageInfoModalState, theme: &Theme) -> TabConten
     if let Some(error) = &state.session_error {
         return TabContent::from_lines(vec![muted_line(
             theme,
-            format!("Couldn't load session info: {error}"),
+            format!("无法加载会话信息：{error}"),
         )]);
     }
     let Some(fields) = state.session_fields.as_ref().filter(|f| !f.is_empty()) else {
         if state.ctx.session_id.is_none() {
-            return TabContent::from_lines(vec![muted_line(theme, "No active session.")]);
+            return TabContent::from_lines(vec![muted_line(theme, "暂无活动会话。")]);
         }
-        return TabContent::from_lines(vec![muted_line(theme, "Loading session info\u{2026}")]);
+        return TabContent::from_lines(vec![muted_line(theme, "正在加载会话信息\u{2026}")]);
     };
 
     let mut lines = vec![Line::from(vec![
-        Span::styled("Session info", header_style(theme)),
-        Span::styled(
-            "   click or drag to copy",
-            Style::default().fg(theme.gray_dim),
-        ),
+        Span::styled("会话信息", header_style(theme)),
+        Span::styled("   点击或拖选复制", Style::default().fg(theme.gray_dim)),
     ])];
     let mut copy_targets: Vec<CopyTarget> = Vec::new();
     let mut prev_compact = false;
@@ -1015,17 +1009,17 @@ mod tests {
         let text: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
         assert_eq!(
             text.first().map(String::as_str),
-            Some("每周额度 (SuperGrok)")
+            Some("每周额度（SuperGrok）")
         );
         assert!(
             text.get(2).is_some_and(|l| l.ends_with("50%")),
             "bar row: {:?}",
             text.get(2)
         );
-        assert!(text.iter().any(|l| l.contains("Resets: May 29, 00:00")));
-        assert!(text.iter().any(|l| l == "Pay as you go: Enabled"));
+        assert!(text.iter().any(|l| l.contains("下次重置：May 29, 00:00")));
+        assert!(text.iter().any(|l| l == "按量付费：已启用"));
         assert!(
-            text.iter().any(|l| l == "Usage: $0.00 / $100.00 per month"),
+            text.iter().any(|l| l == "用量：$0.00 / $100.00 每月"),
             "{text:?}"
         );
         assert!(
@@ -1043,7 +1037,7 @@ mod tests {
         assert!(
             lines
                 .first()
-                .is_some_and(|l| l.to_string().contains("Loading usage"))
+                .is_some_and(|l| l.to_string().contains("正在加载用量"))
         );
 
         state.ctx.billing_redirect_url = Some("https://x.example/usage".to_string());
@@ -1059,7 +1053,7 @@ mod tests {
         assert!(
             lines
                 .first()
-                .is_some_and(|l| l.to_string().contains("managed by your team"))
+                .is_some_and(|l| l.to_string().contains("由你的团队管理"))
         );
 
         // Gateway chat sessions show no billing at all
@@ -1068,7 +1062,7 @@ mod tests {
         assert!(
             lines
                 .first()
-                .is_some_and(|l| l.to_string().contains("Loading session usage"))
+                .is_some_and(|l| l.to_string().contains("正在加载会话用量"))
         );
     }
 
@@ -1082,17 +1076,27 @@ mod tests {
         render_usage_modal(&mut buf, area, &mut state, None, false, &theme);
         let text: String = (0..area.height)
             .map(|y| {
-                (0..area.width)
-                    .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol().to_string()))
-                    .collect::<String>()
-                    + "\n"
+                let mut row = String::new();
+                let mut x = 0u16;
+                while x < area.width {
+                    if let Some(c) = buf.cell((x, y)) {
+                        use unicode_width::UnicodeWidthStr;
+                        let s = c.symbol();
+                        row.push_str(s);
+                        // A CJK cell occupies two columns; the trailing one is a filler
+                        x += (s.width() as u16).max(1);
+                    } else {
+                        x += 1;
+                    }
+                }
+                row + "\n"
             })
             .collect();
         for needle in [
-            "Context usage",
-            "Usage limit",
-            "Session info",
-            "copy session ID",
+            "上下文用量",
+            "用量额度",
+            "会话信息",
+            "复制会话 ID",
             "Session usage: no model calls yet.",
         ] {
             assert!(text.contains(needle), "missing {needle:?} in:\n{text}");
@@ -1122,18 +1126,28 @@ mod tests {
         render_usage_modal(&mut buf, area, &mut state, None, false, &theme);
         let text: String = (0..area.height)
             .map(|y| {
-                (0..area.width)
-                    .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol().to_string()))
-                    .collect::<String>()
-                    + "\n"
+                let mut row = String::new();
+                let mut x = 0u16;
+                while x < area.width {
+                    if let Some(c) = buf.cell((x, y)) {
+                        use unicode_width::UnicodeWidthStr;
+                        let s = c.symbol();
+                        row.push_str(s);
+                        // A CJK cell occupies two columns; the trailing one is a filler
+                        x += (s.width() as u16).max(1);
+                    } else {
+                        x += 1;
+                    }
+                }
+                row + "\n"
             })
             .collect();
         assert!(
-            text.contains("copy all"),
+            text.contains("全部复制"),
             "missing copy-all button:\n{text}"
         );
         assert!(
-            text.contains("click or drag to copy"),
+            text.contains("点击或拖选复制"),
             "missing copy hint:\n{text}"
         );
         assert_eq!(
@@ -1466,7 +1480,7 @@ mod tests {
         assert_eq!(
             text,
             [
-                "Session info   click or drag to copy",
+                "会话信息   点击或拖选复制",
                 "",
                 "Title:",
                 "t",

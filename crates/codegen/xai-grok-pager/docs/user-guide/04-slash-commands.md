@@ -432,7 +432,7 @@ Chaos 没有需要退出的登录会话。这条命令只打印一条提示，�
 /usage manage
 ```
 
-它打开的是一个三标签的会话内模态：Context usage / Usage limit / Session info，默认停在 Usage limit。从[代理看板](23-dashboard.md)也能打开同一个模态 —— 看板上没有会话，所以只有 **Usage limit** 标签有数据。配置了外部认证提供方的安装里，这条命令会被隐藏。
+它打开的是一个三标签的会话内模态：上下文用量 / 用量额度 / 会话信息，默认停在用量额度。从[代理看板](23-dashboard.md)也能打开同一个模态 —— 看板上没有会话，所以只有 **用量额度** 标签有数据。配置了外部认证提供方的安装里，这条命令会被隐藏。
 
 要查看任何本地会话逐回合的 token 与费用累计，用 shell 里的 `chaos usage <session-id> [turn]`。见[会话管理](17-sessions.md#chaos-usage-子命令)。
 

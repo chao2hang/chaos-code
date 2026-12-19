@@ -620,7 +620,7 @@ pub fn sanitize_config_name(name: &str) -> Result<String, String> {
         })
         .collect();
     if !sanitized.chars().any(|c| c.is_alphanumeric()) {
-        return Err("Name must contain at least one alphanumeric character".to_string());
+        return Err("名称必须至少包含一个字母或数字".to_string());
     }
     Ok(sanitized)
 }
@@ -648,11 +648,11 @@ pub fn create_persona_template(
     let sanitized = sanitize_config_name(name)?;
     let personas_dir = personas_dir_for_scope(scope, cwd);
     if let Err(e) = std::fs::create_dir_all(&personas_dir) {
-        return Err(format!("Failed to create personas directory: {e}"));
+        return Err(format!("无法创建 personas 目录：{e}"));
     }
     let path = personas_dir.join(format!("{sanitized}.toml"));
     if path.exists() {
-        return Err(format!("Persona '{}' already exists", sanitized));
+        return Err(format!("persona「{sanitized}」已存在"));
     }
     let desc_opt = (!description.trim().is_empty()).then(|| description.trim());
     let instr_opt = (!instructions.trim().is_empty()).then(|| instructions.trim());
@@ -661,8 +661,8 @@ pub fn create_persona_template(
         instructions: instr_opt,
     };
     let content =
-        toml::to_string_pretty(&template).map_err(|e| format!("Failed to format persona: {e}"))?;
-    std::fs::write(&path, content).map_err(|e| format!("Failed to write persona file: {e}"))?;
+        toml::to_string_pretty(&template).map_err(|e| format!("无法格式化 persona：{e}"))?;
+    std::fs::write(&path, content).map_err(|e| format!("无法写入 persona 文件：{e}"))?;
     Ok(path)
 }
 /// True when `path` is a deletable local persona file (user or project `.grok/personas`).
@@ -709,11 +709,11 @@ pub fn delete_persona_file(path: &Path) -> Result<(), String> {
             c.components()
                 .any(|comp| matches!(comp, std::path::Component::Normal(s) if s == "bundled"))
         }) {
-            return Err("Cannot delete bundled personas".to_string());
+            return Err("不能删除内置 persona".to_string());
         }
-        return Err("Persona file is not in a known personas directory".to_string());
+        return Err("persona 文件不在已知的 personas 目录中".to_string());
     }
-    std::fs::remove_file(path).map_err(|e| format!("Failed to delete persona file: {e}"))?;
+    std::fs::remove_file(path).map_err(|e| format!("无法删除 persona 文件：{e}"))?;
     Ok(())
 }
 /// Load `[agent]` from effective config (merged shell + pager config layers).
@@ -762,7 +762,7 @@ pub fn set_default_agent(name: Option<&str>) -> Result<(), String> {
         let _ = std::fs::create_dir_all(parent);
     }
     let Some(mut doc) = crate::config_toml_edit::read_config_document_for_edit(&config_path) else {
-        return Err("Could not read or parse config.toml".to_string());
+        return Err("无法读取或解析 config.toml".to_string());
     };
     if let Some(agent_name) = name {
         let agent_item = doc.entry("agent").or_insert(toml_edit::table());
@@ -772,7 +772,7 @@ pub fn set_default_agent(name: Option<&str>) -> Result<(), String> {
         agent_table.remove("name");
     }
     std::fs::write(&config_path, doc.to_string())
-        .map_err(|e| format!("Failed to write config.toml: {e}"))?;
+        .map_err(|e| format!("无法写入 config.toml：{e}"))?;
     Ok(())
 }
 /// Toggle an agent's enabled state via `[subagents.toggle]` in config.toml.
@@ -782,19 +782,19 @@ pub fn toggle_agent(name: &str, enabled: bool) -> Result<(), String> {
         let _ = std::fs::create_dir_all(parent);
     }
     let Some(mut doc) = crate::config_toml_edit::read_config_document_for_edit(&config_path) else {
-        return Err("Could not read or parse config.toml".to_string());
+        return Err("无法读取或解析 config.toml".to_string());
     };
     let subagents_item = doc.entry("subagents").or_insert(toml_edit::table());
     let subagents = subagents_item
         .as_table_mut()
-        .ok_or("subagents is not a table")?;
+        .ok_or("subagents 不是 table")?;
     let toggle_item = subagents.entry("toggle").or_insert(toml_edit::table());
     let toggle_table = toggle_item
         .as_table_mut()
         .ok_or("subagents.toggle is not a table")?;
     toggle_table.insert(name, toml_edit::value(enabled));
     std::fs::write(&config_path, doc.to_string())
-        .map_err(|e| format!("Failed to write config.toml: {e}"))?;
+        .map_err(|e| format!("无法写入 config.toml：{e}"))?;
     Ok(())
 }
 /// Format detail lines for an expanded agent entry.
@@ -1179,32 +1179,32 @@ fn build_personas_tab_shortcuts<'a>(state: &AgentsModalState) -> Vec<Shortcut<'a
                 id: 0,
             },
             Shortcut {
-                label: "Enter view",
+                label: "Enter 查看",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "/ search",
+                label: "/ 搜索",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "n new",
+                label: "n 新建",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "d delete",
+                label: "d 删除",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "Tab switch tab",
+                label: "Tab 切换",
                 clickable: false,
                 id: 0,
             },
             Shortcut {
-                label: "Esc close",
+                label: "Esc 关闭",
                 clickable: false,
                 id: 0,
             },
@@ -1298,9 +1298,9 @@ fn render_agents_tab(
     let filtered = state.filtered_indices();
     if filtered.is_empty() {
         let msg = if state.search_query().is_empty() {
-            "No agents found"
+            "未找到 agent"
         } else {
-            "No matching agents"
+            "无匹配 agent"
         };
         buf.set_string(content_area.x, y, msg, Style::default().fg(theme.gray_dim));
         return;
@@ -1484,11 +1484,11 @@ fn render_personas_tab(
     if let Some(ref msg) = state.message {
         y = render_modal_message_line(buf, content_area.x, y, w, msg, theme);
     }
-    let blurb = "Personas shape subagent behavior via the persona parameter on spawn_subagent.";
+    let blurb = "Persona 通过 spawn_subagent 的 persona 参数塑造子代理行为。";
     let blurb_style = Style::default().fg(theme.gray_dim);
     buf.set_string(content_area.x, y, blurb, blurb_style);
     y += 1;
-    let blurb2 = "Used by skills (e.g. /implement) and by the model when spawning subagents.";
+    let blurb2 = "技能（如 /implement）与模型派发子代理时使用。";
     buf.set_string(content_area.x, y, blurb2, blurb_style);
     y += 2;
     if state.search_active || !state.search_query().is_empty() {
@@ -1509,9 +1509,9 @@ fn render_personas_tab(
     let filtered = state.filtered_persona_indices();
     if filtered.is_empty() {
         let msg = if state.personas.is_empty() {
-            "No personas available"
+            "暂无可用 persona"
         } else {
-            "No matching personas"
+            "无匹配 persona"
         };
         buf.set_string(content_area.x, y, msg, Style::default().fg(theme.gray_dim));
         return;
@@ -1538,17 +1538,14 @@ fn render_personas_tab(
             if persona.has_inputs || persona.has_outputs {
                 let mut tags = Vec::new();
                 if persona.has_inputs {
-                    tags.push("accepts structured inputs");
+                    tags.push("接受结构化输入");
                 }
                 if persona.has_outputs {
-                    tags.push("produces structured outputs");
+                    tags.push("产出结构化输出");
                 }
                 rows.push(PersonaFlatRow::Tags(idx, tags.join(" \u{00b7} ")));
             }
-            rows.push(PersonaFlatRow::Hint(
-                idx,
-                "Enter to view full definition".to_string(),
-            ));
+            rows.push(PersonaFlatRow::Hint(idx, "Enter 查看完整定义".to_string()));
         }
     }
     let selected_row = rows
@@ -1808,7 +1805,7 @@ fn render_persona_create_form(
 ) {
     let mut y = content_area.y;
     let w = content_area.width as usize;
-    let title = "Create New Persona";
+    let title = "新建 Persona";
     let title_style = Style::default()
         .fg(theme.text_primary)
         .add_modifier(Modifier::BOLD);
@@ -1828,7 +1825,7 @@ fn render_persona_create_form(
         content_area,
         y,
         w,
-        "Name: ",
+        "名称：",
         input.name_editor(),
         input.active_field == CreateField::Name,
         theme,
@@ -1838,7 +1835,7 @@ fn render_persona_create_form(
         content_area,
         y,
         w,
-        "Description: ",
+        "描述：",
         input.description_editor(),
         input.active_field == CreateField::Description,
         theme,
@@ -1848,12 +1845,12 @@ fn render_persona_create_form(
         content_area,
         y,
         w,
-        "Instructions: ",
+        "指令：",
         input.instructions_editor(),
         input.active_field == CreateField::Instructions,
         theme,
     );
-    let scope_label = "Scope: ";
+    let scope_label = "作用域：";
     let scope_active = input.active_field == CreateField::Scope;
     let label_style = if scope_active {
         Style::default().fg(theme.accent_user)
@@ -1863,13 +1860,14 @@ fn render_persona_create_form(
     buf.set_string(content_area.x, y, scope_label, label_style);
     let scope_text = format!("[{}]", input.scope.label());
     buf.set_string(
-        content_area.x + scope_label.len() as u16,
+        // Display width, not byte length: the CJK label is three bytes per column pair
+        content_area.x + scope_label.width() as u16,
         y,
         &scope_text,
         Style::default().fg(theme.text_primary),
     );
     y += 2;
-    let hint = "Tab/↑↓: field | Space/←→ on scope: user/project | Enter: create | Esc: cancel";
+    let hint = "Tab/↑↓：字段 | Space/←→ 切换作用域：user/project | Enter：创建 | Esc：取消";
     buf.set_string(content_area.x, y, hint, Style::default().fg(theme.gray_dim));
 }
 /// Render the confirm-delete persona dialog.
@@ -1881,13 +1879,13 @@ fn render_persona_confirm_dialog(
 ) {
     let PersonaConfirmAction::Delete { name, path } = confirm;
     let mut y = content_area.y;
-    let title = "Delete Persona";
+    let title = "删除 Persona";
     let title_style = Style::default()
         .fg(theme.accent_error)
         .add_modifier(Modifier::BOLD);
     buf.set_string(content_area.x, y, title, title_style);
     y += 2;
-    let msg = format!("Delete persona '{name}'?");
+    let msg = format!("删除 persona「{name}」？");
     buf.set_string(
         content_area.x,
         y,
@@ -2146,8 +2144,7 @@ fn handle_agents_tab_key(state: &mut AgentsModalState, key: &KeyEvent) -> Agents
             if let Some(entry) = state.agents.get(state.selected) {
                 if entry.definition.plugin_name.is_some() {
                     state.message = Some(AgentsModalMessage::info(
-                        "Plugin agents can't be the session default \u{2014} \
-                         they are spawned as subagents via the Task tool.",
+                        "插件 agent 不能设为会话默认——它们经 Task 工具作为子代理派发。",
                     ));
                     return AgentsModalOutcome::Changed;
                 }
@@ -2163,12 +2160,12 @@ fn handle_agents_tab_key(state: &mut AgentsModalState, key: &KeyEvent) -> Agents
                         refresh_default_agent(state);
                         state.message = Some(if is_already_default {
                             AgentsModalMessage::info(format!(
-                                "Cleared: new sessions use '{}'",
+                                "已清除：新会话使用「{}」",
                                 state.default_agent
                             ))
                         } else {
                             AgentsModalMessage::info(format!(
-                                "New sessions will start with '{}'",
+                                "新会话将以「{}」启动",
                                 state.default_agent
                             ))
                         });
@@ -2270,8 +2267,7 @@ fn handle_personas_tab_key(state: &mut AgentsModalState, key: &KeyEvent) -> Agen
         KeyCode::Char('d') => {
             if let Some(persona) = state.personas.get(state.persona_selected) {
                 if !persona_is_deletable(persona) {
-                    state.message =
-                        Some(AgentsModalMessage::error("Cannot delete bundled personas"));
+                    state.message = Some(AgentsModalMessage::error("不能删除内置 persona"));
                     return AgentsModalOutcome::Changed;
                 }
                 if let Some(ref path_str) = persona.source_path {
@@ -2280,7 +2276,7 @@ fn handle_personas_tab_key(state: &mut AgentsModalState, key: &KeyEvent) -> Agen
                         path: PathBuf::from(path_str),
                     });
                 } else {
-                    state.message = Some(AgentsModalMessage::error("Persona has no source file"));
+                    state.message = Some(AgentsModalMessage::error("该 persona 没有源文件"));
                 }
             }
             AgentsModalOutcome::Changed
@@ -2371,7 +2367,7 @@ fn handle_persona_create_form_key(
         let instructions = input.instructions().trim().to_string();
         let scope = input.scope;
         if name.is_empty() {
-            state.message = Some(AgentsModalMessage::error("Name is required"));
+            state.message = Some(AgentsModalMessage::error("名称必填"));
             return AgentsModalOutcome::Changed;
         }
         match create_persona_template(&name, &description, &instructions, scope, &cwd) {
@@ -2380,7 +2376,7 @@ fn handle_persona_create_form_key(
                 state.persona_input = None;
                 state.refresh_personas();
                 state.message = Some(AgentsModalMessage::success(format!(
-                    "Created persona '{label}'"
+                    "已创建 persona「{label}」"
                 )));
             }
             Err(e) => {
@@ -2406,7 +2402,7 @@ fn handle_persona_confirm_key(state: &mut AgentsModalState, key: &KeyEvent) -> A
                 Ok(()) => {
                     state.refresh_personas();
                     state.message = Some(AgentsModalMessage::success(format!(
-                        "Deleted persona '{name}'"
+                        "已删除 persona「{name}」"
                     )));
                 }
                 Err(e) => {
@@ -2981,8 +2977,8 @@ mod tests {
         assert!(
             build_personas_tab_shortcuts(&s)
                 .iter()
-                .any(|sc| sc.label == "/ search"),
-            "Personas browse footer must advertise `/ search`"
+                .any(|sc| sc.label == "/ 搜索"),
+            "Personas browse footer must advertise 「/ 搜索」"
         );
         crate::appearance::cache::set_vim_mode(false);
     }
@@ -3189,7 +3185,7 @@ mod tests {
         assert!(state.persona_input.is_some());
         assert_eq!(
             state.message.as_ref().map(|message| message.text.as_str()),
-            Some("Name is required")
+            Some("名称必填")
         );
         for ch in "my persona".chars() {
             let _ = handle_agents_key(
@@ -3259,7 +3255,7 @@ mod tests {
             state
                 .message
                 .as_ref()
-                .is_some_and(|message| message.text.contains("already exists"))
+                .is_some_and(|message| message.text.contains("已存在"))
         );
     }
     #[test]
@@ -3313,7 +3309,7 @@ mod tests {
         let create_area = Rect::new(0, 0, 24, 12);
         let mut create_buffer = Buffer::empty(create_area);
         render_persona_create_form(&mut create_buffer, &create_area, &input, None, &theme);
-        let editor_width = create_area.width as usize - "Name: ".len();
+        let editor_width = create_area.width as usize - "名称：".width();
         let create_view = input.name_editor().viewport(editor_width);
         let Some(create_visible) = input.name().get(create_view.visible_byte_range.clone()) else {
             panic!("create viewport out of range: {create_view:?}");
@@ -3321,7 +3317,7 @@ mod tests {
         assert!(create_visible.contains('中'));
         assert!(create_visible.contains("e\u{301}"));
         assert!(create_visible.contains(grapheme));
-        let create_cursor_x = "Name: ".len() as u16 + create_view.cursor_display_column as u16;
+        let create_cursor_x = "名称：".width() as u16 + create_view.cursor_display_column as u16;
         assert_eq!(
             create_buffer.cell((create_cursor_x, 2)).map(|c| c.bg),
             Some(theme.text_primary)
@@ -3330,7 +3326,7 @@ mod tests {
         let _ = input.set_field_cursor_byte(CreateField::Description, text.len() - 1);
         let mut inactive_buffer = Buffer::empty(create_area);
         render_persona_create_form(&mut inactive_buffer, &create_area, &input, None, &theme);
-        let description_text = ("Description: ".len() as u16..create_area.width)
+        let description_text = ("描述：".width() as u16..create_area.width)
             .filter_map(|x| inactive_buffer.cell((x, 4)).map(|c| c.symbol()))
             .collect::<String>();
         assert!(description_text.starts_with("1234567890"));

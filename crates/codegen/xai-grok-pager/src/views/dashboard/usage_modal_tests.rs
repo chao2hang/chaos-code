@@ -59,9 +59,16 @@ fn render_with_modal(
     );
     let mut content = String::new();
     for y in 0..area.height {
-        for x in 0..area.width {
+        let mut x = 0u16;
+        while x < area.width {
             if let Some(cell) = buf.cell((x, y)) {
-                content.push_str(cell.symbol());
+                use unicode_width::UnicodeWidthStr;
+                let s = cell.symbol();
+                content.push_str(s);
+                // A CJK cell occupies two columns; the trailing one is a filler, not a space
+                x += (s.width() as u16).max(1);
+            } else {
+                x += 1;
             }
         }
         content.push('\n');
@@ -166,12 +173,12 @@ fn usage_modal_renders_allowance_from_app_balance() {
     };
 
     let content = render_with_modal(&mut state, area, Some(&balance));
-    assert!(content.contains("Usage limit"), "{content}");
-    assert!(content.contains("(SuperGrok)"), "{content}");
+    assert!(content.contains("用量额度"), "{content}");
+    assert!(content.contains("（SuperGrok）"), "{content}");
     assert!(content.contains("42%"), "{content}");
-    assert!(content.contains("Resets: May 29, 00:00"), "{content}");
+    assert!(content.contains("下次重置：May 29, 00:00"), "{content}");
     assert!(
-        !content.contains("Loading session usage"),
+        !content.contains("正在加载会话用量"),
         "no session means no session-usage placeholder: {content}"
     );
 
@@ -181,7 +188,7 @@ fn usage_modal_renders_allowance_from_app_balance() {
         .unwrap()
         .set_tab(UsageInfoTab::ContextUsage);
     let content = render_with_modal(&mut state, area, Some(&balance));
-    assert!(content.contains("No active session."), "{content}");
+    assert!(content.contains("暂无活动会话。"), "{content}");
 }
 
 #[test]
@@ -193,7 +200,7 @@ fn usage_modal_renders_loading_until_balance_arrives() {
     state.usage_modal = Some(modal);
 
     let content = render_with_modal(&mut state, area, None);
-    assert!(content.contains("Loading usage"), "{content}");
+    assert!(content.contains("正在加载用量"), "{content}");
 }
 
 #[test]
@@ -206,7 +213,7 @@ fn usage_modal_renders_billing_error() {
 
     let content = render_with_modal(&mut state, area, None);
     assert!(
-        content.contains("Couldn't load usage: proxy unreachable"),
+        content.contains("无法加载用量：proxy unreachable"),
         "{content}"
     );
 }

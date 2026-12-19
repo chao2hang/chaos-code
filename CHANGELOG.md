@@ -2,6 +2,15 @@
 
 ## 未发布
 
+### 变更：界面文案本地化批 2——用量弹窗与 agents/personas 管理
+
+/usage 三标签（上下文用量／用量额度／会话信息）与 footer 快捷键提示全面中文化；额度
+头部改为全角括号包订阅名（「每周额度（SuperGrok）」）；agents/personas 管理模态中文化
+（浏览 footer、空态、persona 说明、结构化输入/输出标签、新建表单字段与提示、删除
+确认、默认 agent 提示、创建/删除 toast、文件操作错误信息）；billing 无数据提示同步。
+顺带修复 agents_modal 表单 Scope 字段用字节长度做列偏移（CJK 标签会错位）与三处测试
+read 逐 cell 收集拆 CJK 问题。docs/user-guide /usage 条目同步。
+
 ### 工程：本地化批 1 跨文件测试锚补救，scroll 测试族首入验证回路
 
 CI 全量测试抓出本地化批 1 的 5 处跨文件英文旧锚（dashboard 与 row

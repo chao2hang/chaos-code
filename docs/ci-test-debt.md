@@ -3343,6 +3343,37 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   基线／冒烟 49/49 256.78s／minimal e2e 42/42；对端原生 smoke
   33/33＋minimal 94/2（既有 cwd 双假红）。
 
+- **本地化批 2 收案（usage_modal＋agents_modal；round 36 绿）**：/usage
+  三标签（上下文用量/用量额度/会话信息）＋footer 五快捷键＋全部状态文案
+  （错误/加载/空态/团队/跳转）＋额度头部全角括号「每周额度（SuperGrok）」
+  ＋会话信息头「点击或拖选复制」；agents/personas 模态 footer 六快捷键、
+  空态四则、persona 双 blurb、结构化输入/输出 tags、新建表单四字段＋
+  hint、删除确认、默认 agent 双提示、创建/删除 toast、文件操作错误 11
+  处；billing 无数据提示。**全角括号正式裁定**：拉丁品牌/订阅名两侧括号
+  全角、引专名/变量值用 corner bracket（术语表已落）。**两个产品修复
+  顺带入账**：表单 Scope 字段列偏移字节长度→显示宽度（CJK 标签错位）
+  ＋unicode_cursor 测试标签偏移同改宽度制；CJK read 宽度跳列第五处先例
+  （usage_modal×2＋usage_modal_tests）。测试锚 31 处同步（modal 内 22
+  ＋dashboard 9）。**两项裁决归档**：①session-usage/session-info
+  生产端英文化面（status_blocks.rs:160 会话用量块、effects/mod.rs
+  session_info_fields 字段标签族 Title/Shell version/Session ID/…＋
+  format_session_info 认证散文＋dispatch status.rs:364/task_result.rs:
+  1752/effects:5313 错误串＋snapshot＋doc-claims-verification.md:200
+  同步义务）——批内测试英文针（"Session usage: no model calls yet."/
+  "Title:"）系忠实镜像非缺陷，立后续独立批；②modal_window.rs:191 vim
+  共享提示 `i search`（12 调用面/10 文件，覆盖批 3-5 全部目标模态）——
+  共享组件微批项，翻转须连带 agents_modal:2968/2974 英文锚（跨文件锚
+  全族清点）。编码扫描零 mojibake（diff 增量集码点级，SUSPECT 全数
+  白名单误报）。**验证（新规全量）**：WSL 并集同步 102 文件字节级零差
+  ／fmt／clippy 全 target 零告警／pager lib **10405/0**（26.66s）／
+  minimal **96/0**／config **472/0**／harness lib 98/0／bin 构建／冒烟
+  **49/49**（256.97s）／minimal e2e **42/42**（115.75s）——与对端
+  数字逐项一致；对端原生受影响面 128/0＋smoke 33/33＋minimal 41/41
+  （minimal 2 红＋config 7 红＝既有 Windows 假红族；原生 pager lib 全量
+  未跑，heap corruption 数据点在账，WSL 权威）。Round 36（run
+  50492584487）＝6be1cced0 止血确认绿：批 1 五跨文件锚漏网＋
+  config_layers flake 均未再现，CI 恢复绿通道。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
