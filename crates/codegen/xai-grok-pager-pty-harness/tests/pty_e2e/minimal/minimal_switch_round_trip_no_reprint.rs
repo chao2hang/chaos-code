@@ -50,7 +50,7 @@ async fn minimal_switch_round_trip_no_reprint() {
     run_switch(
         &mut harness,
         b"/minimal",
-        "Switch this session to minimal (scrollback-native) mode",
+        "在极简（原生滚动）模式中重新打开",
     );
     harness
         .wait_for_text(MINIMAL_SWITCH_BACK_IDLE_SENTINEL, Duration::from_secs(45))
@@ -60,11 +60,7 @@ async fn minimal_switch_round_trip_no_reprint() {
         .expect("turn 1 committed in minimal stint 1");
 
     content.set_response(format!("{sentinel_two} second payload."));
-    run_switch(
-        &mut harness,
-        b"/fullscreen",
-        "Switch this session to fullscreen mode",
-    );
+    run_switch(&mut harness, b"/fullscreen", "在全屏模式中重新打开");
     harness
         .wait_for_text("Switched to fullscreen mode", Duration::from_secs(30))
         .expect("switch back to fullscreen");
@@ -78,7 +74,7 @@ async fn minimal_switch_round_trip_no_reprint() {
     run_switch(
         &mut harness,
         b"/minimal",
-        "Switch this session to minimal (scrollback-native) mode",
+        "在极简（原生滚动）模式中重新打开",
     );
     harness
         .wait_for_text(MINIMAL_SWITCH_BACK_IDLE_SENTINEL, Duration::from_secs(45))

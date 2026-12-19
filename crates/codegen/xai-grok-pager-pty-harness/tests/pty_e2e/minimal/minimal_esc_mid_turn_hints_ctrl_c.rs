@@ -35,7 +35,7 @@ async fn minimal_esc_mid_turn_hints_ctrl_c() {
         .expect("mid-turn Esc must commit the Ctrl+C hint");
     harness.update(Duration::from_millis(600));
     assert!(
-        !harness.full_text().contains("Turn cancelled by user"),
+        !harness.full_text().contains("取消了本轮"),
         "Esc must not cancel the turn\nfull text:\n{}",
         harness.full_text()
     );
@@ -44,7 +44,7 @@ async fn minimal_esc_mid_turn_hints_ctrl_c() {
         .inject_keys(keys::CTRL_C)
         .expect("press ctrl+c to cancel");
     harness
-        .wait_for_full_text("Turn cancelled by user", Duration::from_secs(15))
+        .wait_for_full_text("取消了本轮", Duration::from_secs(15))
         .expect("cancellation marker committed to scrollback");
     assert!(
         !harness.contains_text("panicked"),

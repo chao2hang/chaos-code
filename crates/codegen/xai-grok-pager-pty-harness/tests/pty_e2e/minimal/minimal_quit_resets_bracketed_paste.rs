@@ -14,12 +14,13 @@ async fn minimal_quit_resets_bracketed_paste() {
     let mut harness = spawn_minimal(&content);
     wait_minimal_ready(&mut harness);
 
-    // Ctrl+C arms the quit confirmation, the second exits.
-    harness.inject_keys(b"\x03").expect("inject Ctrl+C");
+    // The fork binds Quit to Ctrl+Q (double-press confirmation; Ctrl+C only interrupts the
+    // running turn), so the presses below are Ctrl+Q.
+    harness.inject_keys(b"\x11").expect("inject Ctrl+Q");
     harness
-        .wait_for_text("again to quit", Duration::from_secs(5))
+        .wait_for_text("再按一次以退出", Duration::from_secs(5))
         .expect("quit confirmation");
-    harness.inject_keys(b"\x03").expect("inject Ctrl+C again");
+    harness.inject_keys(b"\x11").expect("inject Ctrl+Q again");
     let _ = harness.wait_exit_code(Duration::from_secs(10));
     for _ in 0..10 {
         harness.update(Duration::from_millis(100));

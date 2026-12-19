@@ -3,7 +3,7 @@
 use crate::common::*;
 
 const DRAFTS_TAB_SENTINEL: &str = "Drafts";
-const THANKS_SENTINEL: &str = "Thanks for the feedback";
+const THANKS_SENTINEL: &str = "感谢反馈！";
 const WRITE_REPORT: &str = "minimal-pty-write-tab-report-abc";
 const MAIN_DRAFT: &str = "minimal-pty-main-draft-preserved-xyz";
 
@@ -56,9 +56,11 @@ async fn minimal_feedback_write_send_and_dismiss() {
         .wait_for_text(MAIN_DRAFT, Duration::from_secs(15))
         .expect("main composer holds the draft");
     inject_keys_paced(&mut harness, b"\x10"); // Ctrl+P opens the command palette
-    inject_keys_paced(&mut harness, b"send feedback");
+    // The palette matches label/shortcut substrings only (no pinyin), so filter on the
+    // entry's `/feedback` shortcut rather than the Chinese label 「发送反馈」
+    inject_keys_paced(&mut harness, b"feedback");
     harness
-        .wait_for_text("Send Feedback", Duration::from_secs(15))
+        .wait_for_text("发送反馈", Duration::from_secs(15))
         .expect("palette filter shows the Send Feedback entry");
     harness.inject_keys(b"\r").expect("pick Send Feedback");
     harness

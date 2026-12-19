@@ -14,7 +14,7 @@ async fn minimal_external_editor_round_trip() {
     let editor = fake_editor_command(
         dir.path(),
         "#!/bin/sh\nprintf 'edited draft from external editor' > \"$1\"\n",
-        "@echo off\r\n>\"%~1\" echo|set /p=edited draft from external editor\r\n",
+        "@echo off\r\n>\"%~1\" <nul set /p=edited draft from external editor\r\nexit /b 0\r\n",
     );
 
     let binary = pager_binary().expect("resolve pager binary");

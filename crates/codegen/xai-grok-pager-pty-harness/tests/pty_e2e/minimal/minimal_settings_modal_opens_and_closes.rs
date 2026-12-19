@@ -15,9 +15,9 @@ async fn minimal_settings_modal_opens_and_closes() {
     inject_keys_paced(&mut harness, b"/settings");
     harness.inject_keys(b"\r").expect("submit /settings");
 
-    // "Appearance" is the first settings category header; it renders only in the settings editor, never in the status line or the slash dropdown
+    // 「外观」 is the first settings category header; it renders only in the settings editor, never in the status line or the slash dropdown
     harness
-        .wait_for_text("Appearance", Duration::from_secs(10))
+        .wait_for_text("外观", Duration::from_secs(10))
         .expect("settings editor renders inline");
 
     // Esc closes it; the idle prompt status returns and the editor is gone.
@@ -26,7 +26,7 @@ async fn minimal_settings_modal_opens_and_closes() {
         .wait_for_text(MINIMAL_IDLE_SENTINEL, Duration::from_secs(10))
         .expect("settings closed, back to the prompt");
     assert!(
-        !harness.contains_text("Appearance"),
+        !harness.contains_text("外观"),
         "settings editor must be gone after Esc\nscreen:\n{}",
         harness.screen_contents()
     );

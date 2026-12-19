@@ -57,11 +57,11 @@ async fn minimal_flush_left_no_hpad() {
         .inject_keys(b"/tra")
         .expect("type slash command prefix");
     harness
-        .wait_for_text("View the conversation transcript", Duration::from_secs(10))
+        .wait_for_text("在系统分页器", Duration::from_secs(10))
         .expect("slash dropdown opens");
     assert_flush_left_live_rows(
         &harness.screen_contents(),
-        &["View the conversation transcript"],
+        &["在系统分页器"],
         "slash dropdown",
     );
     // Close the dropdown and clear the prompt so quit isn't intercepted
@@ -82,11 +82,11 @@ async fn minimal_flush_left_no_hpad() {
         .inject_keys(b"run the flush check\r")
         .expect("submit tool prompt");
     harness
-        .wait_for_text("No, reject", Duration::from_secs(30))
+        .wait_for_text("拒绝（输入以补充说明", Duration::from_secs(30))
         .expect("permission modal opens");
     assert_flush_left_live_rows(
         &harness.screen_contents(),
-        &["No, reject"],
+        &["拒绝（输入以补充说明"],
         "permission modal",
     );
     // Allow once (shortcut `1`) so the turn settles, then wait for idle.

@@ -614,12 +614,6 @@ impl Write for SharedWriteHandle {
     }
 }
 
-/// True when the chunk carries a DSR cursor query (`ESC [ 6 n`), the sequence ConPTY
-/// passes through to the connected terminal at session start.
-fn contains_cpr_query(chunk: &[u8]) -> bool {
-    chunk.windows(4).any(|w| w == b"\x1b[6n")
-}
-
 /// Spawn a background thread that reads from the PTY master and sends chunks over an `mpsc` channel.
 /// The reader is blocking (WezTerm pattern), so it must live on its own thread.
 /// On Windows the thread also answers the ConPTY startup DSR with a home-position CPR
@@ -634,18 +628,24 @@ fn spawn_reader(
         .name("pty-reader".into())
         .spawn(move || {
             let mut buf = [0u8; 8192];
+            // Only the session-startup DSR that ConPTY itself emits (always the first bytes
+            // on the stream, before any child output) is answered; a bare pipe reader never
+            // answers it and conhost passes no child output through until it gets a CPR.
+            // Later DSR queries belong to the application (the inline-mode probe), so the
+            // harness answers — or deliberately refuses to answer — those itself.
+            let mut answered_startup_handshake = false;
             loop {
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
                         if let Some(w) = responder.as_mut()
-                            && contains_cpr_query(&buf[..n])
+                            && !answered_startup_handshake
+                            && buf[..n].starts_with(b"\x1b[6n")
                         {
-                            // Answer every DSR, not just the startup one: a terminal always
-                            // answers. Write failures leave the stream alone; the response is
-                            // best-effort, never a panic site.
+                            // Best-effort response, never a panic site
                             let _ = w.write_all(b"\x1b[1;1R");
                             let _ = w.flush();
+                            answered_startup_handshake = true;
                         }
                         if tx.send(buf[..n].to_vec()).is_err() {
                             break;

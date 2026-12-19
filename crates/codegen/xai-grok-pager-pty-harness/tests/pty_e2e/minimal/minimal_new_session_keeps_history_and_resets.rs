@@ -9,7 +9,8 @@ use crate::common::*;
 #[ignore = "PTY e2e against the built pager binary; run cargo test -p xai-grok-pager-pty-harness --test pty_e2e_minimal -- --ignored; review 2027-01"]
 async fn minimal_new_session_keeps_history_and_resets() {
     /// Substring printed once per minimal welcome card (see `minimal::welcome`).
-    const WELCOME_BANNER: &str = "Grok Build";
+    /// One per welcome card (the version line renders once per card); counting two proves /new committed a second card.
+    const WELCOME_BANNER: &str = "Chaos";
 
     let content = ContentController::start().await.expect("start content");
     // Code-block rows (not prose, which markdown-reflows to fit on screen) so turn 1 is genuinely taller than the screen

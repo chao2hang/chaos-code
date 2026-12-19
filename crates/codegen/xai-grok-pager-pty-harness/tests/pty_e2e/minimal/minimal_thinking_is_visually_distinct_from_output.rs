@@ -1,9 +1,7 @@
 // Per-test-case module for the `pty_e2e` integration test crate.
 #[allow(unused_imports)]
 use crate::common::*;
-use xai_grok_pager_pty_harness::{
-    InferenceEndpoint, InferenceExpectation, InferenceRequestMatcher,
-};
+use xai_grok_pager_pty_harness::AgentTurnExpectation;
 
 /// Must never appear in the answer text, so the assertions can tell them apart.
 const REASONING_SENTINEL: &str = "REASONINGSENTINEL";
@@ -15,7 +13,7 @@ const RAIL: &str = "\u{2503}";
 struct Turn {
     harness: PtyHarness,
     _content: ContentController,
-    _expectation: InferenceExpectation,
+    _expectation: AgentTurnExpectation,
 }
 
 /// Drive one minimal turn that streams reasoning and then an answer, under `NO_COLOR=1`.
@@ -29,13 +27,19 @@ async fn run_reasoning_turn(collapse_thinking: bool) -> Turn {
     .expect("start content");
     let reasoning = format!("{REASONING_SENTINEL} pondering syllables quietly and at some length");
     let answer = format!("{MOCK_RESPONSE_SENTINEL} the answer body.");
-    let expectation = content.expect_response(
+    // The fork's BYOK default routes the foreground turn through chat/completions, so both legs are scripted
+    let expectation = content.expect_agent_turn_with_responses(
         "minimal reasoning-vs-output turn",
-        InferenceRequestMatcher::foreground(InferenceEndpoint::Responses),
         ScriptedResponse::sse(sse::responses_api_reasoning_and_text_events(
             &reasoning,
             &answer,
             "test-model",
+        )),
+        ScriptedResponse::sse(sse::chat_completion_script_with_reasoning(
+            &reasoning,
+            &answer,
+            "test-model",
+            None,
         )),
     );
     content.set_response(answer.clone());
@@ -77,7 +81,7 @@ async fn run_reasoning_turn(collapse_thinking: bool) -> Turn {
         .wait_for_full_text(MOCK_RESPONSE_SENTINEL, Duration::from_secs(30))
         .expect("turn committed");
     harness
-        .wait_for_full_text("Thought", Duration::from_secs(10))
+        .wait_for_full_text("思考用时", Duration::from_secs(10))
         .expect("thinking header committed");
     Turn {
         harness,

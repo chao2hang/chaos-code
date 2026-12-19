@@ -52,7 +52,7 @@ fn is_reprinted_at(harness: &PtyHarness, cols: u16) -> bool {
             full.lines()
                 .any(|l| l.contains(&format!("{t} {BULLET_BODY}")))
         });
-    full.matches("Grok Build").count() == 1 && bullets_intact && bullets_single_row
+    full.matches("Chaos").count() == 1 && bullets_intact && bullets_single_row
 }
 
 /// Cursor-position queries (`CSI 6 n`) sent between a synchronized-update begin and its end.
@@ -124,7 +124,8 @@ async fn minimal_resize_reanchors_live_region() {
         MINIMAL_IDLE_SENTINEL,
         "DRAFTHEAD",
         "DRAFTTAIL",
-        "Worked for",
+        // The fork's committed-turn duration label (rendered as 耗时 X.Xs)
+        "耗时",
     ]);
     assert_single_after_resize(&mut harness, ROWS, 45, &tokens);
 

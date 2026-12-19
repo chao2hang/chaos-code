@@ -10,9 +10,14 @@ async fn minimal_transcript_opens_in_pager() {
     let content = ContentController::start().await.expect("start content");
     content.set_response(format!("{MOCK_RESPONSE_SENTINEL} transcript body."));
 
-    // Minimal env with PAGER=cat (non-interactive)
+    // Minimal env with a non-interactive PAGER (the $PAGER is spawned argv-style with the
+    // transcript path appended, so `cmd /c type` is the Windows equivalent of `cat`)
     // Response forwarding on so the inline-viewport cursor probe completes (see spawn_minimal)
-    let overrides: Vec<(String, String)> = vec![("PAGER".to_string(), "cat".to_string())];
+    #[cfg(windows)]
+    let pager_value = "cmd /c type";
+    #[cfg(not(windows))]
+    let pager_value = "cat";
+    let overrides: Vec<(String, String)> = vec![("PAGER".to_string(), pager_value.to_string())];
     let env_refs: Vec<(&str, &str)> = overrides
         .iter()
         .map(|(key, value)| (key.as_str(), value.as_str()))

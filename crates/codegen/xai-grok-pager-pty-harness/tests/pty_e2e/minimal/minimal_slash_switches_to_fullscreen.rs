@@ -26,10 +26,7 @@ async fn minimal_slash_switches_to_fullscreen() {
 
     inject_keys_paced(&mut harness, b"/fullscreen");
     harness
-        .wait_for_text(
-            "Switch this session to fullscreen mode",
-            Duration::from_secs(5),
-        )
+        .wait_for_text("在全屏模式中重新打开", Duration::from_secs(5))
         .expect("slash dropdown offers /fullscreen");
     harness.update(Duration::from_millis(150));
     harness.inject_keys(b"\r").expect("submit /fullscreen");
@@ -41,7 +38,7 @@ async fn minimal_slash_switches_to_fullscreen() {
         let screen = harness.screen_contents();
         let left_minimal = !screen.contains(MINIMAL_IDLE_SENTINEL)
             && !screen.contains(MINIMAL_SWITCH_BACK_IDLE_SENTINEL)
-            && !screen.contains("Switch this session to fullscreen mode");
+            && !screen.contains("在全屏模式中重新打开");
         let history_present = screen.contains(&sentinel) || harness.full_text().contains(&sentinel);
         if left_minimal && history_present {
             break;

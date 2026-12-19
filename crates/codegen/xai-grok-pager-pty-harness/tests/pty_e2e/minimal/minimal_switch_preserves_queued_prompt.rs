@@ -46,10 +46,7 @@ async fn minimal_switch_preserves_queued_prompt() {
     harness.inject_keys(b"\r").expect("queue follow-up");
     inject_keys_paced(&mut harness, b"/minimal");
     harness
-        .wait_for_text(
-            "Switch this session to minimal (scrollback-native) mode",
-            Duration::from_secs(5),
-        )
+        .wait_for_text("在极简（原生滚动）模式中重新打开", Duration::from_secs(5))
         .expect("slash dropdown offers /minimal");
     harness.update(Duration::from_millis(150));
     harness.inject_keys(b"\r").expect("submit /minimal");

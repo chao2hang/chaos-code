@@ -1,7 +1,6 @@
 // Per-test-case module for the `pty_e2e` integration test crate.
 #[allow(unused_imports)]
 use crate::common::*;
-use xai_grok_pager_pty_harness::{InferenceEndpoint, InferenceRequestMatcher};
 
 /// Reasoning text streamed by the mock. Must never appear in the answer text so screen assertions can tell the two apart.
 const REASONING_SENTINEL: &str = "REASONINGSENTINEL";
@@ -19,13 +18,19 @@ async fn minimal_switch_round_trip_refolds_thinking() {
     .expect("start content");
     let reasoning = format!("{REASONING_SENTINEL} pondering syllables quietly");
     let answer = format!("{MOCK_RESPONSE_SENTINEL} the answer body.");
-    let _thinking_turn = content.expect_response(
+    // The fork's BYOK default routes the foreground turn through chat/completions, so both legs are scripted
+    let _thinking_turn = content.expect_agent_turn_with_responses(
         "fullscreen reasoning turn",
-        InferenceRequestMatcher::foreground(InferenceEndpoint::Responses),
         ScriptedResponse::sse(sse::responses_api_reasoning_and_text_events(
             &reasoning,
             &answer,
             "test-model",
+        )),
+        ScriptedResponse::sse(sse::chat_completion_script_with_reasoning(
+            &reasoning,
+            &answer,
+            "test-model",
+            None,
         )),
     );
     // Any further auxiliary traffic falls back to this response
@@ -65,7 +70,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
         .wait_for_text(MOCK_RESPONSE_SENTINEL, Duration::from_secs(30))
         .expect("answer rendered in fullscreen");
     harness
-        .wait_for_text("Thought for", Duration::from_secs(10))
+        .wait_for_text("思考用时", Duration::from_secs(10))
         .expect("finished thinking header in fullscreen");
 
     // Baseline: the finished thought auto-collapses in fullscreen, so the body must leave the screen.
@@ -92,7 +97,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
     run_switch(
         &mut harness,
         b"/minimal",
-        "Switch this session to minimal (scrollback-native) mode",
+        "在极简（原生滚动）模式中重新打开",
     );
     harness
         .wait_for_text(MINIMAL_SWITCH_BACK_IDLE_SENTINEL, Duration::from_secs(45))
@@ -103,11 +108,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
         .expect("reasoning body committed in minimal");
     write_screen_dump_if_requested(&harness, "02-minimal-reasoning-committed");
 
-    run_switch(
-        &mut harness,
-        b"/fullscreen",
-        "Switch this session to fullscreen mode",
-    );
+    run_switch(&mut harness, b"/fullscreen", "在全屏模式中重新打开");
     harness
         .wait_for_text("Switched to fullscreen mode", Duration::from_secs(30))
         .expect("switch back to fullscreen");
@@ -121,7 +122,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
         let refolded = screen.contains("Switched to fullscreen mode")
-            && screen.contains("Thought for")
+            && screen.contains("思考用时")
             && screen.contains(MOCK_RESPONSE_SENTINEL)
             && !screen.contains(REASONING_SENTINEL);
         if refolded {
@@ -138,7 +139,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
     harness.update(Duration::from_secs(1));
     let screen = harness.screen_contents();
     assert!(
-        screen.contains("Thought for")
+        screen.contains("思考用时")
             && screen.contains(MOCK_RESPONSE_SENTINEL)
             && !screen.contains(REASONING_SENTINEL),
         "the collapsed thinking fold must persist after the round trip\nscreen:\n{screen}"
@@ -154,7 +155,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
     loop {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
-        if screen.contains("Thought for") && screen.contains(MOCK_RESPONSE_SENTINEL) {
+        if screen.contains("思考用时") && screen.contains(MOCK_RESPONSE_SENTINEL) {
             break;
         }
         assert!(

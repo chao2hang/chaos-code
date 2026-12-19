@@ -34,17 +34,12 @@ async fn minimal_committed_content_survives_overlay_grow() {
     // Open the slash dropdown, which grows the live viewport over committed rows
     inject_keys_paced(&mut harness, b"/mod");
     let dropdown_deadline = Instant::now() + Duration::from_secs(10);
-    while Instant::now() < dropdown_deadline
-        && !harness
-            .screen_contents()
-            .contains("Switch the active model")
+    while Instant::now() < dropdown_deadline && !harness.screen_contents().contains("切换当前模型")
     {
         harness.update(Duration::from_millis(100));
     }
     assert!(
-        harness
-            .screen_contents()
-            .contains("Switch the active model"),
+        harness.screen_contents().contains("切换当前模型"),
         "slash dropdown must grow the viewport and render its items even when \
          committed content fills the screen\nscreen:\n{}\nscrollback:\n{}",
         harness.screen_contents(),

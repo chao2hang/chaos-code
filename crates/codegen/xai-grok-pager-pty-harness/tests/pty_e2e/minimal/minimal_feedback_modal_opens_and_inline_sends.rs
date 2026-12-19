@@ -4,7 +4,7 @@ use crate::common::*;
 use xai_grok_pager_pty_harness::inference_request_count;
 
 const DRAFTS_TAB_SENTINEL: &str = "Drafts";
-const THANKS_SENTINEL: &str = "Thanks for the feedback";
+const THANKS_SENTINEL: &str = "感谢反馈！";
 const INLINE_FEEDBACK: &str = "minimal-pty-feedback-report-xyz";
 
 /// Minimal: bare `/feedback` opens the feedback form in the live band with a live caret and Esc closes

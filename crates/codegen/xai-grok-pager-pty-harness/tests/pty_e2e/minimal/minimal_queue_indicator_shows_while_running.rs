@@ -42,7 +42,7 @@ async fn minimal_queue_indicator_shows_while_running() {
     inject_keys_paced(&mut harness, b"/queue");
     harness.inject_keys(b"\r").expect("run /queue");
     harness
-        .wait_for_full_text("Queued prompt", Duration::from_secs(10))
+        .wait_for_full_text("排队提示", Duration::from_secs(10))
         .expect("/queue commits the queue snapshot block");
     harness
         .wait_for_full_text("#1  second queued prompt", Duration::from_secs(10))

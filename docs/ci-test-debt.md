@@ -3071,6 +3071,67 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   （unreviewed/blind-windows/blind-macos/assumption-free），「先
   修后并」对预算同样适用；预算是紧贴实测债的 ratchet，只许下移**。
 
+## 2026-12-19：minimal（原生滚动）家族 PTY 债收官——27 红 → 24 例修复＋3 例产品域哨兵；probe_failure 门控登记纠偏；孪生树升级全量对齐
+
+- **家族收案总账**：minimal 家族 27 例红 → 24 例测试修复＋3 例产品域
+  哨兵保持红，批一二三合计 27 件改动随本批提交：harness `src/pty.rs`
+  DSR 应答收窄（仅应答会话启动时 ConPTY 自发的、位于流首字节的
+  ESC[6n 探针并闭锁 `answered_startup_handshake`——后续应用层探针
+  由测试自行应答或故意不答，probe_failure 的「不答→回滚」语义由此
+  可测）；`tests/pty_e2e/common.rs` 解封三个 `#[cfg(unix)]` 辅助
+  （平台无关逻辑，minimal 家族 Windows 编译需要）；25 个 minimal
+  测试文件。平台差异唯一＝probe_failure 的 `cfg(not(windows))`：回滚
+  断言需 crossterm cursor::position() 在无应答 DSR 探针上失败，
+  Windows 实现走 WinAPI 读控制台缓冲恒成功＝失败路径不可达。
+- **批次三要点**：thinking 三件红根＝mock 只脚本 Responses 腿而 fork
+  BYOK 默认路由把前台 turn 打到 /v1/chat/completions（探针实证
+  expectation 挂 Pending、请求打 chat/completions、model=chaos-default）
+  → 改 `expect_agent_turn_with_responses` 双腿脚本（chat 腿复用
+  test-support 既有 `chat_completion_script_with_reasoning`）＋折叠头锚
+  "Thought for"→「思考用时」×4。提交簇七件中文锚串对齐（「取消了
+  本轮」「排队提示」「感谢反馈！」「切换当前模型」等）；feedback 调色板
+  过滤改锚 shortcut 子串 "feedback"（`filter_palette_entries` 只匹配
+  label/shortcut 子串、无拼音，英文过滤串永不匹配中文标签——判据：
+  断言过滤行为必须锚在实现真正匹配的维度上）；new_session 的
+  WELCOME_BANNER 锚 "Grok Build"→"Chaos"（产品横幅本就是 Chaos，
+  测试锚是上游拷贝残留；consent 测试反向断言 Grok Build 不上屏）；
+  transcript 的 PAGER 分支按平台分值（Windows `cmd /c type`、unix
+  $PAGER）＝值分支而非 cfg 门控。
+- **三哨兵（产品域、测试已按应有行为就位）**：quit 双件＋
+  shift_tab_info_bar。quit 簇键位已按真实契约改（Ctrl+Q `\x11` 双击；
+  defaults.rs：Quit 绑 Ctrl+Q/Ctrl+D、Ctrl+C 只打断）＋文案已按模板
+  改（「再按一次以退出」），但 minimal 的 print-once 渲染引擎不消费
+  pending_hint——全屏路径三消费点（welcome/agent.draw/dashboard）之外
+  minimal 引擎第四处消费缺位＝真产品缺陷（双击 Ctrl+Q 退出本身 OK、
+  Exited(0) 已证）。**产品修复候选：minimal 渲染管线接 pending_hint**。
+  shift_tab info bar＝「plan」标签漏翻。产品修复落地三例即绿。
+- **probe_failure 门控登记（对端报账口径纠偏）**：对端批三报告称
+  cfg(not(windows)) 属「既有行改写免登」——工作树实测不成立：
+  unlisted＋blind-windows 88>87 双 FAIL，是本批新增门控。已登记 tsv
+  行（linux+macos+other-unix+other／assumptions=file-name）＋预算
+  blind-windows 87→88 双调用点（wiring 强制同值）。**判据：门控登记
+  的裁判依据是门禁实测输出，不是批次报告的自述**（我上轮对其口径的
+  转述同样未经实测，一并纠偏）。
+- **产品候选清单（本批新增）**：①minimal 引擎消费 pending_hint（quit
+  簇，见上）；②信息栏「plan」标签汉化；③"Grok Build" 品牌残留独立
+  普查＝crates 源 48 文件（约 12 个测试文件、36 个产品面：
+  xai-grok-agent prompts/config、login、update、sandbox、telemetry 等）
+  ——独立品牌/本地化清扫批次候选。此前已入账：permission 弹窗混合
+  标签（批一）、mode-switch toast 英文（批二）。
+- **验证（WSL 权威全量＋原生抽查）**：孪生树本批升级为**全量对齐**——
+  `git diff 1e9ed4f6f..工作树` 的全部 55 件（含 rounds 13-27 已提交
+  批次）逐一灌入并逐字节比对一致，此后孪生树＝原生工作树完全镜像
+  （逐批补丁方式退役）。六段全绿：fmt／台账自检＋守卫（含新登记行＋
+  预算 88）／clippy workspace 全 target `-D warnings`／bin 构建／
+  **冒烟 49/49（71.53s，DSR 收窄零回归＝本批 harness 行为改动的最大
+  风险点闭合）／minimal 39 绿＋3 红＝恰好三哨兵**（零意外红）。原生
+  抽查 3/3 绿：refolds 33.56s（双腿路由＋「思考用时」×4＋中文切换锚
+  全链实证）、new_session 2.51s、transcript 2.31s（Windows
+  `cmd /c type` 分支实跑）。数目核对：minimal target WSL 43 例（42
+  ignored 跑＋1 非 ignored 滤出）／原生 42（probe_failure 编译剔除），
+  39 绿＋3 红两平台同型同位。附带：round 27 记录的并裁会话控制台树
+  劣化（~377s/例）本批不复现（抽查处 2.5s/例），观察项自愈、留观。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

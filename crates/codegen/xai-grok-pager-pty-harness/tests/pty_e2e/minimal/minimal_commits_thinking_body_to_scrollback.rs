@@ -1,7 +1,6 @@
 // Per-test-case module for the `pty_e2e` integration test crate.
 #[allow(unused_imports)]
 use crate::common::*;
-use xai_grok_pager_pty_harness::{InferenceEndpoint, InferenceRequestMatcher};
 
 /// Reasoning text streamed by the mock. Must never appear in the answer text so screen assertions can tell the two apart.
 const REASONING_SENTINEL: &str = "REASONINGSENTINEL";
@@ -18,13 +17,19 @@ async fn minimal_commits_thinking_body_to_scrollback() {
     .expect("start content");
     let reasoning = format!("{REASONING_SENTINEL} pondering syllables quietly");
     let answer = format!("{MOCK_RESPONSE_SENTINEL} the answer body.");
-    let _thinking_turn = content.expect_response(
+    // The fork's BYOK default routes the foreground turn through chat/completions, so both legs are scripted
+    let _thinking_turn = content.expect_agent_turn_with_responses(
         "minimal transcript reasoning turn",
-        InferenceRequestMatcher::foreground(InferenceEndpoint::Responses),
         ScriptedResponse::sse(sse::responses_api_reasoning_and_text_events(
             &reasoning,
             &answer,
             "test-model",
+        )),
+        ScriptedResponse::sse(sse::chat_completion_script_with_reasoning(
+            &reasoning,
+            &answer,
+            "test-model",
+            None,
         )),
     );
     // Any further auxiliary traffic falls back to this response
@@ -54,7 +59,7 @@ async fn minimal_commits_thinking_body_to_scrollback() {
         .expect("turn committed");
 
     harness
-        .wait_for_full_text("Thought for", Duration::from_secs(10))
+        .wait_for_full_text("思考用时", Duration::from_secs(10))
         .expect("thinking header committed");
     harness
         .wait_for_full_text(REASONING_SENTINEL, Duration::from_secs(10))
