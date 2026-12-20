@@ -225,7 +225,7 @@ pub(super) fn dispatch_submit_feedback_modal(
     let draft_id = modal.draft_id().cloned();
     let draft_fields = modal.draft_body();
     if draft_id.is_some() && draft_fields.is_none() {
-        modal.cancel_draft_submit_pending("Choose a type before sending this draft.".to_owned());
+        modal.cancel_draft_submit_pending("发送前请先选择类型。".to_owned());
         return vec![];
     }
     // First validated Write submit with an offer available: ask inside the modal instead of sending.
@@ -459,13 +459,13 @@ pub(super) fn keep_unsent_feedback_report(agent: &mut AgentView, report: UnsentF
     } = report;
     let attachments = match image_count {
         0 => String::new(),
-        1 => " (its image was dropped)".to_owned(),
-        count => format!(" (its {count} images were dropped)"),
+        1 => "（其图片已丢弃）".to_owned(),
+        count => format!("（其 {count} 张图片已丢弃）"),
     };
     // An image-only report has nothing the store could keep.
     if text.trim().is_empty() {
         agent.scrollback.push_block(RenderBlock::system(format!(
-            "{failure}. Not sent{attachments}."
+            "{failure}。未发送{attachments}。"
         )));
         return;
     }
@@ -477,14 +477,12 @@ pub(super) fn keep_unsent_feedback_report(agent: &mut AgentView, report: UnsentF
     });
     let notice = match saved {
         Some(Ok(_)) => {
-            format!("{failure}. Saved to Drafts{attachments}; open `/feedback` to retry.")
+            format!("{failure}。已存入「草稿」{attachments}；可打开 /feedback 重试。")
         }
         Some(Err(error)) => {
-            format!(
-                "{failure}. Could not save it as a draft ({error}). Not sent{attachments}: {text}"
-            )
+            format!("{failure}。无法存为草稿（{error}）。未发送{attachments}：{text}")
         }
-        None => format!("{failure}. Not sent{attachments}: {text}"),
+        None => format!("{failure}。未发送{attachments}：{text}"),
     };
     agent.scrollback.push_block(RenderBlock::system(notice));
 }

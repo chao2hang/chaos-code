@@ -290,7 +290,7 @@ mod tests {
         );
     }
 
-    /// A no-session interject still retires the tip: the clear runs before the "No active session" early return, matching the other submit paths.
+    /// A no-session interject still retires the tip: the clear runs before the "暂无活动会话" early return, matching the other submit paths.
     #[test]
     fn interject_without_session_still_clears_ephemeral_tip() {
         let mut app = test_app_with_agent();
@@ -323,8 +323,8 @@ mod tests {
         );
         assert_eq!(
             agent.toast.as_ref().map(|(m, _)| m.as_str()),
-            Some("No active session"),
-            "no-session interject takes the 'No active session' path"
+            Some("暂无活动会话"),
+            "no-session interject takes the '暂无活动会话' path"
         );
     }
 

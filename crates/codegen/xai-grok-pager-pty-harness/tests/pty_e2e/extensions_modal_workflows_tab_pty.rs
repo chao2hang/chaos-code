@@ -43,8 +43,8 @@ async fn extensions_modal_workflows_tab_pty() {
 
     harness.inject_keys(b"/plugins\r").expect("submit /plugins");
     harness
-        .wait_for_text("Workflows", Duration::from_secs(15))
-        .expect("extensions modal tab bar with Workflows");
+        .wait_for_text("工作流", Duration::from_secs(15))
+        .expect("extensions modal tab bar with 工作流");
 
     // Navigate by content, not tab position: cycle until the seeded catalog row shows (it renders only on the Workflows tab)
     // Tab insertions or reorders then can't silently land the assertions on the wrong tab
@@ -78,7 +78,7 @@ async fn extensions_modal_workflows_tab_pty() {
         harness.screen_contents()
     );
     assert!(
-        harness.contains_text("r reload"),
+        harness.contains_text("r 重载"),
         "Workflows tab must advertise the reload action key\nscreen:\n{}",
         harness.screen_contents()
     );

@@ -35,7 +35,7 @@ impl SlashCommand for ExportCommand {
 
     fn run(&self, ctx: &mut CommandExecCtx, args: &str) -> CommandResult {
         if ctx.session_id.is_none() {
-            return CommandResult::Error("No active session to export".to_string());
+            return CommandResult::Error("暂无活动会话可导出".to_string());
         }
 
         let trimmed = args.trim();
@@ -168,7 +168,7 @@ mod tests {
         let mut ctx = make_ctx(&models);
         let cmd = ExportCommand;
         match cmd.run(&mut ctx, "") {
-            CommandResult::Error(msg) => assert!(msg.contains("No active session")),
+            CommandResult::Error(msg) => assert!(msg.contains("暂无活动会话")),
             other => panic!("expected Error, got {other:?}"),
         }
     }

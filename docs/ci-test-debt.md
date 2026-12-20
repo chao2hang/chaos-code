@@ -3429,6 +3429,69 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   2/2、smoke 33/33、minimal e2e 41/41、scripted 1/1、feedback 族
   3/4（双平台同红＝门债）。
 
+- **Round 38 裁决（run 50539429363，ac36f0965＝批 3 后首绿）**：权威
+  腿 rust test＋pty smoke 35m39s 全绿——批 3 全部锚（memory_modal
+  六态＋footer＋删除确认、feedback 系全量、i 搜索产线串＋跨文件锚、
+  CJK read 第 6-9 例、复活 PTY 四例＋scripted vim palette）在 CI
+  全量套件零漏网，「批内全量双平台」新规第三次验证通过；fmt/clippy
+  9m30s 零告警；macos 26m36s 绿；windows 平台腿＝既有非阻塞同 8 例
+  （xai-grok-sandbox violation 族 7＋tools bash cmd_prefix_prepended
+  1）逐名核验零新增，批 3 触及 crate（pager、pager-minimal、harness
+  yaml 夹具）零红。近九轮八绿（31-34 绿、35 红、36-38 绿）。
+
+- **本地化批 4 收案（extensions_modal＋session-info＋近邻英文产线＋「暂无活动会话」族全层）**：
+  extensions 面全量（分组标签（项目/用户/插件：/内置/服务器/配置）＋计数（N 个
+  插件/技能/钩子）、行级动词（ActionVerb 仅显示层）＋行提示（含折叠态两型）、
+  marketplace 展开字段全族（描述/路径/版本/作者/分类/标签/提供/状态/已装版本）＋
+  组件六类别＋「另 N 项」截断、[已禁用]/[错误]/[策略] 徽章（mcp_row_badge 经
+  status.label() 自动产出）、MCP 状态标签六态＋空工具四因、pending 覆盖层
+  （正在处理/重载/更新/安装/认证…）、消息确认 footer、保存并认证、skills 扫描
+  失败行、workflows 空态与错误行；Hooks/Skills 产品专名与 origin:* group key、
+  wire 值按既有裁定保留）；session-info 全量（字段标签族（标题/Shell 版本/会话
+  ID/对话 ID/工作目录/模型/模型哈希/API 后端/沙箱/轮次/上下文）走单一事实源
+  session_info_fields 弹窗与复制串双端生效＋全角冒号统一（复制串同改）、认证
+  方式三态、错误面（会话用量响应无效/当前 agent 版本不支持/无法加载会话用量）；
+  doc-claims 36/37 条随产线重写）；近邻族全落（vim toast 开/关、调色板框名
+  「命令」＋「删除此会话」条目、feedback 通知族、会话重命名三站、「暂无活动
+  会话」族、fork/worktree 问卷四臂＋全部 toast＋进度、minimal 三文件、picker
+  空态「无匹配」/「加载中…」全选择器共用）；defs.rs 两处直译空格修复。
+  **并裁侧普查抓漏＝族补全微批（收案门槛）**：「暂无活动会话」族对端仅落
+  dispatch 层＋delete.rs，slash 命令层 10 站（export/expand/edit_prompt/
+  context_window/rename/transcript/queue/session_info/tasks/screen_mode_switch）
+  由并裁普查发现未翻（/delete 中文而 /rename 英文不一致）→对端按 manifest 补全
+  ＋注释/文档同步 6 处（harness common、dashboard render_tests、settings render
+  注释、user-guide 23 引文「暂无活动会话」、lifecycle.rs/ctx.rs 文档引文）。
+  CJK read 逐 cell 收集第 10/11 例（extensions find_text、skills_tab
+  rendered）；**第 12 类教训入术语表**：CJK 标签进拖选列宽必须用显示宽度
+  （usage_modal 两例，char/byte 计数在双宽标签下都会错位）。**五项发现裁决**：
+  ①welcome pill Sandbox/Local（views/welcome/workspace_mode.rs）＋dashboard
+  roster Local 标签→批 5（沙箱/本地）；②「Couldn't generate recap」族＋
+  clipboard 读/存图片 toast＋tracker.rs:3088 工具结果面→批 5 错误面；③
+  status.rs:2044 输入夹具免动；④extensions 两原生红＝既有债（同点同签名
+  stash 对照零批因果，进 config_ui 债单元清单；WSL 复活归本批锚修）；⑤
+  plan_kept（POSIX file URL）＋needs_project_picker（顺序敏感）＝既有环境红。
+  **验证（WSL 权威，全量禁过滤）**：并集同步 164 文件字节级零差／fmt／clippy
+  三 crate 全 target 零告警／pager lib **10405/0**（24.26s）／minimal **96/0**／
+  config **472/0**／harness lib 98/0／bin 构建／冒烟 **49/49**（257.51s）／
+  minimal e2e **42/42**（115.88s）／scripted vim **1/1**（7.44s）；**config_ui
+  普查第二次 17/28**——extensions×2 复活转绿，其余 28 红逐族比对普查 #1 零
+  新增（公告×6、verb×4、门×3、reasoning×3、mismatch×4、campaign×2、
+  dashboard×2、iterm×1、prompt×1、thinking×1、trace 门×1）；**persistence
+  家族首普查 6/4**（并裁补跑；对端两平台皆未跑；无 CI 入口盲区）——
+  rename_title 三例全绿（批 4 锚修验证）、四红（endline×2、reparked、spinner）
+  单/多线程同点稳定复现＝既有功能性红（失败等待目标为夹具哨兵
+  ENDLINE_FINAL_ANSWER 与行为标记，锚全活——turn_status 停驻提示仍英文
+  「N commands still running · send a message to interrupt」），零批因果
+  （批 4 纯文案）→立家族债单元；turn_status 停驻提示族＋Worked for 标记→
+  批 5 候选。编码字符类别扫描零真标记（✗＝文档既有字形惯例）。原生侧对端
+  数据：full lib --skip terminal_restore 10259/90（对照基线逐名 diff 零新增、
+  净修 2 条批 3 尾巴）、minimal 94/2（既有路径族）、config 413/7（既有
+  symlink 族）、smoke 33/33、minimal e2e 42/42、scripted 1/1。批 5 普查候选
+  入账：dock Section 标签×5、dashboard CHIP_KINDS 四元组（单复数缩写结构需
+  产品裁定）、palette「Tutorial」（唯一残留）、import_claude_modal、
+  workflows.rs「Workflow Runs」、mcp servers.rs:1256 非交互认证消息、
+  ptyctl-cli「No active sessions」。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

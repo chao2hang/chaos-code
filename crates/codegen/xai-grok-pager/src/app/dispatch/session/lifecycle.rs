@@ -199,26 +199,26 @@ pub(in crate::app::dispatch) fn open_new_session_question(app: &mut AppView) -> 
         return vec![];
     };
     if agent.question_view.is_some() {
-        app.show_toast("Finish answering the current question first");
+        app.show_toast("请先回答当前问题");
         return vec![];
     }
     let mut options = vec![
         QuestionOption {
-            label: "Yes".into(),
-            description: "New session in a new isolated git worktree".into(),
+            label: "是".into(),
+            description: "在新的隔离 git 工作树中开会话".into(),
             preview: None,
             id: None,
         },
         QuestionOption {
-            label: "No".into(),
-            description: "New session in the current cwd".into(),
+            label: "否".into(),
+            description: "在当前工作目录中开会话".into(),
             preview: None,
             id: None,
         },
     ];
     options.extend(worktree_persist_options());
     let question = Question {
-        question: "Start the new session in an isolated git worktree?".into(),
+        question: "在隔离的 git 工作树中启动新会话？".into(),
         id: None,
         options,
         multi_select: Some(false),
@@ -256,7 +256,7 @@ pub(in crate::app::dispatch) fn open_agent_type_mismatch_question(
         return vec![];
     };
     if agent.question_view.is_some() {
-        app.show_toast("Finish answering the current question first");
+        app.show_toast("请先回答当前问题");
         return vec![];
     }
     let question = Question {
@@ -548,11 +548,11 @@ pub(in crate::app::dispatch) fn open_delete_current_session_question(
         return vec![];
     };
     if agent.session.session_id.is_none() {
-        app.show_toast("No active session to delete");
+        app.show_toast("暂无活动会话可删除");
         return vec![];
     }
     if agent.question_view.is_some() {
-        app.show_toast("Finish answering the current question first");
+        app.show_toast("请先回答当前问题");
         return vec![];
     }
     let question = Question {
@@ -610,7 +610,7 @@ pub(in crate::app::dispatch) fn dispatch_delete_current_session_answered(
             Some((session_id, cwd, running_bg_tasks, !agent.conversation_entry))
         })
     else {
-        app.show_toast("No active session to delete");
+        app.show_toast("暂无活动会话可删除");
         return vec![];
     };
     if build_session

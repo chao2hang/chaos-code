@@ -302,23 +302,23 @@ fn skill_group(skill: &SkillInfo) -> SkillGroup {
         return match cs {
             ConfigSource::Project { .. } => SkillGroup {
                 rank: 0,
-                label: "Project".into(),
+                label: "项目".into(),
             },
             ConfigSource::User { .. } => SkillGroup {
                 rank: 1,
-                label: "User".into(),
+                label: "用户".into(),
             },
             ConfigSource::Plugin { plugin_name, .. } => SkillGroup {
                 rank: 2,
-                label: format!("Plugin: {plugin_name}"),
+                label: format!("插件：{plugin_name}"),
             },
             ConfigSource::Bundled { .. } => SkillGroup {
                 rank: 3,
-                label: "Bundled".into(),
+                label: "内置".into(),
             },
             ConfigSource::Server { .. } => SkillGroup {
                 rank: 4,
-                label: "Server".into(),
+                label: "服务器".into(),
             },
             ConfigSource::Builtin
             | ConfigSource::ConfigToml { .. }
@@ -327,43 +327,40 @@ fn skill_group(skill: &SkillInfo) -> SkillGroup {
             | ConfigSource::Cli { .. }
             | ConfigSource::Managed { .. } => SkillGroup {
                 rank: 5,
-                label: "Config".into(),
+                label: "配置".into(),
             },
         };
     }
     match skill.scope {
         SkillScope::Local | SkillScope::Repo => SkillGroup {
             rank: 0,
-            label: "Project".into(),
+            label: "项目".into(),
         },
         SkillScope::User => SkillGroup {
             rank: 1,
-            label: "User".into(),
+            label: "用户".into(),
         },
         SkillScope::Plugin => SkillGroup {
             rank: 2,
-            label: format!(
-                "Plugin: {}",
-                skill.plugin_name.as_deref().unwrap_or("unknown")
-            ),
+            label: format!("插件：{}", skill.plugin_name.as_deref().unwrap_or("未知")),
         },
         SkillScope::Bundled => SkillGroup {
             rank: 3,
-            label: "Bundled".into(),
+            label: "内置".into(),
         },
         SkillScope::Server => SkillGroup {
             rank: 4,
-            label: "Server".into(),
+            label: "服务器".into(),
         },
     }
 }
 
-/// Header count suffix: `1 plugin`, `2 plugins`.
+/// Header count suffix: `1 个插件`, `N 个插件`.
 fn plugin_count_label(n: usize) -> String {
     if n == 1 {
-        "1 plugin".to_string()
+        "1 个插件".to_string()
     } else {
-        format!("{n} plugins")
+        format!("{n} 个插件")
     }
 }
 
@@ -381,7 +378,7 @@ fn mcp_row_badge(
             Some(server.status.theme_color(theme)),
         )
     } else {
-        ("[disabled]".to_string(), Some(theme.accent_error))
+        ("[已禁用]".to_string(), Some(theme.accent_error))
     }
 }
 
@@ -1375,11 +1372,11 @@ pub enum ActionVerb {
 impl ActionVerb {
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Install => "install",
-            Self::Update => "update",
-            Self::Uninstall => "uninstall",
-            Self::RemoveSource => "remove source",
-            Self::EnableDisable => "enable/disable",
+            Self::Install => "安装",
+            Self::Update => "更新",
+            Self::Uninstall => "卸载",
+            Self::RemoveSource => "移除源",
+            Self::EnableDisable => "启用/禁用",
         }
     }
 }
@@ -2491,9 +2488,9 @@ impl ExtensionsModalState {
             .is_some_and(|key| !self.is_group_expanded(sel, key));
         let verb = verb.label();
         self.modal_message = Some(ModalMessage::Info(if collapsed_header {
-            format!("Expand this row (Enter), then select a {noun} row to {verb}.")
+            format!("展开此行（Enter），然后选择要{verb}的{noun}行。")
         } else {
-            format!("Select a {noun} row to {verb}.")
+            format!("选择要{verb}的{noun}行。")
         }));
     }
 
@@ -2761,7 +2758,7 @@ fn classify_hook_source(source_dir: &str) -> HookSourceMeta {
     };
     if let Some(name) = plugin_name("plugins").or_else(|| plugin_name("installed-plugins")) {
         return HookSourceMeta {
-            label: format!("插件: {name}"),
+            label: format!("插件：{name}"),
             kind: HookSourceKind::Plugin,
         };
     }
@@ -2908,7 +2905,7 @@ fn skill_source_str(skill: &SkillInfo) -> String {
                 } else if path.display().to_string().contains("/.claude/") {
                     "~/.claude/skills".into()
                 } else {
-                    "user".into()
+                    "用户".into()
                 }
             }
             xai_grok_tools::types::config_source::ConfigSource::Project { path } => {
@@ -2918,11 +2915,11 @@ fn skill_source_str(skill: &SkillInfo) -> String {
                 } else if s.contains("/.claude/") {
                     ".claude/skills".into()
                 } else {
-                    "project".into()
+                    "项目".into()
                 }
             }
             xai_grok_tools::types::config_source::ConfigSource::Plugin { plugin_name, .. } => {
-                format!("plugin: {}", plugin_name)
+                format!("插件：{plugin_name}")
             }
             _ => format!("{:?}", skill.scope).to_lowercase(),
         }
@@ -2936,24 +2933,24 @@ fn build_plugin_fields(plugin: &xai_hooks_plugins_types::PluginInfo) -> Vec<Stri
     use xai_hooks_plugins_types::McpStatus;
     let mut components = Vec::new();
     if !plugin.skill_names.is_empty() {
-        components.push(format!("skills: {}", plugin.skill_names.join(", ")));
+        components.push(format!("技能：{}", plugin.skill_names.join(", ")));
     } else if plugin.skill_count > 0 {
-        components.push(format!("{} skills", plugin.skill_count));
+        components.push(format!("{} 个技能", plugin.skill_count));
     }
     if !plugin.agent_names.is_empty() {
-        components.push(format!("agents: {}", plugin.agent_names.join(", ")));
+        components.push(format!("智能体：{}", plugin.agent_names.join(", ")));
     } else if plugin.agent_count > 0 {
-        components.push(format!("{} agents", plugin.agent_count));
+        components.push(format!("{} 个智能体", plugin.agent_count));
     }
     if plugin.hook_count > 0 {
-        components.push(format!("{} hooks", plugin.hook_count));
+        components.push(format!("{} 个钩子", plugin.hook_count));
     }
     match plugin.mcp_status {
         McpStatus::Active | McpStatus::ActiveInline => {
-            components.push(format!("{} MCP servers", plugin.mcp_server_count));
+            components.push(format!("{} 个 MCP 服务器", plugin.mcp_server_count));
         }
         McpStatus::Blocked => {
-            components.push(format!("{} MCP: blocked", plugin.mcp_server_count));
+            components.push(format!("{} 个 MCP：已阻止", plugin.mcp_server_count));
         }
         McpStatus::None => {}
     }
@@ -2972,12 +2969,12 @@ fn component_categories(
     use xai_hooks_plugins_types::ComponentCategory;
     components.categories().map(|(category, items)| {
         let label = match category {
-            ComponentCategory::Skills => "skills",
-            ComponentCategory::Commands => "commands",
-            ComponentCategory::Agents => "agents",
-            ComponentCategory::McpServers => "mcp servers",
-            ComponentCategory::Hooks => "hooks",
-            ComponentCategory::LspServers => "lsp servers",
+            ComponentCategory::Skills => "技能",
+            ComponentCategory::Commands => "命令",
+            ComponentCategory::Agents => "智能体",
+            ComponentCategory::McpServers => "MCP 服务器",
+            ComponentCategory::Hooks => "钩子",
+            ComponentCategory::LspServers => "LSP 服务器",
         };
         (label, items)
     })
@@ -2999,7 +2996,7 @@ pub(crate) fn render_components_fields(
             .collect();
         let mut value = names.join(", ");
         if items.len() > COMPONENT_ITEMS_CAP {
-            value.push_str(&format!(" +{} more", items.len() - COMPONENT_ITEMS_CAP));
+            value.push_str(&format!(" 另 {} 项", items.len() - COMPONENT_ITEMS_CAP));
         }
         fields.push((label.to_string(), value));
     }
@@ -3124,9 +3121,9 @@ pub fn render_extensions_modal(
                             !searching && state.skills_collapsed_groups.contains(group_label);
                         let count = members.len();
                         entry_labels.push(if count == 1 {
-                            format!("{group_label} (1 skill)")
+                            format!("{group_label} (1 个技能)")
                         } else {
-                            format!("{group_label} ({count} skills)")
+                            format!("{group_label} ({count} 个技能)")
                         });
                         entry_right_labels.push(String::new());
                         entry_desc_lines.push(vec![]);
@@ -3165,16 +3162,16 @@ pub fn render_extensions_modal(
                                 entry_desc_lines.push(vec![desc.to_string()]);
                             }
                             entry_summary_lines.push(vec![]);
-                            let mut fields = vec![("path".to_string(), skill.path.clone())];
+                            let mut fields = vec![("路径".to_string(), skill.path.clone())];
                             if let Some(ref a) = skill.author
                                 && !a.is_empty()
                             {
-                                fields.push(("author".to_string(), a.clone()));
+                                fields.push(("作者".to_string(), a.clone()));
                             }
                             if let Some(ref tools) = skill.allowed_tools
                                 && !tools.is_empty()
                             {
-                                fields.push(("tools".to_string(), tools.join(", ")));
+                                fields.push(("允许工具".to_string(), tools.join(", ")));
                             }
                             entry_fields.push(fields);
                             entry_is_header.push(false);
@@ -3183,7 +3180,7 @@ pub fn render_extensions_modal(
                             entry_data_indices.push(Some(si));
                             entry_group_keys.push(None);
                             if !skill.enabled {
-                                entry_badge_text.push("[disabled]".into());
+                                entry_badge_text.push("[已禁用]".into());
                                 entry_badge_color.push(Some(theme.accent_error));
                             } else {
                                 entry_badge_text.push(String::new());
@@ -3311,9 +3308,9 @@ pub fn render_extensions_modal(
                             if let Some(ref desc) = plugin.description
                                 && !desc.is_empty()
                             {
-                                fields.push(("description".to_string(), desc.clone()));
+                                fields.push(("描述".to_string(), desc.clone()));
                             }
-                            fields.push(("path".to_string(), plugin.root.clone()));
+                            fields.push(("路径".to_string(), plugin.root.clone()));
                             entry_fields.push(fields);
                             entry_is_header.push(false);
                             entry_dimmed.push(!plugin.enabled);
@@ -3321,7 +3318,7 @@ pub fn render_extensions_modal(
                             entry_data_indices.push(Some(pi));
                             entry_group_keys.push(None);
                             entry_badge_text.push(if !plugin.enabled {
-                                "[disabled]".into()
+                                "[已禁用]".into()
                             } else {
                                 String::new()
                             });
@@ -3333,7 +3330,7 @@ pub fn render_extensions_modal(
                         }
                     }
                 } else if let TabDataState::Error(ref msg) = state.plugins_data {
-                    entry_labels.push(format!("Error: {}", msg));
+                    entry_labels.push(format!("错误：{}", msg));
                     entry_right_labels.push(String::new());
                     entry_desc_lines.push(vec![]);
                     entry_summary_lines.push(vec![]);
@@ -3363,8 +3360,7 @@ pub fn render_extensions_modal(
                         let collapsed =
                             !searching && state.hooks_collapsed_groups.contains(source_dir);
                         let count = indices.len();
-                        let noun = if count == 1 { "hook" } else { "hooks" };
-                        entry_labels.push(format!("{label} ({count} {noun})"));
+                        entry_labels.push(format!("{label} ({count} 个钩子)"));
                         entry_right_labels.push(String::new());
                         entry_desc_lines.push(vec![]);
                         entry_summary_lines.push(vec![]);
@@ -3400,9 +3396,9 @@ pub fn render_extensions_modal(
                             // Pinned (managed-policy) hooks show their state up front, so a refused Disable isn't the first signal
                             // A pinned hook never shows [disabled]
                             entry_badge_text.push(if hook.pinned {
-                                "[policy]".into()
+                                "[策略]".into()
                             } else if hook.disabled {
-                                "[disabled]".into()
+                                "[已禁用]".into()
                             } else {
                                 String::new()
                             });
@@ -3451,7 +3447,7 @@ pub fn render_extensions_modal(
                         entry_desc_lines.push(vec![]);
                         entry_summary_lines.push(vec![]);
                         if let Some(ref err) = source.error {
-                            entry_fields.push(vec![("error".to_string(), err.clone())]);
+                            entry_fields.push(vec![("错误".to_string(), err.clone())]);
                         } else {
                             entry_fields.push(vec![]);
                         }
@@ -3461,7 +3457,7 @@ pub fn render_extensions_modal(
                         entry_data_indices.push(None);
                         entry_group_keys.push(Some(si.to_string()));
                         if source.error.is_some() {
-                            entry_badge_text.push("[error]".into());
+                            entry_badge_text.push("[错误]".into());
                             entry_badge_color.push(Some(theme.accent_error));
                         } else {
                             entry_badge_text.push(String::new());
@@ -3504,16 +3500,16 @@ pub fn render_extensions_modal(
                             // Fields for expanded view.
                             let mut fields = Vec::new();
                             if let Some(ref version) = plugin.version {
-                                fields.push(("version".to_string(), version.clone()));
+                                fields.push(("版本".to_string(), version.clone()));
                             }
                             if let Some(ref author) = plugin.author {
-                                fields.push(("author".to_string(), author.clone()));
+                                fields.push(("作者".to_string(), author.clone()));
                             }
                             if let Some(ref category) = plugin.category {
-                                fields.push(("category".to_string(), category.clone()));
+                                fields.push(("分类".to_string(), category.clone()));
                             }
                             if !plugin.tags.is_empty() {
-                                fields.push(("tags".to_string(), plugin.tags.join(", ")));
+                                fields.push(("标签".to_string(), plugin.tags.join(", ")));
                             }
                             match &plugin.components {
                                 Some(components) if !components.is_empty() => {
@@ -3521,23 +3517,28 @@ pub fn render_extensions_modal(
                                 }
                                 Some(_) => {
                                     fields.push((
-                                        "provides".to_string(),
+                                        "提供".to_string(),
                                         NO_DETECTABLE_COMPONENTS.to_string(),
                                     ));
                                 }
                                 None => {
                                     if plugin.remote_url.is_some() {
                                         fields.push((
-                                            "provides".to_string(),
+                                            "提供".to_string(),
                                             "安装后显示内容".to_string(),
                                         ));
                                     }
                                 }
                             }
                             if plugin.install_status != "not_installed" {
-                                fields.push(("status".to_string(), plugin.install_status.clone()));
+                                let status_display = match plugin.install_status.as_str() {
+                                    "installed" => "已安装",
+                                    "update_available" => "有更新",
+                                    _ => plugin.install_status.as_str(),
+                                };
+                                fields.push(("状态".to_string(), status_display.to_string()));
                                 if let Some(ref iv) = plugin.installed_version {
-                                    fields.push(("installed".to_string(), iv.clone()));
+                                    fields.push(("已装版本".to_string(), iv.clone()));
                                 }
                             }
                             entry_fields.push(fields);
@@ -3555,7 +3556,7 @@ pub fn render_extensions_modal(
                         }
                     }
                 } else if let TabDataState::Error(ref msg) = state.marketplace_data {
-                    entry_labels.push(format!("Error: {}", msg));
+                    entry_labels.push(format!("错误：{}", msg));
                     entry_right_labels.push(String::new());
                     entry_desc_lines.push(vec![]);
                     entry_summary_lines.push(vec![]);
@@ -3640,19 +3641,19 @@ pub fn render_extensions_modal(
                                     if server.status == McpServerDisplayStatus::BlockedByPolicy {
                                         // The reason already carries its source in parentheses.
                                         match server.blocked_reason.as_deref() {
-                                            Some(reason) => format!("blocked by policy — {reason}"),
-                                            None => "blocked by policy".to_string(),
+                                            Some(reason) => format!("已被策略阻止——{reason}"),
+                                            None => "已被策略阻止".to_string(),
                                         }
                                     } else if !server.enabled {
-                                        "no tools — server is disabled".to_string()
+                                        "无工具——服务器已禁用".to_string()
                                     } else if matches!(
                                         server.status,
                                         McpServerDisplayStatus::SetupRequired
                                             | McpServerDisplayStatus::NeedsAuth
                                     ) {
-                                        format!("no tools — {}", server.status.label())
+                                        format!("无工具——{}", server.status.label())
                                     } else {
-                                        "no tools (server may not be connected)".to_string()
+                                        "无工具（服务器可能未连接）".to_string()
                                     };
                                 entry_desc_lines.push(vec![line]);
                             } else {
@@ -3660,10 +3661,10 @@ pub fn render_extensions_modal(
                                     server.tools.iter().filter(|t| t.enabled).count();
                                 if enabled_count == server.tools.len() {
                                     entry_desc_lines
-                                        .push(vec![format!("{} tools", server.tools.len())]);
+                                        .push(vec![format!("{} 个工具", server.tools.len())]);
                                 } else {
                                     entry_desc_lines.push(vec![format!(
-                                        "{} tools ({} enabled)",
+                                        "{} 个工具（{} 个已启用）",
                                         server.tools.len(),
                                         enabled_count
                                     )]);
@@ -3700,7 +3701,7 @@ pub fn render_extensions_modal(
                                     entry_data_indices.push(Some(si));
                                     entry_group_keys.push(None);
                                     let tool_badge = if !t.enabled {
-                                        ("[disabled]".to_string(), Some(theme.accent_error))
+                                        ("[已禁用]".to_string(), Some(theme.accent_error))
                                     } else {
                                         (String::new(), None)
                                     };
@@ -3873,7 +3874,7 @@ pub fn render_extensions_modal(
             id: 0,
         });
         shortcuts.push(Shortcut {
-            label: "esc back",
+            label: "esc 返回",
             clickable: true,
             id: WAIT_BACK_SHORTCUT_ID,
         });
@@ -4208,7 +4209,7 @@ pub fn render_extensions_modal(
             popup_rect.y + popup_rect.height.saturating_sub(1),
         )
     {
-        let label = state.pending_action.as_deref().unwrap_or("Processing...");
+        let label = state.pending_action.as_deref().unwrap_or("正在处理…");
         let frames = crate::glyphs::braille_spinner_frames();
         let frame_idx = (tick / SPINNER_DIVISOR) as usize % frames.len();
         let display = format!("{} {label}", frames.get(frame_idx).copied().unwrap_or(""));
@@ -4259,8 +4260,8 @@ pub fn render_extensions_modal(
     // Custom render (not via Shortcut) is needed because dismissal keys ("any key") are multi-word.
     if let Some(kind) = modal_msg_kind {
         let segments: &[(&str, &str)] = match kind {
-            ModalMsgKind::Error => &[("any key", " back")],
-            ModalMsgKind::Confirm => &[("y", " confirm"), ("any other key", " cancel")],
+            ModalMsgKind::Error => &[("任意键", " 返回")],
+            ModalMsgKind::Confirm => &[("y", " 确认"), ("其他键", " 取消")],
             ModalMsgKind::ConnectorsWait => &[],
         };
         if !segments.is_empty() {
@@ -4331,7 +4332,7 @@ fn render_mcp_setup_form(buf: &mut Buffer, area: Rect, setup: &McpSetupFormState
             .bg(theme.bg_base)
             .add_modifier(Modifier::BOLD),
     );
-    let hint = "Save and authenticate";
+    let hint = "保存并认证";
     buf.set_string(
         x,
         top.saturating_add(1),
@@ -4573,12 +4574,12 @@ mod tests {
         // Regression: project-scoped `{cwd}/.grok/plugins/<name>/` must label as a (non-removable) plugin, not a removable "Custom" source
         // The user grok-home branch is GROK_HOME-aware; this covers the project fallback
         let (label, is_custom) = derive_source_label("/repo/work/.grok/plugins/my-plugin/hooks");
-        assert_eq!(label, "插件: my-plugin");
+        assert_eq!(label, "插件：my-plugin");
         assert!(!is_custom);
 
         let (label, is_custom) =
             derive_source_label("/repo/work/.grok/installed-plugins/vendor-abc123/skills");
-        assert_eq!(label, "插件: vendor-abc123");
+        assert_eq!(label, "插件：vendor-abc123");
         assert!(!is_custom);
     }
 
@@ -4993,8 +4994,8 @@ mod tests {
         state.picker_state.selected = 1;
         let mut buf = Buffer::empty(area);
         render_extensions_modal(&mut buf, area, &mut state, None, false, 0);
-        assert_eq!(buffer_count(&buf, "[blocked by policy]"), 1);
-        assert_eq!(buffer_count(&buf, "[disabled]"), 1);
+        assert_eq!(buffer_count(&buf, "[已被策略阻止]"), 1);
+        assert_eq!(buffer_count(&buf, "[已禁用]"), 1);
         assert_eq!(
             buffer_count(&buf, "space enable") + buffer_count(&buf, "space 启 用"),
             0
@@ -5035,14 +5036,14 @@ mod tests {
         let mut buf = Buffer::empty(area);
         render_extensions_modal(&mut buf, area, &mut state, None, false, 0);
         assert_eq!(
-            buffer_count(&buf, "blocked by policy — matches deniedMcpServers"),
+            buffer_count(&buf, "已被策略阻止——matches deniedMcpServers"),
             1
         );
         // No reason on the wire: bare label, no dangling separator or "()".
-        assert_eq!(buffer_count(&buf, "blocked by policy —"), 1);
-        assert_eq!(buffer_count(&buf, "policy ()"), 0);
-        assert_eq!(buffer_count(&buf, "no tools — server is disabled"), 1);
-        assert_eq!(buffer_count(&buf, "server may not be connected"), 0);
+        assert_eq!(buffer_count(&buf, "已被策略阻止——"), 1);
+        assert_eq!(buffer_count(&buf, "策略 ()"), 0);
+        assert_eq!(buffer_count(&buf, "无工具——服务器已禁用"), 1);
+        assert_eq!(buffer_count(&buf, "服务器可能未连接"), 0);
     }
 
     #[test]
@@ -5583,7 +5584,7 @@ mod tests {
             [workflows_picker_rows::WORKFLOWS_EMPTY_PLACEHOLDER]
         );
         assert_eq!(
-            buffer_count(&buf, "No workflows available"),
+            buffer_count(&buf, "暂无可用工作流"),
             1,
             "empty catalog renders the dimmed placeholder row"
         );
@@ -5596,7 +5597,7 @@ mod tests {
         let area = Rect::new(0, 0, 100, 40);
         let mut buf = Buffer::empty(area);
         render_extensions_modal(&mut buf, area, &mut state, None, false, 0);
-        assert_eq!(buffer_count(&buf, "Error: boom"), 1);
+        assert_eq!(buffer_count(&buf, "错误：boom"), 1);
     }
 
     #[test]
@@ -5608,11 +5609,11 @@ mod tests {
         render_extensions_modal(&mut buf, area, &mut state, None, false, 0);
         assert!(state.entry_labels_cache.is_empty(), "no rows while loading");
         assert_eq!(
-            buffer_count(&buf, "Loading"),
+            buffer_count(&buf, "加载中"),
             1,
             "loading spinner shown instead of the empty placeholder"
         );
-        assert_eq!(buffer_count(&buf, "No workflows available"), 0);
+        assert_eq!(buffer_count(&buf, "暂无可用工作流"), 0);
     }
 
     #[test]
@@ -5630,8 +5631,8 @@ mod tests {
 
         let mut buf0 = Buffer::empty(area);
         render_extensions_modal(&mut buf0, area, &mut state, None, false, 0);
-        let msg0 = format!("{frame0} Loading\u{2026}");
-        let msg2 = format!("{frame2} Loading\u{2026}");
+        let msg0 = format!("{frame0} 加载中\u{2026}");
+        let msg2 = format!("{frame2} 加载中\u{2026}");
         assert_eq!(buffer_count(&buf0, &msg0), 1, "tick 0 must show {msg0:?}");
         assert_eq!(
             buffer_count(&buf0, &msg2),
@@ -5865,7 +5866,7 @@ mod tests {
 
         state.seed_skills_groups_once(&[]);
         state.seed_skills_groups_once(&[make_skill("alpha", "a")]);
-        assert!(state.skills_collapsed_groups.contains("User"));
+        assert!(state.skills_collapsed_groups.contains("用户"));
     }
 
     /// Regression: footer Space verb must follow the *current* entry-mapping (post filter/query/tab), not a stale one from the previous list shape.
@@ -7383,18 +7384,18 @@ mod tests {
         state.entry_data_indices = vec![None];
         state.picker_state.selected = 0;
 
-        state.post_select_row_hint("plugin", ActionVerb::Update);
+        state.post_select_row_hint("插件", ActionVerb::Update);
         assert_eq!(
             state.modal_message,
-            Some(ModalMessage::Info("Select a plugin row to update.".into()))
+            Some(ModalMessage::Info("选择要更新的插件行。".into()))
         );
 
         state.plugins_collapsed_groups.insert("user".into());
-        state.post_select_row_hint("plugin", ActionVerb::Update);
+        state.post_select_row_hint("插件", ActionVerb::Update);
         assert_eq!(
             state.modal_message,
             Some(ModalMessage::Info(
-                "Expand this row (Enter), then select a plugin row to update.".into()
+                "展开此行（Enter），然后选择要更新的插件行。".into()
             ))
         );
     }
@@ -7499,11 +7500,11 @@ mod tests {
             fields,
             vec![
                 (
-                    "skills".to_string(),
+                    "技能".to_string(),
                     "brainstorming, test-driven-development".to_string()
                 ),
-                ("commands".to_string(), "/brainstorm".to_string()),
-                ("hooks".to_string(), "PreToolUse".to_string()),
+                ("命令".to_string(), "/brainstorm".to_string()),
+                ("钩子".to_string(), "PreToolUse".to_string()),
             ]
         );
     }
@@ -7521,10 +7522,10 @@ mod tests {
         let Some((kind, names)) = fields.first() else {
             panic!("expected a skills field: {fields:?}");
         };
-        assert_eq!(kind, "skills");
+        assert_eq!(kind, "技能");
         assert_eq!(
             names,
-            "skill-0, skill-1, skill-2, skill-3, skill-4, skill-5, skill-6, skill-7 +4 more"
+            "skill-0, skill-1, skill-2, skill-3, skill-4, skill-5, skill-6, skill-7 另 4 项"
         );
     }
 
@@ -7542,14 +7543,7 @@ mod tests {
         let labels: Vec<&str> = fields.iter().map(|(label, _)| label.as_str()).collect();
         assert_eq!(
             labels,
-            vec![
-                "skills",
-                "commands",
-                "agents",
-                "mcp servers",
-                "hooks",
-                "lsp servers"
-            ]
+            vec!["技能", "命令", "智能体", "MCP 服务器", "钩子", "LSP 服务器"]
         );
     }
 
@@ -7849,9 +7843,9 @@ mod tests {
         ]);
         let buf = render_plugins_into_buffer(&mut state, 100, 40);
 
-        assert_eq!(buffer_count(&buf, "用户 (1 plugin)"), 1);
-        assert_eq!(buffer_count(&buf, "用户 (Claude) (1 plugin)"), 1);
-        assert_eq!(buffer_count(&buf, "claude-market (1 plugin)"), 1);
+        assert_eq!(buffer_count(&buf, "用户 (1 个插件)"), 1);
+        assert_eq!(buffer_count(&buf, "用户 (Claude) (1 个插件)"), 1);
+        assert_eq!(buffer_count(&buf, "claude-market (1 个插件)"), 1);
         assert_eq!(buffer_count(&buf, "user-tool"), 1);
         assert_eq!(buffer_count(&buf, "claude-tool"), 1);
         assert_eq!(buffer_count(&buf, "mp-tool"), 1);
@@ -7874,11 +7868,21 @@ mod tests {
     }
 
     fn find_text(buf: &Buffer, needle: &str) -> Option<(u16, u16)> {
+        use unicode_width::UnicodeWidthStr;
         let area = *buf.area();
         (area.top()..area.bottom()).find_map(|y| {
-            let row: String = (area.left()..area.right())
-                .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol()))
-                .collect();
+            // Skip a CJK glyph's filler column, else `用户` reads as `用 户`
+            let mut row = String::new();
+            let mut x = area.left();
+            while x < area.right() {
+                if let Some(cell) = buf.cell((x, y)) {
+                    let s = cell.symbol();
+                    row.push_str(s);
+                    x += (s.width() as u16).max(1);
+                } else {
+                    x += 1;
+                }
+            }
             let col = row.find(needle)?;
             let x = row
                 .get(..col)
@@ -7893,13 +7897,11 @@ mod tests {
     #[test]
     fn plugins_selected_row_stays_highlighted_while_tab_bar_focused() {
         let mut state = plugins_modal_state(vec![make_plugin("user-tool")]);
-        state.picker_state.selected = 1; // plugin row under the "User" group header
+        state.picker_state.selected = 1; // plugin row under the "用户" group header
         state.picker_state.tabs_focused = true;
         let buf = render_plugins_into_buffer(&mut state, 100, 40);
 
-        let (hx, hy) = find_text(&buf, "User (1 plugin)")
-            .or_else(|| find_text(&buf, "用 户  (1 plugin)"))
-            .expect("group header row");
+        let (hx, hy) = find_text(&buf, "用户 (1 个插件)").expect("group header row");
         let (px, py) = find_text(&buf, "user-tool").expect("plugin row");
         // The picker bolds only the selected row's label (both the banded and the embedded look)
         assert!(
@@ -7935,7 +7937,7 @@ mod tests {
         let buf = render_plugins_into_buffer(&mut state, 100, 40);
 
         assert_eq!(
-            buffer_count(&buf, "claude-market (2 plugins)"),
+            buffer_count(&buf, "claude-market (2 个插件)"),
             1,
             "catalog and installed entries for the same marketplace share one group"
         );
@@ -7981,7 +7983,7 @@ mod tests {
         state.plugins_collapsed_groups.insert("origin:user".into());
 
         let buf = render_plugins_into_buffer(&mut state, 100, 40);
-        assert_eq!(buffer_count(&buf, "用户 (1 plugin)"), 1);
+        assert_eq!(buffer_count(&buf, "用户 (1 个插件)"), 1);
         assert_eq!(buffer_count(&buf, "user-tool"), 0);
 
         state.picker_state.set_query("user");
@@ -8004,9 +8006,9 @@ mod tests {
         let mut state = plugins_modal_state(vec![direct, mp, plain]);
         let buf = render_plugins_into_buffer(&mut state, 100, 40);
 
-        assert_eq!(buffer_count(&buf, "用户 (1 plugin)"), 1);
-        assert_eq!(buffer_count(&buf, "Official Marketplace (1 plugin)"), 1);
-        assert_eq!(buffer_count(&buf, "直接安装 (1 plugin)"), 1);
+        assert_eq!(buffer_count(&buf, "用户 (1 个插件)"), 1);
+        assert_eq!(buffer_count(&buf, "Official Marketplace (1 个插件)"), 1);
+        assert_eq!(buffer_count(&buf, "直接安装 (1 个插件)"), 1);
     }
 
     #[test]
@@ -8022,13 +8024,13 @@ mod tests {
 
         let buf = render_plugins_into_buffer(&mut state, 100, 40);
         assert_eq!(
-            buffer_count(&buf, "用户 (1 plugin)"),
+            buffer_count(&buf, "用户 (1 个插件)"),
             0,
             "group with no matching plugins must be omitted"
         );
-        assert_eq!(buffer_count(&buf, "用户 (Claude) (1 plugin)"), 1);
+        assert_eq!(buffer_count(&buf, "用户 (Claude) (1 个插件)"), 1);
         assert_eq!(buffer_count(&buf, "off-tool"), 1);
-        assert_eq!(buffer_count(&buf, "[disabled]"), 1);
+        assert_eq!(buffer_count(&buf, "[已禁用]"), 1);
     }
 
     #[test]
@@ -8131,9 +8133,9 @@ mod tests {
             "wait footer must paint r refresh via modal shortcuts"
         );
         assert_eq!(
-            buffer_count(&buf, "esc back"),
+            buffer_count(&buf, "esc 返回"),
             1,
-            "wait footer must paint esc back via modal shortcuts"
+            "wait footer must paint esc 返回 via modal shortcuts"
         );
         assert_eq!(
             buffer_count(&buf, MCP_SERVERS_OPEN_CONNECTORS_FOOTER),
@@ -8315,7 +8317,7 @@ mod tests {
         render_extensions_modal(&mut buf, area, &mut state, None, false, 0);
         assert_eq!(
             state.entry_group_keys.first().and_then(|k| k.as_deref()),
-            Some("User"),
+            Some("用户"),
             "first row is collapsible User group"
         );
         assert!(
@@ -8335,11 +8337,11 @@ mod tests {
             state
                 .entry_labels_cache
                 .iter()
-                .any(|l| l.starts_with("User (")),
+                .any(|l| l.starts_with("用户 (")),
             "collapsed header still visible"
         );
         // Expand User and re-render.
-        state.skills_collapsed_groups.remove("User");
+        state.skills_collapsed_groups.remove("用户");
         render_extensions_modal(&mut buf, area, &mut state, None, false, 0);
         assert!(
             state.entry_data_indices.iter().any(|d| d.is_some()),
@@ -8380,7 +8382,7 @@ mod tests {
         let skills = vec![make_skill("alpha", "a")];
         state.seed_skills_groups_once(&skills);
         assert!(
-            state.skills_collapsed_groups.contains("User"),
+            state.skills_collapsed_groups.contains("用户"),
             "skills seed collapses skill source groups"
         );
     }
@@ -8397,7 +8399,7 @@ mod tests {
         assert_eq!(
             state.entry_labels_cache,
             vec![
-                "用户 (3 plugins)".to_string(),
+                "用户 (3 个插件)".to_string(),
                 "alpha".to_string(),
                 "MID".to_string(),
                 "Zebra".to_string(),
@@ -8506,19 +8508,19 @@ mod tests {
             state
                 .entry_labels_cache
                 .iter()
-                .any(|l| l.starts_with("Project ("))
+                .any(|l| l.starts_with("项目 ("))
         );
         assert!(
             state
                 .entry_labels_cache
                 .iter()
-                .any(|l| l.starts_with("User ("))
+                .any(|l| l.starts_with("用户 ("))
         );
         assert!(
             state
                 .entry_labels_cache
                 .iter()
-                .any(|l| l.starts_with("Plugin: beta-plugin ("))
+                .any(|l| l.starts_with("插件：beta-plugin ("))
         );
     }
 

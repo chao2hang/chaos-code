@@ -64,12 +64,12 @@ async fn iterm_raw_readline_sequences_edit_picker_and_dashboard_rename() {
         .inject_keys(keys::ENTER)
         .expect("seed session title");
     harness
-        .wait_for_text("Session renamed to", Duration::from_secs(15))
+        .wait_for_text("会话已重命名为", Duration::from_secs(15))
         .expect("seeded title persisted");
 
     harness.inject_keys(b"\x10").expect("Ctrl+P");
     harness
-        .wait_for_text("Commands", Duration::from_secs(10))
+        .wait_for_text("命令", Duration::from_secs(10))
         .expect("command palette open");
     inject_keys_paced(&mut harness, b"ITERMONE ITERMDELETE");
     harness
@@ -97,7 +97,7 @@ async fn iterm_raw_readline_sequences_edit_picker_and_dashboard_rename() {
     harness
         .inject_keys(keys::ESC)
         .expect("close command palette");
-    wait_for_labels_absent(&mut harness, &["Commands"], Duration::from_secs(10));
+    wait_for_labels_absent(&mut harness, &["命令"], Duration::from_secs(10));
 
     harness.inject_keys(CTRL_BACKSLASH).expect("open dashboard");
     harness

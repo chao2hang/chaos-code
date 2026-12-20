@@ -801,7 +801,7 @@ fn show_usage_without_session_still_surfaces_credits() {
     app.agents.get_mut(&AgentId(0)).unwrap().session.session_id = None;
     let before = agent_scrollback_len(&app);
     let effects = dispatch(Action::ShowUsage, &mut app);
-    assert!(last_system_text(&app, AgentId(0)).contains("unavailable"));
+    assert!(last_system_text(&app, AgentId(0)).contains("会话用量在会话开始前不可用"));
     assert_eq!(agent_scrollback_len(&app), before + 1);
     assert!(is_nonsilent_billing(&effects));
 }
@@ -928,7 +928,7 @@ fn session_usage_failed_pushes_error_and_chains_billing() {
     let before = agent_scrollback_len(&app);
     let effects = fail_session_usage(&mut app, "test-session", "boom");
     assert_eq!(agent_scrollback_len(&app), before + 1);
-    assert!(last_system_text(&app, AgentId(0)).contains("Couldn't load session usage: boom"));
+    assert!(last_system_text(&app, AgentId(0)).contains("无法加载会话用量：boom"));
     assert!(is_nonsilent_billing(&effects));
 }
 

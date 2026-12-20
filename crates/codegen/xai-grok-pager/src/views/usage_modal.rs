@@ -230,7 +230,7 @@ impl UsageInfoModalState {
         Some(
             fields
                 .iter()
-                .map(|f| format!("{}: {}", f.label, f.value))
+                .map(|f| format!("{}：{}", f.label, f.value))
                 .collect::<Vec<_>>()
                 .join("\n"),
         )
@@ -886,16 +886,16 @@ fn session_info_content(state: &UsageInfoModalState, theme: &Theme) -> TabConten
                 theme.muted()
             };
             lines.push(Line::from(vec![
-                Span::styled(format!("{}: ", field.label), label_style),
+                Span::styled(format!("{}：", field.label), label_style),
                 Span::styled(field.value.clone(), copy_value_style(theme, hovered)),
             ]));
             copy_targets.push(CopyTarget {
                 line_idx: value_idx,
-                value: format!("{}: {}", field.label, field.value),
+                value: format!("{}：{}", field.label, field.value),
             });
         } else {
             lines.push(Line::from(Span::styled(
-                format!("{}:", field.label),
+                format!("{}：", field.label),
                 theme.muted(),
             )));
             let value_idx = lines.len();
@@ -1114,13 +1114,13 @@ mod tests {
         state.set_tab(UsageInfoTab::SessionInfo);
         assert_eq!(state.session_info_copy_all(), None);
         state.session_fields = Some(vec![
-            field("Session ID", "sid-123", false),
-            field("Model Hash", "fp-abc", true),
-            field("Turn", "3", true),
+            field("会话 ID", "sid-123", false),
+            field("模型哈希", "fp-abc", true),
+            field("轮次", "3", true),
         ]);
         assert_eq!(
             state.session_info_copy_all().as_deref(),
-            Some("Session ID: sid-123\nModel Hash: fp-abc\nTurn: 3")
+            Some("会话 ID：sid-123\n模型哈希：fp-abc\n轮次：3")
         );
         let theme = Theme::current();
         render_usage_modal(&mut buf, area, &mut state, None, false, &theme);
@@ -1152,9 +1152,7 @@ mod tests {
         );
         assert_eq!(
             handle_usage_modal_key(&mut state, &key(KeyCode::Char('y'))),
-            UsageModalOutcome::CopyText(
-                "Session ID: sid-123\nModel Hash: fp-abc\nTurn: 3".to_string()
-            )
+            UsageModalOutcome::CopyText("会话 ID：sid-123\n模型哈希：fp-abc\n轮次：3".to_string())
         );
         state.set_tab(UsageInfoTab::UsageLimit);
         assert_eq!(state.session_info_copy_all(), None);
@@ -1171,16 +1169,16 @@ mod tests {
         let mut state = state_with_session();
         state.set_tab(UsageInfoTab::SessionInfo);
         state.session_fields = Some(vec![
-            field("Session ID", "sid-123", false),
-            field("Model Hash", "fp-abc", true),
+            field("会话 ID", "sid-123", false),
+            field("模型哈希", "fp-abc", true),
         ]);
         render_usage_modal(&mut buf, area, &mut state, None, false, &Theme::current());
         let values: Vec<&str> = state.copy_hits.iter().map(|h| h.value.as_str()).collect();
-        assert_eq!(values, ["sid-123", "Model Hash: fp-abc"]);
+        assert_eq!(values, ["sid-123", "模型哈希：fp-abc"]);
         let hit = state
             .copy_hits
             .iter()
-            .find(|h| h.value == "Model Hash: fp-abc")
+            .find(|h| h.value == "模型哈希：fp-abc")
             .expect("hash hit")
             .clone();
         assert_eq!(
@@ -1199,7 +1197,7 @@ mod tests {
                 hit.rect.x,
                 hit.rect.y,
             ),
-            UsageModalOutcome::CopyText("Model Hash: fp-abc".to_string())
+            UsageModalOutcome::CopyText("模型哈希：fp-abc".to_string())
         );
     }
 
@@ -1209,7 +1207,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         let mut state = state_with_session();
         state.set_tab(UsageInfoTab::SessionInfo);
-        state.session_fields = Some(vec![field("Model Hash", "fp-abc", true)]);
+        state.session_fields = Some(vec![field("模型哈希", "fp-abc", true)]);
         let theme = Theme::current();
         render_usage_modal(&mut buf, area, &mut state, None, false, &theme);
 
@@ -1221,7 +1219,9 @@ mod tests {
         let Some(line) = state.plain_lines.get(line_idx) else {
             panic!("plain line {line_idx} missing");
         };
-        let hash_col = line.find("fp-abc").expect("hash") as u16;
+        // Byte offsets and columns diverge once the label carries CJK; use display width.
+        let hash_byte = line.find("fp-abc").expect("hash") as usize;
+        let hash_col = unicode_width::UnicodeWidthStr::width(&line[..hash_byte]) as u16;
         let rect = state.content_rect;
         let y = rect.y + (line_idx as u16).saturating_sub(state.scroll);
         let x0 = rect.x + hash_col;
@@ -1266,7 +1266,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         let mut state = state_with_session();
         state.set_tab(UsageInfoTab::SessionInfo);
-        state.session_fields = Some(vec![field("Title", "t", false)]);
+        state.session_fields = Some(vec![field("标题", "t", false)]);
         render_usage_modal(&mut buf, area, &mut state, None, false, &Theme::current());
 
         let blank = state
@@ -1277,7 +1277,7 @@ mod tests {
         let title = state
             .plain_lines
             .iter()
-            .position(|l| l == "Title:")
+            .position(|l| l == "标题：")
             .expect("title");
         let rect = state.content_rect;
         let y0 = rect.y + blank as u16;
@@ -1301,7 +1301,7 @@ mod tests {
                 rect.x + 6,
                 y1,
             ),
-            UsageModalOutcome::CopyText("\nTitle:".to_string())
+            UsageModalOutcome::CopyText("\n标题：".to_string())
         );
     }
 
@@ -1322,7 +1322,7 @@ mod tests {
             ),
             UsageModalOutcome::Changed
         );
-        state.session_fields = Some(vec![field("Title", "t", false)]);
+        state.session_fields = Some(vec![field("标题", "t", false)]);
         render_usage_modal(&mut buf, area, &mut state, None, false, &Theme::current());
         assert_eq!(
             handle_usage_modal_mouse(
@@ -1341,7 +1341,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         let mut state = state_with_session();
         state.set_tab(UsageInfoTab::SessionInfo);
-        state.session_fields = Some(vec![field("Model Hash", "fp-abc", true)]);
+        state.session_fields = Some(vec![field("模型哈希", "fp-abc", true)]);
         render_usage_modal(&mut buf, area, &mut state, None, false, &Theme::current());
         let Some(hit) = state.copy_hits.first().cloned() else {
             panic!("expected a copy hit: {:?}", state.copy_hits);
@@ -1352,7 +1352,9 @@ mod tests {
             .find(|l| l.contains("fp-abc"))
             .expect("hash line")
             .clone();
-        let x0 = hit.rect.x + line.find("fp-abc").expect("hash") as u16;
+        // Byte offsets and columns diverge once the label carries CJK; use display width.
+        let hash_byte = line.find("fp-abc").expect("hash") as usize;
+        let x0 = hit.rect.x + unicode_width::UnicodeWidthStr::width(&line[..hash_byte]) as u16;
         handle_usage_modal_mouse(
             &mut state,
             MouseEventKind::Down(MouseButton::Left),
@@ -1382,7 +1384,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         let mut state = state_with_session();
         state.set_tab(UsageInfoTab::SessionInfo);
-        state.session_fields = Some(vec![field("Model Hash", "fp-abc", true)]);
+        state.session_fields = Some(vec![field("模型哈希", "fp-abc", true)]);
         render_usage_modal(&mut buf, area, &mut state, None, false, &Theme::current());
         let Some(hit) = state.copy_hits.first().cloned() else {
             panic!("expected a copy hit: {:?}", state.copy_hits);
@@ -1405,7 +1407,7 @@ mod tests {
                 hit.rect.x,
                 hit.rect.y,
             ),
-            UsageModalOutcome::CopyText("Model Hash: fp-abc".to_string())
+            UsageModalOutcome::CopyText("模型哈希：fp-abc".to_string())
         );
     }
 
@@ -1415,7 +1417,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         let mut state = state_with_session();
         state.set_tab(UsageInfoTab::SessionInfo);
-        state.session_fields = Some(vec![field("Session ID", "sid-123", false)]);
+        state.session_fields = Some(vec![field("会话 ID", "sid-123", false)]);
         render_usage_modal(&mut buf, area, &mut state, None, false, &Theme::current());
         let rect = state.content_rect;
         assert!(rect.width > 0 && rect.height > 0);
@@ -1468,11 +1470,11 @@ mod tests {
     fn session_info_tab_spaces_groups_and_compacts_model_block() {
         let mut state = state_with_session();
         state.session_fields = Some(vec![
-            field("Title", "t", false),
-            field("Session ID", "sid-123", false),
-            field("Working directory", "/tmp", false),
-            field("Model", "Grok", true),
-            field("Context", "1 / 2", true),
+            field("标题", "t", false),
+            field("会话 ID", "sid-123", false),
+            field("工作目录", "/tmp", false),
+            field("模型", "Grok", true),
+            field("上下文", "1 / 2", true),
         ]);
         let theme = Theme::current();
         let tab = session_info_content(&state, &theme);
@@ -1482,17 +1484,17 @@ mod tests {
             [
                 "会话信息   点击或拖选复制",
                 "",
-                "Title:",
+                "标题：",
                 "t",
                 "",
-                "Session ID:",
+                "会话 ID：",
                 "sid-123",
                 "",
-                "Working directory:",
+                "工作目录：",
                 "/tmp",
                 "",
-                "Model: Grok",
-                "Context: 1 / 2",
+                "模型：Grok",
+                "上下文：1 / 2",
             ]
         );
     }

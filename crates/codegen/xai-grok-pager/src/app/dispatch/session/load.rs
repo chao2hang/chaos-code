@@ -1452,11 +1452,11 @@ fn restore_prompts_held_during_load(agent: &mut AgentView) {
         .collect();
     let images = match dropped_images {
         0 => String::new(),
-        1 => " (1 image dropped)".to_owned(),
-        n => format!(" ({n} images dropped)"),
+        1 => "（1 张图片已丢弃）".to_owned(),
+        n => format!("（{n} 张图片已丢弃）"),
     };
     agent.scrollback.push_block(RenderBlock::system(format!(
-        "Not sent, since the session didn't open{images}:\n{}",
+        "会话未打开，未发送{images}：\n{}",
         lines.join("\n")
     )));
 }

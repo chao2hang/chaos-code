@@ -483,7 +483,7 @@ fn dispatch_fork_without_session_id_toasts_and_returns_no_effect() {
     let Some(toast) = app.agents.get(&AgentId(0)).and_then(|a| a.toast.as_ref()) else {
         panic!("toast should be set");
     };
-    assert!(toast.0.contains("still being created"), "got: {}", toast.0);
+    assert!(toast.0.contains("会话仍在创建中"), "got: {}", toast.0);
 }
 
 #[test]
@@ -522,11 +522,7 @@ fn dispatch_fork_worktree_flag_non_git_toasts_and_returns_no_effect() {
     let Some(toast) = app.agents.get(&AgentId(0)).and_then(|a| a.toast.as_ref()) else {
         panic!("toast should be set");
     };
-    assert!(
-        toast.0.contains("not in a git repository"),
-        "got: {}",
-        toast.0
-    );
+    assert!(toast.0.contains("不在 git 仓库中"), "got: {}", toast.0);
 }
 
 #[test]
@@ -594,10 +590,7 @@ fn dispatch_fork_no_flag_always_opens_question_modal() {
         "modal must offer exactly 4 options (Yes/No/Always/Never)"
     );
     let labels: Vec<&str> = question.options.iter().map(|o| o.label.as_str()).collect();
-    assert_eq!(
-        labels,
-        vec!["Yes", "No", "Always worktree", "Never worktree"]
-    );
+    assert_eq!(labels, vec!["是", "否", "总是用工作树", "从不用工作树"]);
 }
 
 #[test]
@@ -910,7 +903,7 @@ fn dispatch_fork_pushes_progress_message_worktree() {
     let mut app = fork_test_app();
     dispatch(Action::Fork(fork_args(Some(true), None)), &mut app);
     let progress = last_system_text(&app, AgentId(1));
-    assert_eq!(progress, "Creating worktree\u{2026}");
+    assert_eq!(progress, "正在创建工作树\u{2026}");
 }
 
 #[test]

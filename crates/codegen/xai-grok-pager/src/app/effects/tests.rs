@@ -2937,7 +2937,7 @@ fn make_session_info(
 fn format_session_info_session_auth_ignores_api_key_env() {
     let info = make_session_info("auto", None, 1000, 10000);
     let text = format_session_info(&info, None, false, false, true);
-    assert!(text.contains("Auth method: OAuth"), "{text}");
+    assert!(text.contains("认证方式：OAuth"), "{text}");
     assert!(!text.contains("Manage account and credits"), "{text}");
     assert!(!text.contains("Also present: XAI_API_KEY"), "{text}");
     assert!(!text.contains("console.x.ai"), "{text}");
@@ -2947,7 +2947,7 @@ fn format_session_info_session_auth_ignores_api_key_env() {
 fn format_session_info_api_key_without_env() {
     let info = make_session_info("auto", None, 1000, 10000);
     let text = format_session_info(&info, None, false, true, false);
-    assert!(text.contains("Auth method: API key\n"), "{text}");
+    assert!(text.contains("认证方式：API key\n"), "{text}");
     assert!(!text.contains("XAI_API_KEY"), "{text}");
     assert!(!text.contains("Manage account and credits"), "{text}");
     assert!(
@@ -2960,7 +2960,7 @@ fn format_session_info_api_key_without_env() {
 fn format_session_info_api_key_auth_has_no_signin_hint() {
     let info = make_session_info("auto", None, 1000, 10000);
     let text = format_session_info(&info, None, false, true, true);
-    assert!(text.contains("Auth method: API key (XAI_API_KEY)"), "{text}");
+    assert!(text.contains("认证方式：API key（XAI_API_KEY）"), "{text}");
     assert!(!text.contains("Manage account and credits"), "{text}");
     assert!(
             !text.contains("grok login"),
@@ -2974,7 +2974,7 @@ fn format_session_info_api_key_auth_has_no_signin_hint() {
 fn format_session_info_session_only_shows_oauth() {
     let info = make_session_info("auto", None, 1000, 10000);
     let text = format_session_info(&info, None, false, false, false);
-    assert!(text.contains("Auth method: OAuth"), "{text}");
+    assert!(text.contains("认证方式：OAuth"), "{text}");
     assert!(!text.contains("Manage account and credits"), "{text}");
     assert!(!text.contains("Also present: XAI_API_KEY"), "{text}");
     assert!(!text.contains("console.x.ai"), "{text}");
@@ -2985,20 +2985,20 @@ fn format_session_info_shows_conversation_id_when_present() {
     let mut info = make_session_info("auto", None, 1000, 10000);
     info.data.conversation_id = Some("conv_abc123".into());
     let text = format_session_info(&info, None, false, false, false);
-    assert!(text.contains("Conversation ID: conv_abc123"));
-    assert!(text.contains("Session ID: test-session-id"));
+    assert!(text.contains("对话 ID：conv_abc123"));
+    assert!(text.contains("会话 ID：test-session-id"));
 }
 #[test]
 fn format_session_info_shows_resolved_when_enabled_and_different() {
     let info = make_session_info("grok-4.5", Some("grok-4.3"), 1000, 10000);
     let text = format_session_info(&info, None, true, false, false);
-    assert!(text.contains("Model: grok-4.5 (grok-4.3)"));
+    assert!(text.contains("模型：grok-4.5 (grok-4.3)"));
 }
 #[test]
 fn format_session_info_hides_resolved_when_disabled() {
     let info = make_session_info("grok-4.5", Some("grok-4.3"), 1000, 10000);
     let text = format_session_info(&info, None, false, false, false);
-    assert!(text.contains("Model: grok-4.5"));
+    assert!(text.contains("模型：grok-4.5"));
     assert!(!text.contains("grok-4.3"));
 }
 /// The (cwd, id)-derived summary path resolves and `generated_title` wins.
@@ -3034,7 +3034,7 @@ async fn lookup_session_title_loads_single_summary_by_cwd() {
 fn format_session_info_no_parens_when_resolved_matches_requested() {
     let info = make_session_info("grok-4.5", Some("grok-4.5"), 1000, 10000);
     let text = format_session_info(&info, None, true, false, false);
-    assert!(text.contains("Model: grok-4.5"));
+    assert!(text.contains("模型：grok-4.5"));
     assert!(!text.contains("(grok-4.5)"));
 }
 #[test]
@@ -3043,7 +3043,7 @@ fn format_session_info_shows_model_hash_when_catalog_flag_set() {
     info.data.model_fingerprint = Some("abc123".into());
     info.data.show_model_fingerprint = true;
     let text = format_session_info(&info, None, false, false, false);
-    assert!(text.contains("Model Hash: abc123"));
+    assert!(text.contains("模型哈希：abc123"));
 }
 #[test]
 fn format_session_info_hides_model_hash_for_noncoding_without_flag() {
@@ -3051,7 +3051,7 @@ fn format_session_info_hides_model_hash_for_noncoding_without_flag() {
     info.data.model_fingerprint = Some("abc123".into());
     info.data.show_model_fingerprint = false;
     let text = format_session_info(&info, None, false, false, false);
-    assert!(!text.contains("Model Hash"));
+    assert!(!text.contains("模型哈希"));
 }
 #[test]
 fn format_session_info_hides_model_hash_for_coding_slug_without_flag() {
@@ -3059,7 +3059,7 @@ fn format_session_info_hides_model_hash_for_coding_slug_without_flag() {
     info.data.model_fingerprint = Some("abc123".into());
     info.data.show_model_fingerprint = false;
     let text = format_session_info(&info, None, false, false, false);
-    assert!(!text.contains("Model Hash"));
+    assert!(!text.contains("模型哈希"));
 }
 #[test]
 fn session_picker_summary_strips_skill_xml() {

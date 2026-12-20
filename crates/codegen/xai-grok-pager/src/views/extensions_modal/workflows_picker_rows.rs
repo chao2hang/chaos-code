@@ -1,8 +1,7 @@
 use super::{TabDataState, WorkflowInfo, cmp_str_ci, fuzzy_matches};
 
 /// Placeholder row when the catalog comes back empty (also what a disabled workflows feature looks like on the wire, hence the hedged phrasing).
-pub(super) const WORKFLOWS_EMPTY_PLACEHOLDER: &str =
-    "No workflows available. Ask Chaos to help make you one!";
+pub(super) const WORKFLOWS_EMPTY_PLACEHOLDER: &str = "暂无可用工作流。可让 Chaos 帮你创建一个！";
 
 /// One picker row for the Workflows tab (flat, browse-only catalog).
 #[derive(Debug)]
@@ -35,7 +34,7 @@ pub(super) fn build_workflows_picker_rows(
 ) -> Vec<WorkflowRow> {
     let workflows = match data {
         TabDataState::Loaded(workflows) => workflows,
-        TabDataState::Error(msg) => return vec![WorkflowRow::notice(format!("Error: {msg}"))],
+        TabDataState::Error(msg) => return vec![WorkflowRow::notice(format!("错误：{msg}"))],
         // The render path never builds entries while the tab loads; it shows a spinner instead
         TabDataState::Loading => return Vec::new(),
     };
@@ -52,10 +51,10 @@ pub(super) fn build_workflows_picker_rows(
         .map(|wf| {
             let mut fields = Vec::new();
             if let Some(ref p) = wf.path {
-                fields.push(("path".to_string(), p.clone()));
+                fields.push(("路径".to_string(), p.clone()));
             }
             if let Some(ref w) = wf.when_to_use {
-                fields.push(("when to use".to_string(), w.clone()));
+                fields.push(("使用时机".to_string(), w.clone()));
             }
             WorkflowRow {
                 label: wf.name.clone(),
@@ -104,7 +103,7 @@ mod tests {
             by_desc.first().map(|r| r.fields.as_slice()),
             Some(
                 [(
-                    "path".to_string(),
+                    "路径".to_string(),
                     "/home/u/.grok/workflows/alpha-wf.rhai".to_string()
                 )]
                 .as_slice()
@@ -125,7 +124,7 @@ mod tests {
     #[test]
     fn error_and_loading_states_build_their_own_rows() {
         let error = build_workflows_picker_rows(&TabDataState::Error("boom".into()), "");
-        assert_eq!(labels(&error), ["Error: boom"]);
+        assert_eq!(labels(&error), ["错误：boom"]);
         assert!(error.first().is_some_and(|r| r.dimmed));
         let loading = build_workflows_picker_rows(&TabDataState::Loading, "");
         assert!(loading.is_empty());

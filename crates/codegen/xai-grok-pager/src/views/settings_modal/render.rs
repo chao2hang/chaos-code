@@ -457,7 +457,7 @@ pub(super) fn render_rows(
 
     let total_visible = state.filtered_cache.len();
 
-    // Empty filter: show "No matches for <query>"
+    // Empty filter: show 无匹配：<query>
     if total_visible == 0 {
         if !state.query().is_empty() {
             let prefix = "无匹配：";

@@ -3848,10 +3848,9 @@ fn failed_load_lists_several_held_rows_as_not_sent() {
         })
         .collect();
     assert!(
-        listed
-            .iter()
-            .any(|line| line.contains("1 image dropped")
-                && line.contains("typed while loading\n!ls")),
+        listed.iter().any(
+            |line| line.contains("1 张图片已丢弃") && line.contains("typed while loading\n!ls")
+        ),
         "{listed:?}"
     );
 }

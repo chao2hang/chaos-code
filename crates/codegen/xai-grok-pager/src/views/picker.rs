@@ -1925,7 +1925,7 @@ fn render_picker_content_inner(
             .get((loading_tick / 4) as usize % spinner_frames.len())
             .copied()
             .unwrap_or("");
-        let msg = format!("{frame} Loading\u{2026}");
+        let msg = format!("{frame} 加载中\u{2026}");
         let msg_style = Style::default().fg(theme.gray);
         let cx = content_area.x + content_area.width.saturating_sub(msg.width() as u16) / 2;
         let cy = content_area.y + content_area.height / 2;
@@ -1938,7 +1938,7 @@ fn render_picker_content_inner(
         let msg_style = Style::default()
             .fg(theme.gray_dim)
             .bg(picker_base_bg(bg, theme));
-        buf.set_string(content_area.x, content_area.y, "  No matches", msg_style);
+        buf.set_string(content_area.x, content_area.y, "  无匹配", msg_style);
         return empty_hit;
     }
 

@@ -91,18 +91,18 @@ fn displaced_draft_feedback_notice(
     match outcome {
         xai_grok_shell::session::FeedbackOutcome::Submitted => super::notes::FEEDBACK_THANKS_NOTICE,
         xai_grok_shell::session::FeedbackOutcome::SubmittedCleanupFailed => {
-            "Feedback was sent, but the stored draft could not be deleted. Delete it manually; do not resend."
+            "反馈已发送，但已存的草稿无法删除。请手动删除；请勿重发。"
         }
         xai_grok_shell::session::FeedbackOutcome::LocalOnly => {
-            "Feedback was saved locally but was not sent. The draft was kept."
+            "反馈已保存到本地，但未发送。草稿已保留。"
         }
         xai_grok_shell::session::FeedbackOutcome::OutcomeUnknown => {
-            "The remote outcome is unknown. The draft was kept; do not resend it yet."
+            "远端结果未知。草稿已保留；暂请勿重发。"
         }
-        _ => "The remote outcome is unknown. The draft was kept; do not resend it yet.",
+        _ => "远端结果未知。草稿已保留；暂请勿重发。",
     }
 }
-pub(super) const X11_PRIMARY_PASTE_HINT: &str = "Try Shift+Insert to paste selected text";
+pub(super) const X11_PRIMARY_PASTE_HINT: &str = "试试 Shift+Insert 粘贴选中文本";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum LiveSessionKind {
     Missing,
@@ -1521,7 +1521,7 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
                 agent
                     .scrollback
                     .push_block(crate::scrollback::block::RenderBlock::system(format!(
-                        "Session renamed to \"{safe}\""
+                        "会话已重命名为「{safe}」"
                     )));
             }
             vec![]
@@ -1531,7 +1531,7 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
                 agent
                     .scrollback
                     .push_block(crate::scrollback::block::RenderBlock::system(format!(
-                        "Couldn't rename session: {error}"
+                        "无法重命名会话：{error}"
                     )));
             }
             vec![]
@@ -1749,7 +1749,7 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
             app,
             agent_id,
             &session_id,
-            format!("Couldn't load session usage: {error}"),
+            format!("无法加载会话用量：{error}"),
             nonce,
         ),
         TaskResult::FeedbackComplete {
@@ -1805,11 +1805,9 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
                             }
                             xai_grok_shell::session::FeedbackOutcome::LocalOnly => {
                                 if let Some(modal) = agent.feedback_modal.as_mut() {
-                                    modal
-                                        .mark_draft_send_error(
-                                            "Feedback was saved locally but was not sent. The draft was kept."
-                                                .to_owned(),
-                                        );
+                                    modal.mark_draft_send_error(
+                                        "反馈已保存到本地，但未发送。草稿已保留。".to_owned(),
+                                    );
                                 }
                             }
                             xai_grok_shell::session::FeedbackOutcome::OutcomeUnknown
@@ -1895,7 +1893,7 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
             let Some(agent) = app.agents.get_mut(&agent_id) else {
                 return vec![];
             };
-            let failure = format!("Couldn't send feedback: {error}");
+            let failure = format!("无法发送反馈：{error}");
             if let crate::app::actions::FeedbackSendOrigin::Modal {
                 submission_id,
                 modal_id,
@@ -1909,7 +1907,7 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
                         .as_mut()
                         .filter(|modal| modal.matches_id(modal_id))
                     {
-                        modal.mark_draft_send_error(format!("{failure}. The draft was kept."));
+                        modal.mark_draft_send_error(format!("{failure}。草稿已保留。"));
                     } else {
                         agent
                             .scrollback

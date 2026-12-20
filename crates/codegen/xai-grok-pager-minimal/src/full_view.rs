@@ -96,7 +96,7 @@ fn finish_transcript(app: &mut AppView, id: xai_grok_pager::app::agent::AgentId,
             agent
                 .scrollback
                 .push_block(xai_grok_pager::scrollback::block::RenderBlock::system(
-                    "No conversation transcript to view yet",
+                    "还没有可查看的会话记录",
                 ));
         }
         return;
@@ -111,7 +111,7 @@ fn finish_transcript(app: &mut AppView, id: xai_grok_pager::app::agent::AgentId,
             if let Some(agent) = app.agents.get_mut(&id) {
                 agent.scrollback.push_block(
                     xai_grok_pager::scrollback::block::RenderBlock::system(format!(
-                        "Failed to write transcript: {e}"
+                        "写入会话记录失败：{e}"
                     )),
                 );
             }

@@ -554,10 +554,7 @@ fn foreign_resume_result_rejects_startup_conflict_before_completion() {
 #[test]
 fn x11_primary_hint_requires_canonical_full_miss_outcome() {
     use crate::app::actions::{ClipboardPasteCompletion, ClipboardPasteTarget};
-    assert_eq!(
-        X11_PRIMARY_PASTE_HINT,
-        "Try Shift+Insert to paste selected text"
-    );
+    assert_eq!(X11_PRIMARY_PASTE_HINT, "试试 Shift+Insert 粘贴选中文本");
     let target = ClipboardPasteTarget::AgentPrompt {
         agent_id: AgentId(0),
         images_dir: None,
@@ -2543,7 +2540,7 @@ fn rename_session_failed_keeps_local_display_name_and_pushes_system_block() {
         other => panic!("expected System block, got {other:?}"),
     };
     assert!(
-        text.contains("Couldn't rename session: boom"),
+        text.contains("无法重命名会话：boom"),
         "system block must surface the error; got: {text:?}"
     );
 }

@@ -360,9 +360,7 @@ pub(super) fn dispatch_show_usage(app: &mut AppView) -> Vec<Effect> {
             if let Some(agent) = app.agents.get_mut(&id) {
                 push_and_page_flip(
                     &mut agent.scrollback,
-                    RenderBlock::system(
-                        "Session usage is unavailable until the session starts.".to_string(),
-                    ),
+                    RenderBlock::system("会话用量在会话开始前不可用。".to_string()),
                 );
             }
             append_consumer_billing_surface(app, id)

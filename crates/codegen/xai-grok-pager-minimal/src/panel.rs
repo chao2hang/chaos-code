@@ -231,7 +231,7 @@ fn render_resume(
         .then(|| minimal_api::hidden_external_hint(entries.as_deref(), *source_filter))
         .flatten();
 
-    render_title(buf, title_row, theme, "Resume session");
+    render_title(buf, title_row, theme, "恢复会话");
     // Focus-aware search bar (cursor only when search is focused).
     minimal_api::render_picker_search_bar(
         buf,
@@ -735,7 +735,7 @@ mod tests {
         render(&mut buf, area, &mut a, ListPanel::Resume, &theme);
 
         let text = crate::buffer_text(&buf);
-        assert!(text.contains("Resume session"), "title:\n{text}");
+        assert!(text.contains("恢复会话"), "title:\n{text}");
         assert!(text.contains("first task"), "session row:\n{text}");
         assert!(text.contains("enter confirm"), "resume footer:\n{text}");
         assert!(

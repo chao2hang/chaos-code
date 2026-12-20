@@ -5310,14 +5310,14 @@ async fn fetch_session_usage(
         )
         .map_err(|e| {
             tracing::debug!("session usage deser failed: {e}");
-            "invalid session usage response".to_string()
+            "会话用量响应无效".to_string()
         })?;
     Ok(parsed.usage)
 }
 /// An agent that predates an extension answers `method_not_found`
 fn unsupported_or_sanitized(e: acp::Error) -> String {
     if i32::from(e.code) == i32::from(acp::Error::method_not_found().code) {
-        "not supported by this agent version".to_string()
+        "当前 agent 版本不支持".to_string()
     } else {
         sanitize_user_error(&e.to_string())
     }
@@ -5399,42 +5399,42 @@ fn session_info_fields(
             });
     };
     if let Some(t) = title {
-        push("Title", t.to_string(), false);
+        push("标题", t.to_string(), false);
     }
     push(
-        "Shell version",
+        "Shell 版本",
         xai_grok_version::display_version(xai_grok_update::channel_label()),
         false,
     );
-    push("Session ID", info.session_id.to_string(), false);
+    push("会话 ID", info.session_id.to_string(), false);
     if let Some(id) = info.data.conversation_id.as_deref().filter(|id| !id.is_empty()) {
-        push("Conversation ID", id.to_string(), false);
+        push("对话 ID", id.to_string(), false);
     }
-    push("Working directory", info.cwd.to_string(), false);
-    let model = info.data.model.as_deref().unwrap_or("unknown");
+    push("工作目录", info.cwd.to_string(), false);
+    let model = info.data.model.as_deref().unwrap_or("未知");
     let model_display = xai_grok_shell::session::model_display_name(
         info.data.model_display_name.as_deref(),
         model,
         info.data.resolved_model_id.as_deref(),
         show_resolved_model,
     );
-    push("Model", model_display.to_string(), true);
+    push("模型", model_display.to_string(), true);
     if info.data.show_model_fingerprint
         && let Some(fp) = info.data.model_fingerprint.as_deref()
     {
-        push("Model Hash", fp.to_string(), true);
+        push("模型哈希", fp.to_string(), true);
     }
     if let Some(b) = info.data.api_backend.as_deref() {
-        push("API Backend", b.to_string(), true);
+        push("API 后端", b.to_string(), true);
     }
     if let Some(profile) = xai_grok_sandbox::profile_name() {
-        push("Sandbox", profile.to_string(), true);
+        push("沙箱", profile.to_string(), true);
     }
-    push("Turn", info.data.turn_index.to_string(), true);
+    push("轮次", info.data.turn_index.to_string(), true);
     let ctx = &info.data.context;
     push(
-        "Context",
-        format!("{} / {} tokens ({}%)", ctx.used, ctx.total, ctx.usage_pct),
+        "上下文",
+        format!("{} / {} Token（{}%）", ctx.used, ctx.total, ctx.usage_pct),
         true,
     );
     fields
@@ -5454,10 +5454,10 @@ fn format_session_info(
     for field in session_info_fields(info, title, show_resolved_model) {
         out.push_str("  ");
         out.push_str(field.label);
-        out.push_str(": ");
+        out.push_str("：");
         out.push_str(&field.value);
         out.push('\n');
-        if field.label == "Shell version" {
+        if field.label == "Shell 版本" {
             out.push_str(&auth_lines);
         }
     }
@@ -5470,13 +5470,13 @@ fn format_session_info(
 fn format_auth_lines(is_api_key_auth: bool, api_key_env_set: bool) -> String {
     if is_api_key_auth {
         let method = if api_key_env_set {
-            "  Auth method: API key (XAI_API_KEY)\n"
+            "  认证方式：API key（XAI_API_KEY）\n"
         } else {
-            "  Auth method: API key\n"
+            "  认证方式：API key\n"
         };
         return method.to_string();
     }
-    String::from("  Auth method: OAuth\n")
+    String::from("  认证方式：OAuth\n")
 }
 /// Session replay then restyles the echo exactly like the composer highlighted it at submit time.
 /// This producer never combines them with a `displayText` override, and the tracker ignores them when one is present.

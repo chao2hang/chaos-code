@@ -32,17 +32,16 @@ fn focus(agent: &AgentView) -> PlanApprovalFocus {
 /// Scrollback notice when exit_plan_mode parks with no plan body.
 /// Kept short and plain (no markdown chrome) so native scrollback reads cleanly under minimal mode's chromeless commit path.
 const EMPTY_PLAN_SCROLLBACK: &str = "\
-No plan written yet.
+尚未写出计划。
 
-Approve to leave plan mode and start implementing, request changes to send the \
-agent back to planning, or quit to abandon.";
+批准以离开计划模式并开始实施，请求修改以让 agent 回到规划，或退出以放弃。";
 
 /// Controls-strip header for a parked plan approval.
 fn plan_header(has_plan: bool) -> &'static str {
     if has_plan {
-        "Plan ready for review"
+        "计划待审阅"
     } else {
-        "No plan written yet"
+        "尚未写出计划"
     }
 }
 
@@ -223,8 +222,8 @@ mod tests {
     #[test]
     fn empty_plan_scrollback_uses_notice_not_silence() {
         let body = plan_scrollback_body(None);
-        assert!(body.contains("No plan written yet"));
-        assert!(body.contains("Approve"));
+        assert!(body.contains("尚未写出计划"));
+        assert!(body.contains("批准"));
 
         let whitespace = plan_scrollback_body(Some("  \n\t  "));
         assert_eq!(whitespace, body, "whitespace-only counts as empty");

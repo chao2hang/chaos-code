@@ -2019,7 +2019,7 @@ mod tests {
                 .toast
                 .as_ref()
                 .map(|(text, _)| text.as_str()),
-            Some("No active session")
+            Some("暂无活动会话")
         );
     }
 

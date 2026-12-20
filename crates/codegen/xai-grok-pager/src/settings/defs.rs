@@ -748,7 +748,7 @@ pub fn default_settings() -> Vec<SettingMeta> {
             category: SettingCategory::Appearance,
             owner: SettingOwner::Shell,
             label: "渲染 Mermaid 图表",
-            description: "```mermaid 代码块的显示方式：自动/开 增加可点击行以打开渲染图；关 则显示原始源码。",
+            description: "```mermaid 代码块的显示方式：自动/开：增加可点击行以打开渲染图；关：显示原始源码。",
             keywords: &[
                 "mermaid",
                 "diagram",
@@ -773,8 +773,8 @@ pub fn default_settings() -> Vec<SettingMeta> {
             category: SettingCategory::Agent,
             owner: SettingOwner::Shell,
             label: "权限模式",
-            description: "默认使用 Agent 内置行为；询问 会在每次工具操作前提示；\
-                          自动 用 LLM 分类器处理有风险的工具；总是批准 自动授予全部权限。",
+            description: "默认使用 Agent 内置行为；询问：会在每次工具操作前提示；\
+                          自动：用 LLM 分类器处理有风险的工具；总是批准：自动授予全部权限。",
             keywords: &[
                 "permission",
                 "approve",

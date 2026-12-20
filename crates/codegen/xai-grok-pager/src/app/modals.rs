@@ -1864,7 +1864,7 @@ impl AgentView {
                 // Surface `i search` in the footer when vim nav mode is active.
                 mw::push_vim_nav_search_hint(&mut picker_shortcuts, state.search_active);
                 let modal_config = ModalWindowConfig {
-                    title: "Commands",
+                    title: "命令",
                     tabs: None,
                     shortcuts: &picker_shortcuts,
                     sizing: ModalSizing {

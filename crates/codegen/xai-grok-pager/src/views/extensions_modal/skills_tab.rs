@@ -43,8 +43,8 @@ pub(super) fn scan_error_rows(errors: &[SkillScanError], query: &str) -> Vec<Str
         return Vec::new();
     }
     let header = match errors.len() {
-        1 => "Couldn't scan (1 folder) · r to reload".to_owned(),
-        count => format!("Couldn't scan ({count} folders) · r to reload"),
+        1 => "扫描失败（1 个文件夹） · r 重载".to_owned(),
+        count => format!("扫描失败（{count} 个文件夹） · r 重载"),
     };
     std::iter::once(header)
         .chain(
@@ -87,7 +87,7 @@ mod tests {
 
         assert_eq!(
             vec![
-                "Couldn't scan (1 folder) · r to reload".to_owned(),
+                "扫描失败（1 个文件夹） · r 重载".to_owned(),
                 "/work/locked: permission denied".to_owned(),
             ],
             scan_error_rows(&errors, "")
@@ -111,7 +111,7 @@ mod tests {
             text.find(needle)
         };
         let skill = at("deploy");
-        let header = at("Couldn't scan (1 folder) · r to reload");
+        let header = at("扫描失败（1 个文件夹） · r 重载");
         at("/work/locked: permission denied");
         assert!(skill < header, "the skills come first: {text}");
     }
@@ -138,12 +138,23 @@ mod tests {
     }
 
     fn rendered(buf: &Buffer) -> String {
+        use unicode_width::UnicodeWidthStr;
         let area = *buf.area();
         (area.top()..area.bottom())
             .map(|y| {
-                (area.left()..area.right())
-                    .filter_map(|x| buf.cell((x, y)).map(|cell| cell.symbol()))
-                    .collect::<String>()
+                // Skip a CJK glyph's filler column, else `扫描失败` reads as `扫 描 失 败`
+                let mut row = String::new();
+                let mut x = area.left();
+                while x < area.right() {
+                    if let Some(cell) = buf.cell((x, y)) {
+                        let s = cell.symbol();
+                        row.push_str(s);
+                        x += (s.width() as u16).max(1);
+                    } else {
+                        x += 1;
+                    }
+                }
+                row
             })
             .collect::<Vec<_>>()
             .join("\n")

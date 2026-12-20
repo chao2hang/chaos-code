@@ -196,8 +196,8 @@ T1-7c / T1-7d 原本要把上游增量与本轮行为注记写进 `04`、`10`、
 
 | # | 结论 | 证据 |
 | --- | --- | --- |
-| 36 | `/session-info` 的认证行是**源码里活着的上游遗留**：API key 会话会原样打印 ``  Run `grok login` to use your SuperGrok subscription instead.``，所以译文把 `grok login` 当引文保留，并在同句注明那是上游屏幕文本、凭据改用 `/provider` | `xai-grok-pager/src/app/effects/mod.rs:4984-4996`（`format_auth_lines`）；两个分支都有测试钉住：`app/effects/tests.rs:2573-2620` |
-| 37 | `/session-info` 的字段与顺序（Title、Shell version、Session ID、Conversation ID（有则）、Working directory、Model、Model Hash（`show_model_fingerprint` 时）、API Backend、Sandbox、Turn、Context）与译文一致；认证行是在 Shell version 之后另外拼进去的散文，不是字段 | `effects/mod.rs:4900-4956`、`:4966-4983` |
+| 36 | `/session-info` 的认证行已中文化为「认证方式：API key（XAI_API_KEY）／API key／OAuth」（批 4）；原上游的 `` Run `grok login` … `` 订阅引导散文在该函数中已不存在，且有 negative 测试钉住（`!contains("grok login")` 等四条） | `xai-grok-pager/src/app/effects/mod.rs:5470-5480`（`format_auth_lines`）；分支测试：`app/effects/tests.rs:2939-2984` |
+| 37 | `/session-info` 的字段与顺序（标题、Shell 版本、会话 ID、对话 ID（有则）、工作目录、模型、模型哈希（`show_model_fingerprint` 时）、API 后端、沙箱、轮次、上下文）与译文一致（批 4 起中文标签＋全角冒号）；认证行是在 Shell 版本之后另外拼进去的散文，不是字段 | `effects/mod.rs:5387-5440`、`:5445-5463` |
 | 38 | 按标题恢复的规则全部为真：忽略大小写（`trim().to_lowercase()`）、UUID 形状的值直接走 ID、重复标题里唯一被手动改过名的那个胜出、其余重复项报错并列出各自的 ID | `app/session_title_resolve.rs:18-20`、`:38-78` |
 | 39 | `-s`/`--session-id` 只用于**新建**，且与 `-r`/`-c` 同用必须带 `--fork-session`；`--fork-session` 确实存在 | `app/cli.rs:600-605` |
 | 40 | `chaos sessions list/search`、`chaos du`（可见别名 `disk-usage`）、`chaos worktree gc/rm/show/db rebuild` 全部存在；`sessions list` 按 worktree 标签分组，每行是 ID、创建、更新、来源与摘要（截断 50 字） | `sessions_cmd.rs:13-26`、`:194-238`；`app/cli.rs:143-144`；`worktree_cmd/mod.rs:18-70` |

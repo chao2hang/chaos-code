@@ -113,7 +113,7 @@ pub(in crate::app::dispatch) fn dispatch_rename_session(
     let title = xai_grok_shell::session::persistence::sanitize_rename_title(&title).into_owned();
     if title.is_empty() {
         agent.scrollback.push_block(RenderBlock::system(
-            "Couldn't rename session: title must not be blank".to_string(),
+            "无法重命名会话：标题不能为空".to_string(),
         ));
         return vec![];
     }

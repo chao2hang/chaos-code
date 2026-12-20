@@ -70,7 +70,7 @@ impl SlashCommand for ScreenModeSwitchCommand {
     fn run(&self, ctx: &mut CommandExecCtx, _args: &str) -> CommandResult {
         if ctx.session_id.is_none() {
             return CommandResult::Error(format!(
-                "No active session to reopen in {} mode",
+                "暂无活动会话，无法在 {} 模式下重新打开",
                 self.target_label(),
             ));
         }
@@ -133,13 +133,13 @@ mod tests {
         let mut ctx = exec_ctx(&models, &bundle, ScreenMode::Fullscreen, None);
         assert!(matches!(
             ScreenModeSwitchCommand::minimal().run(&mut ctx, ""),
-            CommandResult::Error(msg) if msg.contains("No active session")
+            CommandResult::Error(msg) if msg.contains("暂无活动会话")
         ));
 
         let mut ctx = exec_ctx(&models, &bundle, ScreenMode::Minimal, None);
         assert!(matches!(
             ScreenModeSwitchCommand::fullscreen().run(&mut ctx, ""),
-            CommandResult::Error(msg) if msg.contains("No active session")
+            CommandResult::Error(msg) if msg.contains("暂无活动会话")
         ));
     }
 }

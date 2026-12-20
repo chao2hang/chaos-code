@@ -920,7 +920,7 @@ pub(crate) const MINIMAL_SWITCH_BACK_IDLE_SENTINEL: &str =
     "minimal · /fullscreen to go back · /help";
 
 /// Header of minimal's parked plan-approval controls strip.
-pub(crate) const PLAN_PARKED_SENTINEL: &str = "Plan ready for review";
+pub(crate) const PLAN_PARKED_SENTINEL: &str = "计划待审阅";
 
 /// A plan body the `exit_plan_mode` tool will read off disk.
 /// Every step carries a unique `{tag}{NNN}` sentinel, because a truncated plan still contains its head and would pass a plain substring check.
@@ -1063,7 +1063,7 @@ pub(crate) fn wait_for_feedback_post(
 /// The whole draft-send contract, shared by the minimal and full-TUI cases. Precondition: an idle, bound session
 /// (`session_dir` resolved) with feedback enabled and OAuth seeded ([`enable_feedback_posting`]), and no drafts yet.
 /// The draft is seeded by a scripted failure: the `/feedback <report>` POST fails and the text is kept as one
-/// typeless predraft with a "Saved to Drafts" notice. Bare `/feedback` then opens it from Drafts, a typeless send
+/// typeless predraft with a 已存入「草稿」 notice. Bare `/feedback` then opens it from Drafts, a typeless send
 /// is refused, a type is picked and the send lands as a second `POST /v1/feedback` with `source == "draft"`,
 /// after which the drafts file is empty. `Right` from an unset Type lands on `Idea` because the picker treats
 /// unset as index 0 (`Bug`) and steps once. No trace step intercepts the full-TUI Enter: the sandbox baseline
@@ -1084,7 +1084,7 @@ pub(crate) fn drive_draft_send(
                 .split_whitespace()
                 .collect::<Vec<_>>()
                 .join(" ")
-                .contains("Saved to Drafts")
+                .contains("已存入「草稿」")
         })
         .expect("a failed inline send is kept as a draft");
     // The on-disk state a failed `/feedback <report>` send leaves behind: one draft, no type.
@@ -1109,10 +1109,7 @@ pub(crate) fn drive_draft_send(
         .expect("the loaded predraft shows its unset Type row");
     harness.inject_keys(b"\r").expect("send the typeless draft");
     harness
-        .wait_for_text(
-            "Choose a type before sending this draft.",
-            Duration::from_secs(15),
-        )
+        .wait_for_text("发送前请先选择类型。", Duration::from_secs(15))
         .expect("a typeless draft is refused in the modal");
     harness.inject_keys(b"\t").expect("focus the Type row");
     harness.inject_keys(keys::RIGHT).expect("cycle Type");

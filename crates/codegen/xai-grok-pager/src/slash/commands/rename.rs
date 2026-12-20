@@ -42,7 +42,7 @@ impl SlashCommand for RenameCommand {
 
     fn run(&self, ctx: &mut CommandExecCtx, args: &str) -> CommandResult {
         if ctx.session_id.is_none() {
-            return CommandResult::Error("No active session".to_string());
+            return CommandResult::Error("暂无活动会话".to_string());
         }
 
         // Strip so `/rename --auto<BEL>` is still the reserved verb, not a literal title
@@ -269,7 +269,7 @@ mod tests {
         let mut ctx = exec_ctx(&models, None);
         assert!(matches!(
             RenameCommand.run(&mut ctx, "Title"),
-            CommandResult::Error(msg) if msg.contains("No active session")
+            CommandResult::Error(msg) if msg.contains("暂无活动会话")
         ));
         let sid = agent_client_protocol::SessionId::new("s");
         let mut ctx = exec_ctx(&models, Some(&sid));
@@ -351,7 +351,7 @@ mod tests {
         let mut no_session = exec_ctx(&models, None);
         assert!(matches!(
             RenameCommand.run(&mut no_session, "--auto"),
-            CommandResult::Error(msg) if msg.contains("No active session")
+            CommandResult::Error(msg) if msg.contains("暂无活动会话")
         ));
     }
 

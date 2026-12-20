@@ -3058,7 +3058,7 @@ fn dispatch_cycle_mode_pre_session_cycles_locally() {
     assert!(!agent.session.is_yolo());
     assert_eq!(agent.plan_mode_pending, Some(false));
 }
-/// No-session bail-out: when the active agent has no ACP session, the setter toasts "No active session" and returns empty effects.
+/// No-session bail-out: when the active agent has no ACP session, the setter toasts 「暂无活动会话」 and returns empty effects.
 /// Pins the safety contract that we never dispatch a mode change to a non-existent session.
 #[test]
 fn set_plan_mode_no_session_toasts_and_bails() {
@@ -3074,7 +3074,7 @@ fn set_plan_mode_no_session_toasts_and_bails() {
     );
     let toast = read_toast(&app);
     assert!(
-        toast.contains("No active session"),
+        toast.contains("暂无活动会话"),
         "bail-out must surface the reason to the user: {toast}",
     );
     let agent = app.agents.get(&AgentId(0)).unwrap();

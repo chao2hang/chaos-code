@@ -1449,9 +1449,8 @@ pub(super) fn handle_session_notification_with_origin(
                     fetch: modal.next_skills_fetch(),
                 }),
                 None => {
-                    modal.skills_data = crate::views::extensions_modal::TabDataState::Error(
-                        "No active session".into(),
-                    );
+                    modal.skills_data =
+                        crate::views::extensions_modal::TabDataState::Error("暂无活动会话".into());
                 }
             }
         } else {

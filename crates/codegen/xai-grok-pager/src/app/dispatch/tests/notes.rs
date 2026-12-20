@@ -520,7 +520,7 @@ fn btw_no_session_feedback_is_mode_specific() {
         .is_empty()
     );
     assert!(test_agent(&minimal, id).toast.is_none());
-    assert!(last_system_text(&minimal, id).contains("No active session"));
+    assert!(last_system_text(&minimal, id).contains("暂无活动会话"));
     let mut fullscreen = test_app_with_agent();
     fullscreen.agents.get_mut(&id).unwrap().session.session_id = None;
     assert!(
@@ -538,7 +538,7 @@ fn btw_no_session_feedback_is_mode_specific() {
             .toast
             .as_ref()
             .map(|(text, _)| text.as_str()),
-        Some("No active session")
+        Some("暂无活动会话")
     );
     assert_eq!(agent_ref(&fullscreen, id).scrollback.len(), 0);
 }
@@ -679,7 +679,7 @@ fn feedback_failed_keeps_the_report_as_a_draft_and_spares_the_composer() {
     let _ = std::fs::remove_dir_all(&session_dir);
     let notice = last_system_text(&app, id);
     assert_eq!(
-        "Couldn't send feedback: disabled. Saved to Drafts (its 2 images were dropped); open `/feedback` to retry.",
+        "无法发送反馈：disabled。已存入「草稿」（其 2 张图片已丢弃）；可打开 /feedback 重试。",
         notice
     );
     let drafts = drafts.expect("drafts readable");
@@ -715,7 +715,7 @@ fn inline_feedback_without_a_session_keeps_the_report_in_the_notice() {
         "nothing to send without a session: {effects:?}"
     );
     assert_eq!(
-        "No active session. Not sent (its image was dropped): long report",
+        "暂无活动会话。未发送（其图片已丢弃）：long report",
         last_system_text(&app, id)
     );
     assert!(test_agent(&app, id).session.pending_prompts.is_empty());
@@ -1378,7 +1378,7 @@ fn feedback_modal_submit_closes_immediately_and_failure_keeps_a_draft() {
         "a failed POST must not resurrect the closed modal"
     );
     assert_eq!(
-        "Couldn't send feedback: offline. Saved to Drafts; open `/feedback` to retry.",
+        "无法发送反馈：offline。已存入「草稿」；可打开 /feedback 重试。",
         last_system_text(&app, AgentId(0))
     );
     let drafts = drafts.expect("drafts readable");
@@ -1712,7 +1712,7 @@ fn stale_feedback_modal_completion_leaves_a_later_modal_alone() {
         .expect("the later modal must survive the earlier report's completions");
     assert_eq!(modal.text(), "second report");
     assert!(
-        last_system_text(&app, AgentId(0)).contains("Couldn't send feedback"),
+        last_system_text(&app, AgentId(0)).contains("无法发送反馈"),
         "the committed report's failure is surfaced in the transcript, not the later modal"
     );
 }
@@ -1742,8 +1742,8 @@ fn draft_update_completion_routes_its_outcome_to_the_open_modal() {
         FeedbackDraftRequest, FeedbackModalState, OpenFeedbackModal,
     };
     for (result, expected) in [
-        (Ok(()), "was saved"),
-        (Err("store unavailable".to_owned()), "could not be saved"),
+        (Ok(()), "已存回草稿"),
+        (Err("store unavailable".to_owned()), "无法存回草稿"),
     ] {
         let mut app = test_app_with_agent();
         let mut modal = FeedbackModalState::new(OpenFeedbackModal {
@@ -1827,7 +1827,7 @@ fn displaced_draft_send_outcome_is_reported_in_scrollback() {
         }),
         &mut app,
     );
-    assert!(last_system_text(&app, AgentId(0)).contains("do not resend"));
+    assert!(last_system_text(&app, AgentId(0)).contains("勿重发"));
 }
 /// A mandatory ACP question evicts the open modal via the production handler: the draft is dropped
 /// with a visible notice, the question installs, and the stashed main draft is untouched.
@@ -2311,7 +2311,7 @@ fn trace_post_failure_yields_zero_uploads() {
         agent_ref(&app, AgentId(0)).feedback_modal.is_none(),
         "the failure surfaces in the transcript, not a resurrected modal"
     );
-    assert!(last_system_text(&app, AgentId(0)).contains("Couldn't send feedback"));
+    assert!(last_system_text(&app, AgentId(0)).contains("无法发送反馈"));
     let effects = dispatch(
         Action::TaskComplete(TaskResult::FeedbackComplete {
             agent_id: AgentId(0),

@@ -211,10 +211,7 @@ fn dispatch_new_session_opens_question_modal_in_git_repo() {
         "modal must offer exactly 4 options (Yes/No/Always/Never)"
     );
     let labels: Vec<&str> = question.options.iter().map(|o| o.label.as_str()).collect();
-    assert_eq!(
-        labels,
-        vec!["Yes", "No", "Always worktree", "Never worktree"]
-    );
+    assert_eq!(labels, vec!["是", "否", "总是用工作树", "从不用工作树"]);
 }
 #[test]
 fn dispatch_new_session_skips_modal_in_non_git_repo() {

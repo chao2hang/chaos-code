@@ -47,7 +47,7 @@ impl SlashCommand for ContextWindowCommand {
 
         // A switch queued before the session starts does not carry the window
         if ctx.session_id.is_none() {
-            return CommandResult::Error("No active session yet; retry once it starts".into());
+            return CommandResult::Error("暂无活动会话；会话开始后请重试".into());
         }
 
         let options = ctx.models.context_window_options();

@@ -139,12 +139,12 @@ fn spawn_settled_session(content: &ContentController, project: &Path) -> PtyHarn
 
 /// Type `/rename <title>` paced (bulk injection coalesces into a paste right after a turn), submit it, and wait for the durable-write ack.
 /// The border title itself renders from the optimistic local `display_name`.
-/// The "Session renamed to" block only lands after the shell's locked `summary.json` write round-trips.
+/// The "会话已重命名为" block only lands after the shell's locked `summary.json` write round-trips.
 fn submit_rename(harness: &mut PtyHarness, title: &str) {
     inject_keys_paced(harness, format!("/rename {title}").as_bytes());
     harness.inject_keys(b"\r").expect("submit /rename");
     harness
-        .wait_for_text("Session renamed to", Duration::from_secs(15))
+        .wait_for_text("会话已重命名为", Duration::from_secs(15))
         .expect("rename durable-write ack");
 }
 

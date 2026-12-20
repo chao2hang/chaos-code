@@ -1448,7 +1448,7 @@ fn dispatch_rename_session_strips_controls_before_display_name_and_effect() {
         "control-only title must not paint a blank/dirty display_name"
     );
     assert!(
-        last_system_text(&app, AgentId(0)).contains("title must not be blank"),
+        last_system_text(&app, AgentId(0)).contains("标题不能为空"),
         "control-only title must surface the same failed-rename system block"
     );
 }

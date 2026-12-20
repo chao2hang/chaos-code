@@ -18,7 +18,7 @@ impl SlashCommand for EditPromptCommand {
 
     fn run(&self, ctx: &mut CommandExecCtx, _args: &str) -> CommandResult {
         if ctx.session_id.is_none() {
-            return CommandResult::Error("No active session".to_owned());
+            return CommandResult::Error("暂无活动会话".to_owned());
         }
         CommandResult::Action(Action::EditPromptExternal)
     }
@@ -80,7 +80,7 @@ mod tests {
                 ),
                 "",
             ),
-            CommandResult::Error(message) if message.contains("No active session")
+            CommandResult::Error(message) if message.contains("暂无活动会话")
         ));
     }
 }

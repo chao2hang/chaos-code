@@ -22,7 +22,7 @@ impl SlashCommand for TranscriptCommand {
 
     fn run(&self, ctx: &mut CommandExecCtx, _args: &str) -> CommandResult {
         if ctx.session_id.is_none() {
-            return CommandResult::Error("No active session to view".to_string());
+            return CommandResult::Error("暂无活动会话可查看".to_string());
         }
         CommandResult::Action(Action::OpenTranscriptPager)
     }
@@ -59,7 +59,7 @@ mod tests {
             pager_state: PagerLocalSnapshot::default(),
         };
         match TranscriptCommand.run(&mut ctx, "") {
-            CommandResult::Error(msg) => assert!(msg.contains("No active session")),
+            CommandResult::Error(msg) => assert!(msg.contains("暂无活动会话")),
             other => panic!("expected Error, got {other:?}"),
         }
     }

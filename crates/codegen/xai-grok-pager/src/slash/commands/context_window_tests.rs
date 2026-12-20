@@ -100,7 +100,7 @@ fn missing_model_or_session_errors() {
 
     assert!(matches!(
         ContextWindowCommand.run(&mut ctx, "256k"),
-        CommandResult::Error(msg) if msg.contains("No active session")
+        CommandResult::Error(msg) if msg.contains("暂无活动会话")
     ));
 }
 

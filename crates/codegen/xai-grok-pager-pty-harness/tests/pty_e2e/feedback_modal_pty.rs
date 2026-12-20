@@ -18,7 +18,7 @@ const USER_FEEDBACK_EVENT: &str = "grok-shell-user_feedback";
 
 const EMPTY_SUBMIT_SENTINEL: &str = "发送前请添加反馈文本或图片";
 const THANKS_SENTINEL: &str = "感谢反馈";
-const SEND_FAILED_SENTINEL: &str = "Couldn't send feedback";
+const SEND_FAILED_SENTINEL: &str = "无法发送反馈";
 /// Generic trace-step copy: the slash route supplies no `FeedbackType`.
 const TRACE_PROMPT_SENTINEL: &str = "随反馈附上本会话记录";
 const TRACE_SEND_CHOICE: &str = "随本次反馈发送本会话记录";

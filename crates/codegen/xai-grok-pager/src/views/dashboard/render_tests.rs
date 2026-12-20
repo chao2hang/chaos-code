@@ -3459,7 +3459,7 @@ fn render_location_picker_truncates_path_not_label() {
     );
 }
 
-/// The path input echoes what the user types, even when it matches no candidate (the list then shows "No matches").
+/// The path input echoes what the user types, even when it matches no candidate (the list then shows its 无匹配 state).
 #[test]
 fn render_location_picker_echoes_typed_path() {
     let theme = Theme::current();

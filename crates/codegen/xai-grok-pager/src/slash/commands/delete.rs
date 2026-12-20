@@ -15,7 +15,7 @@ impl SlashCommand for DeleteCommand {
 
     fn run(&self, ctx: &mut CommandExecCtx, _args: &str) -> CommandResult {
         if ctx.session_id.is_none() {
-            return CommandResult::Error("No active session to delete".into());
+            return CommandResult::Error("暂无活动会话可删除".into());
         }
         CommandResult::Action(Action::DeleteCurrentSession)
     }

@@ -654,9 +654,9 @@ pub(in crate::app::dispatch) fn dispatch_toggle_vim_mode(app: &mut AppView) -> V
     set_vim_mode_inner(app, enabled);
     refresh_open_settings_modals(app);
     let msg = if enabled {
-        "Vim mode: on"
+        "Vim 模式：开"
     } else {
-        "Vim mode: off"
+        "Vim 模式：关"
     };
     tracing::info!(vim_mode = enabled, "Vim mode toggled");
     match app.active_view {

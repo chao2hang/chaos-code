@@ -87,13 +87,13 @@ pub(in crate::app::dispatch) fn dispatch_project_selected(
     let mut effects = Vec::new();
     if disable_picker {
         app.project_picker_disabled = true;
-        app.show_toast("Won't ask about project directory again (reset in config.toml)");
+        app.show_toast("不再询问项目目录（可在 config.toml 重置）");
         effects.push(Effect::PersistProjectPickerDisabled { disabled: true });
     }
     let path = if path.is_dir() {
         path
     } else {
-        app.show_toast("Directory not found, continuing in current directory");
+        app.show_toast("目录不存在，继续使用当前目录");
         app.cwd.clone()
     };
     app.cwd = path.clone();
@@ -110,7 +110,7 @@ pub(in crate::app::dispatch) fn dispatch_project_selected(
         let changed = agent.session.cwd != path;
         agent.session.cwd = path.clone();
         if changed {
-            agent.show_toast(&format!("Updated working directory to {}", path.display()));
+            agent.show_toast(&format!("工作目录已更新为 {}", path.display()));
         }
     }
     if let Some(agent) = app.agents.get_mut(&id) {
@@ -172,12 +172,12 @@ pub(in crate::app::dispatch) fn dispatch_fork(
         .map(|a| (a.session.session_id.is_some(), a.current_branch.is_some()))
         .unwrap_or((false, false));
     if !has_session {
-        app.show_toast("Cannot fork: session is still being created");
+        app.show_toast("无法派生：会话仍在创建中");
         return vec![];
     }
     match args.worktree_override {
         Some(true) if !in_git_repo => {
-            app.show_toast("Cannot create worktree: not in a git repository");
+            app.show_toast("无法创建工作树：不在 git 仓库中");
             vec![]
         }
         Some(worktree) => dispatch_fork_resolved(app, worktree, args.directive),
@@ -213,14 +213,14 @@ pub(super) fn worktree_persist_options()
     use xai_grok_tools::implementations::grok_build::ask_user_question::QuestionOption;
     [
         QuestionOption {
-            label: "Always worktree".into(),
-            description: "Use worktree and stop asking (reset in config.toml)".into(),
+            label: "总是用工作树".into(),
+            description: "使用工作树并不再询问（可在 config.toml 重置）".into(),
             preview: None,
             id: None,
         },
         QuestionOption {
-            label: "Never worktree".into(),
-            description: "Skip worktree and stop asking (reset in config.toml)".into(),
+            label: "从不用工作树".into(),
+            description: "跳过工作树并不再询问（可在 config.toml 重置）".into(),
             preview: None,
             id: None,
         },
@@ -240,26 +240,26 @@ fn open_fork_question(app: &mut AppView, directive: Option<String>) -> Vec<Effec
         return vec![];
     };
     if agent.question_view.is_some() {
-        app.show_toast("Finish answering the current question first");
+        app.show_toast("请先回答当前问题");
         return vec![];
     }
     let mut options = vec![
         QuestionOption {
-            label: "Yes".into(),
-            description: "Fork in a new isolated git worktree".into(),
+            label: "是".into(),
+            description: "在新的隔离 git 工作树中派生".into(),
             preview: None,
             id: None,
         },
         QuestionOption {
-            label: "No".into(),
-            description: "Fork in the current cwd".into(),
+            label: "否".into(),
+            description: "在当前工作目录中派生".into(),
             preview: None,
             id: None,
         },
     ];
     options.extend(worktree_persist_options());
     let question = Question {
-        question: "Run this fork in an isolated git worktree?".into(),
+        question: "在隔离的 git 工作树中运行本次派生？".into(),
         id: None,
         options,
         multi_select: Some(false),
@@ -291,7 +291,7 @@ pub(in crate::app::dispatch) fn dispatch_fork_resolved(
         return vec![];
     };
     let Some(parent_session_id) = parent.session.session_id.clone() else {
-        app.show_toast("Cannot fork: session not yet created");
+        app.show_toast("无法派生：会话尚未创建");
         return vec![];
     };
     let parent_cwd = parent.session.cwd.clone();
@@ -343,7 +343,7 @@ pub(in crate::app::dispatch) fn dispatch_fork_resolved(
         if worktree {
             agent
                 .scrollback
-                .push_block(RenderBlock::system("Creating worktree\u{2026}".to_string()));
+                .push_block(RenderBlock::system("正在创建工作树\u{2026}".to_string()));
         }
         agent.pending_first_prompt = directive;
     }

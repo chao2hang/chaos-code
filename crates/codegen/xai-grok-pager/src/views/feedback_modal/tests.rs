@@ -1056,14 +1056,8 @@ fn draft_load_is_invalidated_by_write_edits_or_submit_unknown() {
 #[test]
 fn terminal_draft_outcomes_leave_trace_step_for_visible_warning() {
     for (terminal, warning) in [
-        (
-            DraftSubmitTerminal::CleanupFailed,
-            "stored draft could not be deleted",
-        ),
-        (
-            DraftSubmitTerminal::OutcomeUnknown,
-            "remote outcome is unknown",
-        ),
+        (DraftSubmitTerminal::CleanupFailed, "已存的草稿无法删除"),
+        (DraftSubmitTerminal::OutcomeUnknown, "远端结果未知"),
     ] {
         let mut modal = open_with_text("stored feedback");
         modal.begin_trace_step();
@@ -1108,21 +1102,21 @@ fn mark_draft_submit_unknown_queues_an_update_only_for_a_loaded_draft() {
     // Only the persistence claim is pinned, not the rest of the banner wording.
     let pending = modal.error_text().expect("unknown-outcome banner");
     assert!(
-        !pending.contains("was saved"),
+        !pending.contains("已存回草稿"),
         "no persistence claim before the update completes"
     );
     modal.apply_draft_update_complete(&update, None);
     assert!(
         modal
             .error_text()
-            .is_some_and(|text| text.contains("was saved")),
+            .is_some_and(|text| text.contains("已存回草稿")),
         "a successful update may then claim the draft was saved"
     );
     modal.apply_draft_update_complete(&update, Some("store unavailable"));
     assert!(
         modal
             .error_text()
-            .is_some_and(|text| text.contains("could not be saved")),
+            .is_some_and(|text| text.contains("无法存回草稿")),
         "a failed update retracts the persistence claim"
     );
     assert_eq!(

@@ -16,7 +16,7 @@ impl SlashCommand for SessionInfoCommand {
 
     fn run(&self, ctx: &mut CommandExecCtx, _args: &str) -> CommandResult {
         if ctx.session_id.is_none() {
-            return CommandResult::Error("No active session".to_string());
+            return CommandResult::Error("暂无活动会话".to_string());
         }
 
         CommandResult::Action(Action::ShowSessionInfo)

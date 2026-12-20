@@ -19,18 +19,18 @@ impl AgentView {
     /// `None` means nothing on this view owns input ahead of the modal; the dispatcher still checks session and screen mode.
     pub(crate) fn feedback_modal_open_blocker(&self) -> Option<&'static str> {
         if self.feedback_modal.is_some() {
-            Some("The feedback form is already open")
+            Some("反馈表单已打开")
         } else if self.active_subagent.is_some() {
             // A fullscreen subagent view hides everything behind it, so the modal would render nowhere while swallowing every key.
-            Some("Close the subagent view before sending feedback")
+            Some("先关闭子 Agent 视图再发送反馈")
         } else if self.question_view.is_some() {
-            Some("Finish answering the current question first")
+            Some("请先回答当前问题")
         } else if !self.no_input_overlay_pending()
             || self.modal_owns_input()
             || self.key_owner() != super::KeyOwner::Pane
         {
             // A permission, plan approval, cancel prompt, peer modal, or viewer owns input, even parked in the scrollback.
-            Some("Close or answer what's open before sending feedback")
+            Some("先关闭或回答当前打开的内容再发送反馈")
         } else {
             None
         }
@@ -1070,12 +1070,12 @@ impl AgentView {
             }
             McpSetupOutcome::Submit => {
                 let Some(values) = setup.values() else {
-                    setup.error = Some("Select an option".to_string());
+                    setup.error = Some("请选择一个选项".to_string());
                     return InputOutcome::Changed;
                 };
                 let server_name = setup.server_name.clone();
                 state.mcp_setup = None;
-                state.pending_action = Some(format!("Authenticating {server_name}..."));
+                state.pending_action = Some(format!("正在认证 {server_name}…"));
                 state.pending_entry_index = None;
                 InputOutcome::Action(Action::McpSetupSubmit {
                     server_name,
@@ -1696,13 +1696,13 @@ impl AgentView {
                     state.modal_message = None;
                     if matches!(hooks_action, xai_hooks_plugins_types::HooksAction::Reload) {
                         // Reload rebuilds the entire plugin registry; show tab-level "Loading..." instead of a single-entry badge
-                        state.pending_action = Some("Reloading...".into());
+                        state.pending_action = Some("正在重载…".into());
                         state.pending_entry_index = None;
                         state.hooks_data = TabDataState::Loading;
                         state.plugins_data = TabDataState::Loading;
                         state.marketplace_data = TabDataState::Loading;
                     } else {
-                        state.pending_action = Some("Processing...".into());
+                        state.pending_action = Some("正在处理…".into());
                         state.pending_entry_index = Some(state.picker_state.selected);
                     }
                 }
@@ -1717,7 +1717,7 @@ impl AgentView {
                         xai_hooks_plugins_types::PluginsAction::Reload
                     ) {
                         // Reload rebuilds the entire plugin registry; show tab-level "Loading..." instead of a single-entry badge
-                        state.pending_action = Some("Reloading...".into());
+                        state.pending_action = Some("正在重载…".into());
                         state.pending_entry_index = None;
                         state.plugins_data = TabDataState::Loading;
                         state.marketplace_data = TabDataState::Loading;
@@ -1729,9 +1729,9 @@ impl AgentView {
                             plugins_action,
                             xai_hooks_plugins_types::PluginsAction::Update { .. }
                         ) {
-                            "Updating..."
+                            "正在更新…"
                         } else {
-                            "Processing..."
+                            "正在处理…"
                         };
                         state.pending_action = Some(label.into());
                         state.pending_entry_index = Some(state.picker_state.selected);
@@ -1766,7 +1766,7 @@ impl AgentView {
                         {
                             return InputOutcome::Unchanged;
                         }
-                        state.pending_action = Some("authenticating...".into());
+                        state.pending_action = Some("正在认证…".into());
                         state.pending_entry_index = Some(sel);
                         return InputOutcome::Action(Action::McpAuthTrigger {
                             server_name: server.name.clone(),
@@ -1963,7 +1963,7 @@ impl AgentView {
                     .selected_data_index()
                     .and_then(|idx| data.hooks.get(idx))
                 else {
-                    state.post_select_row_hint("hook", ActionVerb::EnableDisable);
+                    state.post_select_row_hint("钩子", ActionVerb::EnableDisable);
                     return InputOutcome::Changed;
                 };
                 let source = &hook.source_dir;
@@ -2018,7 +2018,7 @@ impl AgentView {
                 };
                 let Some(skill) = state.selected_data_index().and_then(|idx| skills.get(idx))
                 else {
-                    state.post_select_row_hint("skill", ActionVerb::EnableDisable);
+                    state.post_select_row_hint("技能", ActionVerb::EnableDisable);
                     return InputOutcome::Changed;
                 };
                 let skill_name = skill.name.clone();
@@ -2210,7 +2210,7 @@ impl AgentView {
             }
             ButtonAction::InstallSelectedMarketplacePlugin => self
                 .execute_selected_marketplace_plugin_action(
-                    "Installing...",
+                    "正在安装…",
                     ActionVerb::Install,
                     |plugin| xai_hooks_plugins_types::MarketplaceAction::Install {
                         source_url_or_path: plugin.source_url_or_path,
@@ -2219,7 +2219,7 @@ impl AgentView {
                 ),
             ButtonAction::UpdateSelectedMarketplacePlugin => self
                 .execute_selected_marketplace_plugin_action(
-                    "Updating...",
+                    "正在更新…",
                     ActionVerb::Update,
                     |plugin| xai_hooks_plugins_types::MarketplaceAction::Update {
                         source_url_or_path: plugin.source_url_or_path,
@@ -2365,7 +2365,7 @@ impl AgentView {
             None => {
                 // A source whose scan failed or found nothing has no plugin row to point at
                 if !source.plugins.is_empty() {
-                    state.post_select_row_hint("plugin", verb);
+                    state.post_select_row_hint("插件", verb);
                 }
                 None
             }
@@ -2386,7 +2386,7 @@ impl AgentView {
         let (source_index, plugin_index) =
             state.resolve_marketplace_selection(&response.sources)?;
         if plugin_index.is_some() {
-            state.post_select_row_hint("source", verb);
+            state.post_select_row_hint("源", verb);
             return None;
         }
         let source = response.sources.get(source_index)?;
@@ -2413,7 +2413,7 @@ impl AgentView {
                 enabled: plugin.enabled,
             });
         if plugin.is_none() {
-            state.post_select_row_hint("plugin", verb);
+            state.post_select_row_hint("插件", verb);
         }
         plugin
     }
@@ -2515,7 +2515,7 @@ mod marketplace_modal_action_tests {
             .extensions_modal
             .as_ref()
             .expect("modal should remain open");
-        assert_eq!(state.pending_action.as_deref(), Some("Updating..."));
+        assert_eq!(state.pending_action.as_deref(), Some("正在更新…"));
         assert_eq!(state.pending_entry_index, Some(1));
     }
 
@@ -2671,7 +2671,7 @@ mod extensions_action_target_tests {
             other => panic!("expected marketplace install dispatch, got {other:?}"),
         }
         let state = agent.extensions_modal.as_ref().unwrap();
-        assert_eq!(state.pending_action.as_deref(), Some("Installing..."));
+        assert_eq!(state.pending_action.as_deref(), Some("正在安装…"));
         assert_eq!(state.picker_state.query(), "");
     }
 
@@ -2699,7 +2699,7 @@ mod extensions_action_target_tests {
         assert_eq!(
             state.modal_message,
             Some(crate::views::extensions_modal::ModalMessage::Info(
-                "Select a source row to remove source.".to_string()
+                "选择要移除源的源行。".to_string()
             ))
         );
         assert_eq!(state.picker_state.query(), "");
@@ -2709,7 +2709,7 @@ mod extensions_action_target_tests {
     /// so a press posts the row hint naming the action instead of a silent no-op.
     #[test]
     fn marketplace_source_row_plugin_actions_prompt_for_plugin_row() {
-        for (key_char, verb) in [('i', "install"), ('u', "update"), ('d', "uninstall")] {
+        for (key_char, verb) in [('i', "安装"), ('u', "更新"), ('d', "卸载")] {
             let mut agent = marketplace_modal_agent();
             // Selection starts on the source header row.
             let outcome = press(&mut agent, KeyCode::Char(key_char));
@@ -2721,7 +2721,7 @@ mod extensions_action_target_tests {
             assert_eq!(
                 state.modal_message,
                 Some(crate::views::extensions_modal::ModalMessage::Info(format!(
-                    "Select a plugin row to {verb}."
+                    "选择要{verb}的插件行。"
                 ))),
                 "{key_char}: expected explicit feedback naming the action"
             );
@@ -2783,7 +2783,7 @@ mod extensions_action_target_tests {
             other => panic!("expected plugins update dispatch, got {other:?}"),
         }
         let state = agent.extensions_modal.as_ref().unwrap();
-        assert_eq!(state.pending_action.as_deref(), Some("Updating..."));
+        assert_eq!(state.pending_action.as_deref(), Some("正在更新…"));
     }
 
     /// A boundary Down leaves the tab bar focused with the row still selected; action keys
@@ -2941,7 +2941,7 @@ mod extensions_action_target_tests {
     /// hint naming the action instead of guessing a plugin, and never touches the search field.
     #[test]
     fn plugins_group_header_row_actions_prompt_for_plugin_row() {
-        for (key_char, verb) in [(' ', "enable/disable"), ('u', "update"), ('x', "uninstall")] {
+        for (key_char, verb) in [(' ', "启用/禁用"), ('u', "更新"), ('x', "卸载")] {
             let mut agent = plugins_modal_agent();
             // Selection starts on the group header (first selectable row).
             let outcome = press(&mut agent, KeyCode::Char(key_char));
@@ -2953,7 +2953,7 @@ mod extensions_action_target_tests {
             assert_eq!(
                 state.modal_message,
                 Some(crate::views::extensions_modal::ModalMessage::Info(format!(
-                    "Select a plugin row to {verb}."
+                    "选择要{verb}的插件行。"
                 ))),
                 "{key_char:?}"
             );
@@ -2982,7 +2982,7 @@ mod extensions_action_target_tests {
             .into(),
         );
 
-        for (noun, modal) in [("hook", hooks), ("skill", skills)] {
+        for (noun, modal) in [("钩子", hooks), ("技能", skills)] {
             let mut agent = pipeline_agent(modal);
             assert_eq!(
                 agent
@@ -3002,7 +3002,7 @@ mod extensions_action_target_tests {
             assert_eq!(
                 state.modal_message,
                 Some(crate::views::extensions_modal::ModalMessage::Info(format!(
-                    "Select a {noun} row to enable/disable."
+                    "选择要启用/禁用的{noun}行。"
                 ))),
                 "{noun}"
             );
@@ -3125,7 +3125,7 @@ mod extensions_action_target_tests {
             other => panic!("expected plugins update action, got {other:?}"),
         }
         let state = agent.extensions_modal.as_ref().expect("modal stays open");
-        assert_eq!(state.pending_action.as_deref(), Some("Updating..."));
+        assert_eq!(state.pending_action.as_deref(), Some("正在更新…"));
         assert_eq!(state.pending_entry_index, Some(0));
     }
 
@@ -3161,7 +3161,7 @@ mod extensions_action_target_tests {
                 other => panic!("enabled={enabled}: expected plugins toggle, got {other:?}"),
             }
             let state = agent.extensions_modal.as_ref().expect("modal stays open");
-            assert_eq!(state.pending_action.as_deref(), Some("Processing..."));
+            assert_eq!(state.pending_action.as_deref(), Some("正在处理…"));
             assert_eq!(state.pending_entry_index, Some(1));
             assert_eq!(state.modal_message, None);
         }
@@ -3548,7 +3548,7 @@ mod extensions_action_target_tests {
                 ),
             };
             let state = agent.extensions_modal.as_ref().expect("modal stays open");
-            assert_eq!(state.pending_action.as_deref(), Some("Processing..."));
+            assert_eq!(state.pending_action.as_deref(), Some("正在处理…"));
             assert_eq!(state.pending_entry_index, Some(1));
             assert_eq!(state.modal_message, None);
             action

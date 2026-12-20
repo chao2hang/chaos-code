@@ -49,7 +49,7 @@ pub fn section_label(section: &McpSectionId, count: usize) -> String {
     match section {
         // Chaos is BYOK: managed MCP is local/config-managed, not grok.com.
         McpSectionId::Managed => format!("托管 MCP ({count})"),
-        McpSectionId::Plugin(name) => format!("插件: {name} ({count})"),
+        McpSectionId::Plugin(name) => format!("插件：{name} ({count})"),
         McpSectionId::Local => format!("本地 ({count})"),
     }
 }
@@ -281,12 +281,12 @@ impl McpServerDisplayStatus {
     /// Short human label for the status.
     pub(crate) fn label(&self) -> &'static str {
         match self {
-            Self::Ready => "ready",
-            Self::NeedsAuth => "needs auth",
-            Self::SetupRequired => "setup required",
-            Self::Unavailable => "unavailable",
-            Self::Initializing => "initializing",
-            Self::BlockedByPolicy => "blocked by policy",
+            Self::Ready => "就绪",
+            Self::NeedsAuth => "需要认证",
+            Self::SetupRequired => "需要配置",
+            Self::Unavailable => "不可用",
+            Self::Initializing => "正在初始化",
+            Self::BlockedByPolicy => "已被策略阻止",
         }
     }
 }
@@ -508,7 +508,7 @@ mod tests {
             "blockedReason": "matches deniedMcpServers (/etc/grok/managed_config.toml)"
         }));
         assert_eq!(blocked.status, McpServerDisplayStatus::BlockedByPolicy);
-        assert_eq!(blocked.status.label(), "blocked by policy");
+        assert_eq!(blocked.status.label(), "已被策略阻止");
         assert!(!blocked.enabled);
         assert_eq!(
             blocked.blocked_reason.as_deref(),

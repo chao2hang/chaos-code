@@ -38,12 +38,12 @@ fn dump_screen(label: &str, harness: &PtyHarness) {
 }
 
 /// True when the screen shows the Space footer verb we asked for.
-/// `space enable` is a substring of the fallback `space enable/disable`, so a naive contains check passes while the hint is still the combined form.
+/// `space 启用` is a substring of the fallback `space 启用/禁用`, so a naive contains check passes while the hint is still the combined form.
 fn screen_has_space_verb(screen: &str, verb: &str) -> bool {
     match verb {
-        "enable/disable" => screen.contains("space enable/disable"),
-        "enable" => screen.contains("space enable") && !screen.contains("space enable/disable"),
-        "disable" => screen.contains("space disable"),
+        "启用/禁用" => screen.contains("space 启用/禁用"),
+        "启用" => screen.contains("space 启用") && !screen.contains("space 启用/禁用"),
+        "禁用" => screen.contains("space 禁用"),
         _ => screen.contains(&format!("space {verb}")),
     }
 }
@@ -78,13 +78,13 @@ async fn extensions_modal_copy_hints_pty() {
 
     harness.inject_keys(b"/plugins\r").expect("submit /plugins");
     harness
-        .wait_for_text("Plugins", Duration::from_secs(15))
+        .wait_for_text("插件", Duration::from_secs(15))
         .expect("extensions modal Plugins tab chrome");
 
     // Both fixture plugins share one source group, seeded collapsed on load.
     // Expand it (selection starts on the header row) so the rows are visible.
     harness
-        .wait_for_text("(2 plugins)", Duration::from_secs(20))
+        .wait_for_text("(2 个插件)", Duration::from_secs(20))
         .expect("plugin source group header");
     harness.inject_keys(b"l").expect("expand plugin group");
     harness
@@ -96,24 +96,24 @@ async fn extensions_modal_copy_hints_pty() {
 
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
-        if harness.contains_text("a install") {
+        if harness.contains_text("a 安装") {
             break;
         }
         harness.update(Duration::from_millis(150));
     }
     assert!(
-        harness.contains_text("a install"),
-        "Plugins tab must show `a install` (not `a add`)\nscreen:\n{}",
+        harness.contains_text("a 安装"),
+        "Plugins tab must show `a 安装` (not `a 添加`)\nscreen:\n{}",
         harness.screen_contents()
     );
     assert!(
-        !harness.contains_text("a add"),
-        "Plugins tab must not show legacy `a add`\nscreen:\n{}",
+        !harness.contains_text("a 添加"),
+        "Plugins tab must not show the Hooks-tab `a 添加`\nscreen:\n{}",
         harness.screen_contents()
     );
     assert!(
         !harness.contains_text("space toggle"),
-        "Plugins tab must not show legacy `space toggle`\nscreen:\n{}",
+        "Plugins tab must not show the unmapped wire verb `space toggle`\nscreen:\n{}",
         harness.screen_contents()
     );
 
@@ -131,11 +131,11 @@ async fn extensions_modal_copy_hints_pty() {
     // Search results keep the group header as row 0; step onto the plugin row.
     harness.inject_keys(b"j").expect("move to plugin row");
     harness.update(Duration::from_millis(200));
-    wait_for_space_verb(&mut harness, "enable");
-    dump_screen("plugins-tab disabled selected → space enable", &harness);
+    wait_for_space_verb(&mut harness, "启用");
+    dump_screen("plugins-tab disabled selected → space 启用", &harness);
     assert!(
-        harness.contains_text("a install"),
-        "install hint must remain with space enable\nscreen:\n{}",
+        harness.contains_text("a 安装"),
+        "install hint must remain with space 启用\nscreen:\n{}",
         harness.screen_contents()
     );
 
@@ -154,11 +154,11 @@ async fn extensions_modal_copy_hints_pty() {
     harness.update(Duration::from_millis(400));
     harness.inject_keys(b"j").expect("move to plugin row");
     harness.update(Duration::from_millis(200));
-    wait_for_space_verb(&mut harness, "disable");
-    dump_screen("plugins-tab enabled selected → space disable", &harness);
+    wait_for_space_verb(&mut harness, "禁用");
+    dump_screen("plugins-tab enabled selected → space 禁用", &harness);
     assert!(
-        harness.contains_text("a install"),
-        "install hint must remain with space disable\nscreen:\n{}",
+        harness.contains_text("a 安装"),
+        "install hint must remain with space 禁用\nscreen:\n{}",
         harness.screen_contents()
     );
 
@@ -174,9 +174,9 @@ async fn extensions_modal_copy_hints_pty() {
     harness.update(Duration::from_millis(300));
     harness.inject_keys(b"\r").expect("commit empty search");
     harness.update(Duration::from_millis(400));
-    wait_for_space_verb(&mut harness, "enable/disable");
+    wait_for_space_verb(&mut harness, "启用/禁用");
     dump_screen(
-        "plugins-tab no matching selection → space enable/disable",
+        "plugins-tab no matching selection → space 启用/禁用",
         &harness,
     );
 
