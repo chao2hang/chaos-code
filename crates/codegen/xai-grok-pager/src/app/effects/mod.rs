@@ -5454,7 +5454,7 @@ fn format_session_info(
     for field in session_info_fields(info, title, show_resolved_model) {
         out.push_str("  ");
         out.push_str(field.label);
-        out.push_str("：");
+        out.push('：');
         out.push_str(&field.value);
         out.push('\n');
         if field.label == "Shell 版本" {

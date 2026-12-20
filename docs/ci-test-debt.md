@@ -3492,6 +3492,24 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   workflows.rs「Workflow Runs」、mcp servers.rs:1256 非交互认证消息、
   ptyctl-cli「No active sessions」。
 
+- **Round 39 裁决（run 50570089840，65e9271ff＝批 4 首跑）：lint 腿红＋止血收案**。
+  rust test/pty smoke、docs、secret、npm、installer 各腿绿；rust fmt / clippy 红
+  在两条批 4 新码的 warn-by-default 级 lint：effects/mod.rs:5457 复制串构造器
+  push_str("：") 单字符字面量（single_char_add_str）→ push('：')（输出字节不
+  变）；usage_modal.rs:1223 find().expect() 已返回 usize 的冗余 as usize
+  （unnecessary_cast）去除——CI 仅报 :1223，同文本姊妹站点 :1356 一并清除。根
+  因裁决：权威验证回路缺口——WSL 验证脚本 clippy 腿跑裸命令且输出过滤只留
+  error/unused 行，风格/复杂度类警告全被吞，而 CI 实际命令为 cargo clippy
+  --workspace --all-targets --locked -- -D warnings；模板脚本 clippy 腿已改为
+  CI 逐字同款严格命令，批 5 收案起权威 clippy 与 CI 等价。教训入账：权威回路
+  的 lint 检查必须逐字复刻 CI 命令行（含 -D 与 --locked），自定义过滤即盲区。
+  platform tests 腿因 needs: [rust-lint, rust-test] 结构性 skipped，本轮无
+  windows/macos 证据，same-8 枚举顺延下一绿轮。止血随本条目提交（仅两文件三行
+  等价修复＋CHANGELOG，对端批 5 WIP 十二文件在外科式 add 之外）：WSL 严格
+  clippy 三 pager crate all-targets --locked -- -D warnings 零诊断（14m57s）、
+  fmt 净、pager lib 全量 10405/0（29.02s，与批 4 收案数字逐位一致）复验绿后推
+  送；round 40 承担复验。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

@@ -2,6 +2,15 @@
 
 ## 未发布
 
+### 修复：批 4 首跑 CI 两条 clippy 拒绝级 lint
+
+均为行为等价替换：session-info 复制串构造器的单字符 push_str("：")
+（single_char_add_str）改为 push('：')，输出字节不变；usage_modal 拖选命中测试
+中 find().expect() 已是 usize 的冗余 as usize（unnecessary_cast）去除（CI 所报
+:1223 与同文本姊妹站点 :1356 一并清除）。另：WSL 权威验证脚本 clippy 腿补齐与
+CI 逐字相同的 --all-targets --locked -- -D warnings 严格命令，风格类警告不再可
+能漏过本仓验证回路。
+
 ### 变更：界面文案本地化批 4——扩展面板、会话信息与近邻错误面
 
 扩展面板（extensions）全面中文化：技能/插件分组标签（项目/用户/插件：/内置/服务
