@@ -40,13 +40,13 @@ fn non_utf8_path_still_matches() {
 
 #[test]
 fn pinned_hand_off_forces_install_and_notes_ignored_channel() {
-    let expected = "Grok Build was installed with WinGet, so WinGet manages its updates.\n\
-        WinGet ships only the stable channel, so the alpha channel does not apply to this install.\n\
-        Quit all running Grok sessions (`grok leader kill` stops a background leader), then run:\n  \
+    let expected = "Chaos 是通过 WinGet 安装的，更新由 WinGet 管理。\n\
+        WinGet 只发布 stable 通道，因此 alpha 通道对本次安装不生效。\n\
+        请退出所有正在运行的 Chaos 会话（`chaos leader kill` 可停止后台 leader），然后运行：\n  \
         winget install --id xAI.GrokBuild -e --version 1.0.40 --force\n\
-        Use an administrator terminal if WinGet installed Grok for all users.\n\
-        New releases can take a few days to reach WinGet. \
-        If WinGet does not list the version yet, try again later.\n";
+        如果 WinGet 是为所有用户安装的，请使用管理员终端。\n\
+        新版本可能需要几天才会进入 WinGet。\
+        如果 WinGet 还没有列出该版本，请稍后再试。\n";
     assert_eq!(expected, hand_off_message(Target::Exact("1.0.40"), "alpha"));
 }
 
@@ -54,7 +54,7 @@ fn pinned_hand_off_forces_install_and_notes_ignored_channel() {
 fn stable_hand_off_upgrades_without_channel_note() {
     let message = hand_off_message(Target::Newest, "stable");
     assert!(
-        message.contains(UPGRADE_COMMAND) && !message.contains("only the stable channel"),
+        message.contains(UPGRADE_COMMAND) && !message.contains("只发布 stable 通道"),
         "{message}"
     );
 }

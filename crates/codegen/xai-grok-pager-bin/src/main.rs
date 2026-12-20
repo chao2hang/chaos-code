@@ -413,7 +413,7 @@ async fn run_leader_mgmt(args: LeaderMgmtArgs) -> Result<()> {
                     serde_json::to_string(&serde_json::Value::Array(payload))?
                 );
             } else if leaders.is_empty() {
-                println!("No leader candidates found.");
+                println!("未找到任何 leader 候选。");
             } else {
                 for d in &leaders {
                     print_leader_descriptor(d);
@@ -451,7 +451,7 @@ async fn run_leader_mgmt(args: LeaderMgmtArgs) -> Result<()> {
 async fn kill_leaders() -> Result<()> {
     let leaders = xai_grok_shell::leader::discover_leaders().await;
     if leaders.is_empty() {
-        eprintln!("No leader candidates found.");
+        eprintln!("未找到任何 leader 候选。");
         return Ok(());
     }
     let mut killed = 0u32;
@@ -473,17 +473,17 @@ async fn kill_leaders() -> Result<()> {
         }
         eprintln!("  Killing leader PID {pid}");
         if let Err(e) = xai_grok_shell::util::kill_process_by_pid(pid) {
-            eprintln!("  warning: failed to terminate PID {pid}: {e}");
+            eprintln!("  警告：终止 PID {pid} 失败：{e}");
             continue;
         }
         killed += 1;
     }
     if killed > 0 {
-        eprintln!("Killed {killed} leader process(es).");
+        eprintln!("已终止 {killed} 个 leader 进程。");
     } else if cleaned > 0 {
-        eprintln!("No live leader processes found (cleaned up {cleaned} stale lock(s)).");
+        eprintln!("未发现存活的 leader 进程（清理了 {cleaned} 个过期锁）。");
     } else {
-        eprintln!("No live leader processes found.");
+        eprintln!("未发现存活的 leader 进程。");
     }
     Ok(())
 }
@@ -557,7 +557,7 @@ fn leader_info_json(
 fn ensure_control_caps(reg: &LeaderRegistration) -> Result<&LeaderCapabilities> {
     reg.leader_capabilities
         .as_ref()
-        .ok_or_else(|| anyhow::anyhow!("Leader does not advertise capabilities (legacy version)"))
+        .ok_or_else(|| anyhow::anyhow!("Leader 未通告能力（旧版本）"))
 }
 /// Env override for the `grok workspace` gate: any truthy value enables the command locally, a falsy one disables it.
 /// Either way it bypasses the remote settings flag.
@@ -757,9 +757,9 @@ async fn spawn_and_connect_leader(
     use xai_grok_login::ensure_authenticated;
     xai_grok_shell::util::config::set_remote_campaigns_from_settings(remote_settings);
     let raw_config = xai_grok_shell::config::load_effective_config()
-        .map_err(|e| anyhow::anyhow!("Failed to load config: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("加载配置失败：{e}"))?;
     let agent_config = AgentConfig::new_from_toml_cfg(&raw_config)
-        .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
     let (use_leader, _) = resolve_use_leader(
         leader,
         no_leader,
@@ -781,7 +781,7 @@ async fn spawn_and_connect_leader(
         agent_config.login_device_flow,
         agent_config.endpoints.proxy_url(),
         false,
-        Some("No cached credentials found. Run `grok login` first."),
+        Some("未找到缓存凭据。请先运行 `chaos login`。"),
     )
     .await?;
     let env_urls = LeaderEnvUrls::from(&agent_config.grok_com_config);
@@ -802,7 +802,7 @@ async fn workspace_control(
     command: ControlCommand,
 ) -> Result<()> {
     let agent_config = xai_grok_shell::config::load_agent_config_disk_only()
-        .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
     let client = connect_leader_control(&agent_config, target, &WORKSPACE_DOOR).await?;
     ensure_workspace_caps(client.registration())?;
     let payload = client.send_control(command).await??;
@@ -818,9 +818,9 @@ async fn workspace_start(
 ) -> Result<()> {
     xai_grok_shell::util::config::set_remote_campaigns_from_settings(remote_settings.as_ref());
     let raw_config = xai_grok_shell::config::load_effective_config()
-        .map_err(|e| anyhow::anyhow!("Failed to load config: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("加载配置失败：{e}"))?;
     let agent_config = AgentConfig::new_from_toml_cfg(&raw_config)
-        .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+        .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
     let (use_leader, _) = resolve_use_leader(
         args.leader,
         args.no_leader,
@@ -905,25 +905,25 @@ fn render_workspace_payload(payload: &ControlPayload, json: bool) {
         return;
     }
     if state == "none" {
-        println!("Workspace exposure: not running (leader PID {pid})");
+        println!("工作区暴露：未运行（leader PID {pid}）");
         return;
     }
-    println!("Workspace exposure: {state}");
+    println!("工作区暴露：{state}");
     if let Some(url) = hub_url {
-        println!("  hub:      {url}");
+        println!("  hub：     {url}");
     }
     if let Some(dir) = cwd {
-        println!("  cwd:      {dir}");
+        println!("  cwd：     {dir}");
     }
-    println!("  uptime:   {}s", uptime_ms / 1000);
-    println!("  active:   {active_tool_calls} tool call(s)");
+    println!("  运行时间：{}s", uptime_ms / 1000);
+    println!("  活跃：    {active_tool_calls} 个工具调用");
     let session_list = if sessions.is_empty() {
         "-".to_string()
     } else {
         sessions.join(", ")
     };
-    println!("  sessions: {} ({session_list})", sessions.len());
-    println!("  leader:   PID {pid}");
+    println!("  会话：    {}（{session_list}）", sessions.len());
+    println!("  leader：  PID {pid}");
 }
 /// How to rebuild one session's `session/load` after a leader reconnect.
 #[derive(Default, Clone)]
@@ -2406,7 +2406,7 @@ async fn async_main(mut args: PagerArgs) -> Result<()> {
                 init_tracing_simple("cli");
                 let _otel_guard = xai_grok_telemetry::otel_layer::otel_guard();
                 let agent_config = xai_grok_shell::config::load_agent_config_disk_only()
-                    .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+                    .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
                 return xai_grok_pager::models::list_available_models(&agent_config).await;
             }
             Command::Clients { json } => {
@@ -2434,7 +2434,7 @@ async fn async_main(mut args: PagerArgs) -> Result<()> {
                 init_tracing_simple("cli");
                 let _otel_guard = xai_grok_telemetry::otel_layer::otel_guard();
                 let agent_config = xai_grok_shell::config::load_agent_config_disk_only()
-                    .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+                    .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
                 let result = xai_grok_pager::worktree_cmd::run(worktree_args, &agent_config).await;
                 return result;
             }
@@ -2452,7 +2452,7 @@ async fn async_main(mut args: PagerArgs) -> Result<()> {
                 init_tracing_simple("cli");
                 let _otel_guard = xai_grok_telemetry::otel_layer::otel_guard();
                 let agent_config = xai_grok_shell::config::load_agent_config_disk_only()
-                    .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+                    .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
                 return xai_grok_pager::sessions_cmd::run(sessions_args, &agent_config).await;
             }
             Command::Usage(usage_args) => {
@@ -2464,7 +2464,7 @@ async fn async_main(mut args: PagerArgs) -> Result<()> {
                 init_tracing_simple("cli");
                 let _otel_guard = xai_grok_telemetry::otel_layer::otel_guard();
                 let agent_config = xai_grok_shell::config::load_agent_config_disk_only()
-                    .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+                    .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
                 return xai_grok_pager::share_cmd::run(share_args, &agent_config).await;
             }
             Command::Export(export_args) => {
@@ -2475,7 +2475,7 @@ async fn async_main(mut args: PagerArgs) -> Result<()> {
                 init_tracing_simple("cli");
                 let _otel_guard = xai_grok_telemetry::otel_layer::otel_guard();
                 let mut agent_config = xai_grok_shell::config::load_agent_config_disk_only()
-                    .map_err(|e| anyhow::anyhow!("Failed to create agent config: {e}"))?;
+                    .map_err(|e| anyhow::anyhow!("创建 agent 配置失败：{e}"))?;
                 if !trace_args.local {
                     agent_config.remote_settings =
                         fetch_remote_settings(&agent_config.grok_com_config).await;

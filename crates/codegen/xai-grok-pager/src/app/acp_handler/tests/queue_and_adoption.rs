@@ -2403,7 +2403,7 @@
         match last_session_event(&agent.scrollback) {
             Some(SessionEvent::TurnFailed { error, .. }) => {
                 assert_eq!(
-                    error, "Request failed: boom. Try sending again.",
+                    error, "请求失败：boom。请重新发送。",
                     "agentResult must propagate into the formatted marker"
                 )
             }
@@ -2431,7 +2431,7 @@
         let agent = app.agents.get(&AgentId(0)).unwrap();
         match last_session_event(&agent.scrollback) {
             Some(SessionEvent::TurnFailed { error, .. }) => {
-                assert_eq!(error, "Response truncated: turn ended early")
+                assert_eq!(error, "响应被截断：turn ended early")
             }
             other => panic!("expected TurnFailed marker, got {other:?}"),
         }

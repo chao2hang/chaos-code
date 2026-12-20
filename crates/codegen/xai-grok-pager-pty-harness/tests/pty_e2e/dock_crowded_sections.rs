@@ -9,7 +9,7 @@ fn dock_top_row(screen: &str) -> u16 {
     let lines: Vec<&str> = screen.lines().collect();
     lines
         .iter()
-        .rposition(|line| line.contains("Tasks "))
+        .rposition(|line| line.contains("后台任务 "))
         .expect("dock section header") as u16
 }
 
@@ -98,7 +98,7 @@ async fn a_crowded_dock_keeps_every_header_inside_its_row_cap() {
         .wait_for_text("DOCK_CROWDED_SETTLED", Duration::from_secs(60))
         .expect("turn settled");
     harness
-        .wait_for_text("show ", Duration::from_secs(20))
+        .wait_for_text("再显示 ", Duration::from_secs(20))
         .expect("show-more row");
 
     let screen = harness.screen_contents();
@@ -108,15 +108,15 @@ async fn a_crowded_dock_keeps_every_header_inside_its_row_cap() {
         "the dock never paints more than its row cap\nscreen:\n{screen}"
     );
     assert!(
-        dock[0].contains(&format!("Tasks {TASKS}")),
+        dock[0].contains(&format!("后台任务 {TASKS}")),
         "the section header leads the dock\nscreen:\n{screen}"
     );
     let more_offset = dock
         .iter()
-        .position(|line| line.contains("show "))
+        .position(|line| line.contains("再显示 "))
         .unwrap_or_else(|| panic!("no show-more row\nscreen:\n{screen}"));
     assert!(
-        dock[more_offset].contains("more"),
+        dock[more_offset].contains("项"),
         "the rows that do not fit are summarized: {:?}",
         dock[more_offset]
     );

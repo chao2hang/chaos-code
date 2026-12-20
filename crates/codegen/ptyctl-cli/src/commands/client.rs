@@ -144,7 +144,7 @@ pub async fn resize(url: &str, size: &str) -> Result<()> {
         let body = resp.text().await.unwrap_or_default();
         anyhow::bail!("resize failed: {body}");
     }
-    println!("Resized to {cols}x{rows}");
+    println!("已调整为 {cols}x{rows}");
     Ok(())
 }
 
@@ -210,6 +210,6 @@ pub async fn stop(url: &str) -> Result<()> {
         let body = resp.text().await.unwrap_or_default();
         anyhow::bail!("stop failed: {body}");
     }
-    println!("Session stopped");
+    println!("会话已停止");
     Ok(())
 }

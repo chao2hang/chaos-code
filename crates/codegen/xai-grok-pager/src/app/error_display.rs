@@ -93,7 +93,7 @@ pub(crate) fn banner_message(headline: &str, detail: &str) -> String {
     if detail.is_empty() {
         headline.to_string()
     } else {
-        format!("{headline}: {detail}")
+        format!("{headline}：{detail}")
     }
 }
 
@@ -137,8 +137,8 @@ pub(crate) fn format_retry_activity_label(
 pub(crate) fn retry_clause(attempt: u32, max_retries: u32, style: RetryLabelStyle) -> String {
     // Longer headline plus U+2026 wraps this status row into the prompt.
     match style {
-        RetryLabelStyle::Status => format!("Retrying (attempt {attempt})..."),
-        RetryLabelStyle::Compact => format!("Retrying ({attempt}/{max_retries})"),
+        RetryLabelStyle::Status => format!("正在重试（第 {attempt} 次）…"),
+        RetryLabelStyle::Compact => format!("正在重试（{attempt}/{max_retries}）"),
     }
 }
 
@@ -182,7 +182,11 @@ pub(crate) fn format_request_failure(
     let extracted = extract_error_detail(raw);
     let class = classify(status, wire);
     let why = extracted
-        .filter(|d| !is_server_fault(status, wire) && !is_headline_echo(d, &class.headline))
+        .filter(|d| {
+            !is_server_fault(status, wire)
+                && !is_headline_echo(d, &class.headline)
+                && !is_legacy_english_echo(d)
+        })
         .or_else(|| class.default_why.map(str::to_string));
     let detail = compose_detail(why.as_deref(), class.action);
     FormattedRequestFailure {
@@ -234,114 +238,56 @@ struct Classified {
 fn classify(status: Option<u16>, wire: WireErrorType) -> Classified {
     if let Some(code) = status {
         let (prefix, action, default_why) = match code {
-            400 | 422 => (
-                "Bad request",
-                None,
-                Some("The server rejected this request."),
-            ),
-            403 => (
-                "Request denied",
-                None,
-                Some("You don't have permission to do this."),
-            ),
+            400 | 422 => ("请求无效", None, Some("服务器拒绝了该请求。")),
+            403 => ("请求被拒绝", None, Some("你没有执行此操作的权限。")),
             404 => (
-                "Not found",
-                Some("Run /model to pick another."),
-                Some("This model isn't available."),
+                "未找到",
+                Some("运行 /model 换一个模型。"),
+                Some("该模型不可用。"),
             ),
-            408 | 504 => (
-                "Request timed out",
-                Some("Try again shortly."),
-                Some("The server took too long to respond."),
-            ),
-            409 => (
-                "Conflict",
-                Some("Try again."),
-                Some("The request conflicted with the current state."),
-            ),
-            413 => (
-                "Request too large",
-                Some("Try a smaller prompt or run /compact."),
-                None,
-            ),
+            408 | 504 => ("请求超时", Some("稍后重试。"), Some("服务器响应超时。")),
+            409 => ("请求冲突", Some("请重试。"), Some("请求与当前状态冲突。")),
+            413 => ("请求过大", Some("试试更短的提示，或运行 /compact。"), None),
             429 => (
-                "Rate limited",
-                Some("Try again later."),
-                Some("You've hit the rate limit for your plan."),
+                "已达速率上限",
+                Some("稍后重试。"),
+                Some("已达当前套餐的速率上限。"),
             ),
-            502 | 503 => (
-                "Service unavailable",
-                Some("The service is busy. Wait a minute and send again."),
-                None,
-            ),
-            100..=399 => (
-                "Request failed",
-                None,
-                Some("The request did not complete successfully."),
-            ),
-            400..=499 => (
-                "Request failed",
-                None,
-                Some("The server rejected this request."),
-            ),
+            502 | 503 => ("服务不可用", Some("服务繁忙，请等待一分钟后重发。"), None),
+            100..=399 => ("请求失败", None, Some("请求未能成功完成。")),
+            400..=499 => ("请求失败", None, Some("服务器拒绝了该请求。")),
             _ => (
-                "Server error",
-                Some("Something went wrong on our side. Wait a minute and send again."),
+                "服务器错误",
+                Some("我们的服务出了问题，请等待一分钟后重发。"),
                 None,
             ),
         };
         return Classified {
-            headline: format!("{prefix} ({code})"),
+            headline: format!("{prefix}（{code}）"),
             action,
             default_why,
         };
     }
     let (headline, action, default_why) = match wire {
-        WireErrorType::IdleTimeout => (
-            "No response from the model",
-            Some("Try sending again."),
-            Some("It may be stuck."),
-        ),
-        WireErrorType::EmptyResponse => (
-            "Empty response",
-            Some("Try sending again."),
-            Some("The model returned no content."),
-        ),
-        WireErrorType::Serialization => (
-            "Couldn't read the response",
-            Some("Try sending again."),
-            None,
-        ),
-        WireErrorType::Http => (
-            "Connection failed",
-            Some("Check your network and try again."),
-            None,
-        ),
-        WireErrorType::MaxTokensTruncation => (
-            "Response truncated",
-            None,
-            Some("The model hit its output limit."),
-        ),
+        WireErrorType::IdleTimeout => ("模型无响应", Some("请重新发送。"), Some("可能卡住了。")),
+        WireErrorType::EmptyResponse => {
+            ("响应为空", Some("请重新发送。"), Some("模型未返回内容。"))
+        }
+        WireErrorType::Serialization => ("无法读取响应", Some("请重新发送。"), None),
+        WireErrorType::Http => ("连接失败", Some("检查网络后重试。"), None),
+        WireErrorType::MaxTokensTruncation => ("响应被截断", None, Some("模型达到输出上限。")),
         WireErrorType::RateLimited => (
-            "Rate limited",
-            Some("Try again later."),
-            Some("You've hit the rate limit for your plan."),
+            "已达速率上限",
+            Some("稍后重试。"),
+            Some("已达当前套餐的速率上限。"),
         ),
         WireErrorType::Api => (
-            "Server error",
-            Some("Something went wrong on our side. Wait a minute and send again."),
+            "服务器错误",
+            Some("我们的服务出了问题，请等待一分钟后重发。"),
             None,
         ),
-        WireErrorType::AuthTransient => (
-            "Authentication temporarily unavailable",
-            Some("Try sending again in a moment."),
-            None,
-        ),
-        _ => (
-            "Request failed",
-            Some("Try sending again."),
-            Some("Something went wrong."),
-        ),
+        WireErrorType::AuthTransient => ("认证暂时不可用", Some("请稍候重试。"), None),
+        _ => ("请求失败", Some("请重新发送。"), Some("出了点问题。")),
     };
     Classified {
         headline: headline.to_string(),
@@ -362,7 +308,7 @@ fn compose_detail(why: Option<&str>, action: Option<&str>) -> String {
             } else if a.contains(&w) {
                 action.to_string()
             } else {
-                format!("{}. {action}", why.trim_end_matches('.').trim_end())
+                format!("{}。{action}", why.trim_end_matches(['.', '。']).trim_end())
             }
         }
     }
@@ -385,10 +331,45 @@ fn is_headline_echo(detail: &str, headline: &str) -> bool {
     detail.is_empty() || headline.starts_with(&detail) || detail.starts_with(&headline)
 }
 
+/// The pre-translation English headline phrases. A server body that merely restates one of
+/// these is an echo and must be dropped under the Chinese headlines too, or every English
+/// status-phrase body would show as redundant detail.
+const LEGACY_ENGLISH_HEADLINES: &[&str] = &[
+    "Bad request",
+    "Request denied",
+    "Not found",
+    "Request timed out",
+    "Conflict",
+    "Request too large",
+    "Rate limited",
+    "Service unavailable",
+    "Server error",
+    "Request failed",
+    "No response from the model",
+    "Empty response",
+    "Couldn't read the response",
+    "Connection failed",
+    "Response truncated",
+    "Authentication temporarily unavailable",
+];
+
+fn is_legacy_english_echo(detail: &str) -> bool {
+    LEGACY_ENGLISH_HEADLINES.iter().any(|phrase| {
+        let d = normalize_phrase(detail);
+        let p = normalize_phrase(phrase);
+        d.is_empty() || p.starts_with(&d) || d.starts_with(&p)
+    })
+}
+
 /// Lowercase, alphanumeric words joined by single spaces.
 fn normalize_phrase(s: &str) -> String {
     s.chars()
-        .filter(|c| c.is_ascii_alphanumeric() || c.is_ascii_whitespace())
+        .filter(|c| {
+            c.is_ascii_alphanumeric()
+                || c.is_ascii_whitespace()
+                // CJK copy must survive normalization, else every dedup check degenerates
+                || ('\u{4e00}'..='\u{9fff}').contains(c)
+        })
         .collect::<String>()
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -433,6 +414,17 @@ pub(crate) fn parse_http_status(raw: &str) -> Option<u16> {
         "Rate limited (",
         "Request timed out (",
         "Conflict (",
+        // Our own Chinese headlines, so a replayed banner still round-trips.
+        "服务器错误（",
+        "请求被拒绝（",
+        "请求失败（",
+        "未找到（",
+        "请求无效（",
+        "请求过大（",
+        "服务不可用（",
+        "已达速率上限（",
+        "请求超时（",
+        "请求冲突（",
     ];
     for marker in MARKERS {
         if let Some(i) = find_ignore_ascii_case(raw, marker)
@@ -458,7 +450,7 @@ fn parse_status_digits(s: &str, require_close_paren: bool) -> Option<u16> {
     if bytes.get(3).is_some_and(u8::is_ascii_digit) {
         return None;
     }
-    if require_close_paren && bytes.get(3) != Some(&b')') {
+    if require_close_paren && bytes.get(3) != Some(&b')') && !s[3..].starts_with('）') {
         return None;
     }
     let code: u16 = s.get(..3)?.parse().ok()?;
@@ -664,14 +656,11 @@ mod tests {
             r#"API error (status 500 Internal Server Error): {"error":"upstream exploded","request_id":"abc"}"#,
         );
         assert_eq!(formatted.status, Some(500));
-        assert_eq!(formatted.headline, "Server error (500)");
-        assert_eq!(
-            formatted.detail,
-            "Something went wrong on our side. Wait a minute and send again."
-        );
+        assert_eq!(formatted.headline, "服务器错误（500）");
+        assert_eq!(formatted.detail, "我们的服务出了问题，请等待一分钟后重发。");
         assert_eq!(
             formatted.message(),
-            "Server error (500): Something went wrong on our side. Wait a minute and send again."
+            "服务器错误（500）：我们的服务出了问题，请等待一分钟后重发。"
         );
         assert!(!formatted.message().contains("exploded"));
     }
@@ -687,7 +676,7 @@ mod tests {
             "API error (status 400 Bad Request): invalid_request_error: \
              Values detected in request that violate rules: JWT Token",
         );
-        assert_eq!(formatted.headline, "Bad request (400)");
+        assert_eq!(formatted.headline, "请求无效（400）");
         assert!(
             formatted
                 .detail
@@ -701,10 +690,7 @@ mod tests {
     fn untyped_truncation_text_recovers_truncation_copy() {
         // Pre-`errorKind` terminals deliver only the raw string; the literal (not the const) pins the historical wire bytes
         let formatted = format_request_failure(None, None, "response truncated by max_tokens");
-        assert_eq!(
-            formatted.message(),
-            "Response truncated: The model hit its output limit."
-        );
+        assert_eq!(formatted.message(), "响应被截断：模型达到输出上限。");
     }
 
     #[test]
@@ -712,7 +698,7 @@ mod tests {
         let formatted = format_request_failure(None, None, "connection reset by peer");
         assert_eq!(
             formatted.message(),
-            "Request failed: connection reset by peer. Try sending again."
+            "请求失败：connection reset by peer。请重新发送。"
         );
     }
 
@@ -727,8 +713,8 @@ mod tests {
             kind,
             "a future failure quoting: response truncated by max_tokens",
         );
-        assert_eq!(formatted.headline, "Request failed");
-        assert!(formatted.detail.contains("Try sending again."));
+        assert_eq!(formatted.headline, "请求失败");
+        assert!(formatted.detail.contains("请重新发送。"));
     }
 
     #[test]
@@ -740,13 +726,13 @@ mod tests {
             "API error (status 400 Bad Request): response truncated by max_tokens is not \
              acceptable input",
         );
-        assert_eq!(formatted.headline, "Bad request (400)");
+        assert_eq!(formatted.headline, "请求无效（400）");
         assert!(!formatted.message().contains("output limit"));
     }
 
     #[test]
     fn dedups_action_already_in_client_error_detail() {
-        // 4xx bodies are kept (unlike 5xx), and the canned action is dropped when the server text already says it
+        // 4xx bodies are kept (unlike 5xx), and the canned action is appended unless the server text already says it
         let formatted = format_request_failure(
             None,
             Some(WireErrorType::Api),
@@ -754,7 +740,7 @@ mod tests {
         );
         assert_eq!(
             formatted.message(),
-            "Rate limited (429): Plan limit reached, try again later"
+            "已达速率上限（429）：Plan limit reached, try again later。稍后重试。"
         );
     }
 
@@ -767,7 +753,7 @@ mod tests {
         );
         assert_eq!(
             formatted.message(),
-            "Request denied (403): Access to the chat endpoint is denied"
+            "请求被拒绝（403）：Access to the chat endpoint is denied"
         );
     }
 
@@ -794,7 +780,7 @@ mod tests {
         );
         assert_eq!(
             formatted.message(),
-            "Request too large (413): Try a smaller prompt or run /compact."
+            "请求过大（413）：试试更短的提示，或运行 /compact。"
         );
     }
 
@@ -807,7 +793,7 @@ mod tests {
         );
         assert_eq!(
             formatted.message(),
-            "Bad request (400): model does not support tools"
+            "请求无效（400）：model does not support tools"
         );
     }
 
@@ -821,8 +807,7 @@ mod tests {
         assert_eq!(formatted.status, None);
         assert_eq!(
             formatted.message(),
-            "No response from the model: inference idle timeout after 90s with no chunks. \
-             Try sending again."
+            "模型无响应：inference idle timeout after 90s with no chunks。请重新发送。"
         );
     }
 
@@ -836,12 +821,12 @@ mod tests {
             "Unauthorized (401): token refresh already in progress",
         );
         assert_eq!(formatted.status, None);
-        assert_eq!(formatted.headline, "Authentication temporarily unavailable");
+        assert_eq!(formatted.headline, "认证暂时不可用");
 
         // An explicit caller-parsed status still wins over the wire type.
         let formatted =
             format_request_failure(Some(503), Some(WireErrorType::IdleTimeout), "whatever");
-        assert_eq!(formatted.headline, "Service unavailable (503)");
+        assert_eq!(formatted.headline, "服务不可用（503）");
     }
 
     #[test]
@@ -853,7 +838,7 @@ mod tests {
         );
         assert_eq!(
             formatted.message(),
-            "Service unavailable (503): The service is busy. Wait a minute and send again."
+            "服务不可用（503）：服务繁忙，请等待一分钟后重发。"
         );
     }
 
@@ -866,7 +851,7 @@ mod tests {
         );
         assert_eq!(
             formatted.message(),
-            "Not found (404): This model isn't available. Run /model to pick another."
+            "未找到（404）：该模型不可用。运行 /model 换一个模型。"
         );
     }
 
@@ -880,8 +865,8 @@ mod tests {
         assert_eq!(formatted.status, Some(404));
         assert_eq!(
             formatted.message(),
-            "Not found (404): 'grok-foo' is not in your available models. \
-             Run /model to pick another."
+            "未找到（404）：'grok-foo' is not in your available models。\
+             运行 /model 换一个模型。"
         );
         assert!(!formatted.message().contains("Available:"));
         assert!(!formatted.message().contains("Version:"));
@@ -890,7 +875,7 @@ mod tests {
     #[test]
     fn recovers_status_from_own_banner_text() {
         // PromptResponse race fallbacks (401 re-auth, 402 credit limit) sniff the already-formatted error text when http_status is absent
-        // Our own headlines must parse
+        // Our own headlines must parse — both the English wire shapes and our Chinese banners
         assert_eq!(
             parse_http_status("Request failed (402): usage balance exhausted"),
             Some(402)
@@ -899,6 +884,12 @@ mod tests {
             parse_http_status("Server error (500): Something went wrong on our side."),
             Some(500)
         );
+        assert_eq!(
+            parse_http_status("服务器错误（500）：我们的服务出了问题，请等待一分钟后重发。"),
+            Some(500)
+        );
+        assert_eq!(parse_http_status("请求失败（402）"), Some(402));
+        assert_eq!(parse_http_status("请求超时（504）"), Some(504));
     }
 
     #[test]
@@ -915,8 +906,7 @@ mod tests {
         );
         assert_eq!(
             formatted.message(),
-            "Connection failed: error sending request. \
-             Check your network and try again."
+            "连接失败：error sending request。检查网络后重试。"
         );
     }
 
@@ -927,7 +917,7 @@ mod tests {
             Some(WireErrorType::Api),
             r#"API error (status 400 Bad Request): {"error":"fetch from https://example.com: connection refused"}"#,
         );
-        assert_eq!(formatted.message(), "Bad request (400): connection refused");
+        assert_eq!(formatted.message(), "请求无效（400）：connection refused");
     }
 
     #[test]
@@ -992,7 +982,7 @@ mod tests {
         let dns = "request error: error sending request for url (https://api.x.ai/v1/responses): client error (Connect): dns error: failed to lookup address information: Temporary failure in name resolution";
         assert_eq!(
             format_retry_activity_label(8, 10, dns, None, RetryLabelStyle::Status),
-            "Connection failed | Retrying (attempt 8)..."
+            "连接失败 | 正在重试（第 8 次）…"
         );
         assert!(
             !format_retry_activity_label(8, 10, dns, None, RetryLabelStyle::Status)
@@ -1006,11 +996,11 @@ mod tests {
                 None,
                 RetryLabelStyle::Compact
             ),
-            "Rate limited (429) | Retrying (2/5)"
+            "已达速率上限（429） | 正在重试（2/5）"
         );
         assert_eq!(
             format_retry_activity_label(2, 5, "", None, RetryLabelStyle::Status),
-            "Retrying (attempt 2)..."
+            "正在重试（第 2 次）…"
         );
         assert_eq!(
             format_retry_activity_label(
@@ -1020,11 +1010,11 @@ mod tests {
                 None,
                 RetryLabelStyle::Status
             ),
-            "Retrying (attempt 1)..."
+            "正在重试（第 1 次）…"
         );
         assert_eq!(
             format_retry_activity_label(3, 5, "weird dump", Some("http"), RetryLabelStyle::Status),
-            "Connection failed | Retrying (attempt 3)..."
+            "连接失败 | 正在重试（第 3 次）…"
         );
         assert_eq!(
             format_retry_activity_label(
@@ -1034,11 +1024,11 @@ mod tests {
                 Some("rate_limited"),
                 RetryLabelStyle::Compact
             ),
-            "Rate limited | Retrying (2/5)"
+            "已达速率上限 | 正在重试（2/5）"
         );
         assert_eq!(
             format_retry_activity_label(1, 3, dns, Some("a_future_kind"), RetryLabelStyle::Status),
-            "Retrying (attempt 1)..."
+            "正在重试（第 1 次）…"
         );
         assert_eq!(
             format_request_failure(
@@ -1047,7 +1037,7 @@ mod tests {
                 "error sending request for url (https://api.x.ai)"
             )
             .headline,
-            "Request failed"
+            "请求失败"
         );
     }
 }

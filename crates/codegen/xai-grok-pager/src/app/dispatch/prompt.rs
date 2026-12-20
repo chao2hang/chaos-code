@@ -1689,11 +1689,12 @@ pub(super) fn handle_prompt_response(
             });
         // A 401/auth failure already showed an actionable `ReAuthRequired` prompt via the RetryState handler (which runs before this PromptResponse)
         // Suppress the redundant "Turn failed" block and error toast so only the prompt shows
-        // The needle matches both the raw "Unauthorized (401)" dump and the banner-formatted "Request failed (401): …" text
+        // The needle matches the raw "Unauthorized (401)" dump, the banner-formatted "Request failed (401): …" text, and the Chinese banner「请求失败（401）」
         let reauth_prompted = scrollback_has_recent_reauth_prompt(&agent.scrollback)
             || (http_status == Some(401)
                 && result.as_ref().err().is_some_and(|e| {
                     e.contains(xai_grok_shell::extensions::notification::HTTP_401_NEEDLE)
+                        || e.contains("（401）")
                 }));
         let request_failed_shown = scrollback_has_recent_request_failed(&agent.scrollback);
         // A dedicated prompt/modal/banner replaces the generic TurnFailed marker and error toast

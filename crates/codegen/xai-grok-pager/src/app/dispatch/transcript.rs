@@ -72,19 +72,14 @@ pub(super) fn dispatch_copy_assistant_message(
         if agent_messages.is_empty() {
             agent
                 .scrollback
-                .push_block(RenderBlock::system("No assistant messages to copy"));
+                .push_block(RenderBlock::system("没有可复制的助手消息"));
             return;
         }
 
         if n > agent_messages.len() {
             agent.scrollback.push_block(RenderBlock::system(format!(
-                "Only {} assistant {} available to copy",
+                "只有 {} 条助手消息可复制",
                 agent_messages.len(),
-                if agent_messages.len() == 1 {
-                    "message"
-                } else {
-                    "messages"
-                }
             )));
             return;
         }
@@ -95,7 +90,7 @@ pub(super) fn dispatch_copy_assistant_message(
         if text.is_empty() {
             agent
                 .scrollback
-                .push_block(RenderBlock::system("Assistant message is empty"));
+                .push_block(RenderBlock::system("助手消息为空"));
             return;
         }
 
@@ -105,14 +100,14 @@ pub(super) fn dispatch_copy_assistant_message(
             match crate::clipboard::write_text_to_copy_file(text, &p) {
                 Ok(path) => {
                     agent.scrollback.push_block(RenderBlock::system(format!(
-                        "Copied to {}{stats}",
+                        "已复制到 {}{stats}",
                         path.display()
                     )));
                 }
                 Err(e) => {
                     agent
                         .scrollback
-                        .push_block(RenderBlock::system(format!("Failed to write file: {e}")));
+                        .push_block(RenderBlock::system(format!("写入文件失败：{e}")));
                 }
             }
             return;
@@ -123,23 +118,23 @@ pub(super) fn dispatch_copy_assistant_message(
             crate::clipboard::CopyDelivery::Clipboard { file, .. } => {
                 let block_msg = match file {
                     Some(path) => format!(
-                        "Copied to clipboard (also saved to {}){stats}",
+                        "已复制到剪贴板（同时保存到 {}）{stats}",
                         crate::clipboard::display_copy_path(path)
                     ),
-                    None => format!("Copied to clipboard{stats}"),
+                    None => format!("已复制到剪贴板{stats}"),
                 };
                 agent.scrollback.push_block(RenderBlock::system(block_msg));
             }
             crate::clipboard::CopyDelivery::File { path } => {
                 agent.scrollback.push_block(RenderBlock::system(format!(
-                    "Clipboard unreachable: wrote {}{stats}",
+                    "剪贴板不可用：已写入 {}{stats}",
                     crate::clipboard::display_copy_path(path)
                 )));
             }
             crate::clipboard::CopyDelivery::Failed { .. } => {
                 agent
                     .scrollback
-                    .push_block(RenderBlock::system(format!("Copy failed{stats}")));
+                    .push_block(RenderBlock::system(format!("复制失败{stats}")));
             }
         }
         agent.show_toast_ticks(delivery.toast_message().as_ref(), delivery.toast_ticks());
@@ -193,7 +188,7 @@ pub(super) fn dispatch_export_conversation(
                     // The generic failure is sufficient
                     agent
                         .scrollback
-                        .push_block(RenderBlock::system(format!("Failed to write file: {}", e)));
+                        .push_block(RenderBlock::system(format!("写入文件失败：{}", e)));
                 }
             }
         } else {
@@ -205,17 +200,17 @@ pub(super) fn dispatch_export_conversation(
             let block_msg = match &delivery {
                 crate::clipboard::CopyDelivery::Clipboard { file, .. } => match file {
                     Some(path) => format!(
-                        "Conversation copied to clipboard (also saved to {}){stats}",
+                        "对话已复制到剪贴板（同时保存到 {}）{stats}",
                         crate::clipboard::display_copy_path(path)
                     ),
-                    None => format!("Conversation copied to clipboard{stats}"),
+                    None => format!("对话已复制到剪贴板{stats}"),
                 },
                 crate::clipboard::CopyDelivery::File { path } => format!(
-                    "Clipboard unreachable: conversation written to {}{stats}",
+                    "剪贴板不可用：对话已写入 {}{stats}",
                     crate::clipboard::display_copy_path(path)
                 ),
                 crate::clipboard::CopyDelivery::Failed { .. } => {
-                    format!("Conversation copy failed{stats}")
+                    format!("对话复制失败{stats}")
                 }
             };
             agent.scrollback.push_block(RenderBlock::system(block_msg));

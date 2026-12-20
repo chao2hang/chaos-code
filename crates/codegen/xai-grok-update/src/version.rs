@@ -311,7 +311,7 @@ async fn fetch_gh_release_latest_http(stable_only: bool) -> Result<String> {
         });
     }
     best.map(|v| v.to_string())
-        .ok_or_else(|| anyhow::anyhow!("No releases found in {}", GH_RELEASE_REPO))
+        .ok_or_else(|| anyhow::anyhow!("{} 中没有找到任何发布", GH_RELEASE_REPO))
 }
 
 /// Map `(os, arch)` from [`crate::auto_update::detect_platform`] to the

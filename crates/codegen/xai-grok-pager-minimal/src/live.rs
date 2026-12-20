@@ -531,7 +531,7 @@ fn minimal_advance_phase_timer(
 }
 /// Reuses the full-TUI [`turn_status::render_turn_status`] widget instead of collapsing everything to "working…".
 /// Keyboard-only, so the mouse `[stop]` / `[↓]` buttons are suppressed (`None`). When the widget would draw nothing
-/// a small `minimal · /help` hint is shown instead.
+/// a small `极简模式 · /help` hint is shown instead.
 fn render_minimal_status(
     buf: &mut Buffer,
     area: Rect,
@@ -623,7 +623,7 @@ fn render_config_status_line(
         );
     }
 }
-/// Idle status: `minimal · [/fullscreen to go back ·] /help`, plus the auto-set note.
+/// Idle status: `极简模式 · [/fullscreen 返回全屏 ·] /help`, plus the auto-set note.
 fn render_idle_hint(buf: &mut Buffer, area: Rect, theme: &Theme) {
     let style = theme.dim().bg(Color::Reset);
     buf.set_style(area, style);
@@ -631,14 +631,12 @@ fn render_idle_hint(buf: &mut Buffer, area: Rect, theme: &Theme) {
     let switch_back = xai_grok_pager::app::minimal_show_switch_back_to_fullscreen();
     let hint = match (auto, switch_back) {
         (true, true) => {
-            "minimal · auto-set on JetBrains/Windows due to JetBrains mouse reporting issues \
-             · /fullscreen to go back · /help"
+            "极简模式 · 因 JetBrains/Windows 的鼠标上报问题自动开启 \
+             · /fullscreen 返回全屏 · /help"
         }
-        (true, false) => {
-            "minimal · auto-set on JetBrains/Windows due to JetBrains mouse reporting issues · /help"
-        }
-        (false, true) => "minimal · /fullscreen to go back · /help",
-        (false, false) => "minimal · /help",
+        (true, false) => "极简模式 · 因 JetBrains/Windows 的鼠标上报问题自动开启 · /help",
+        (false, true) => "极简模式 · /fullscreen 返回全屏 · /help",
+        (false, false) => "极简模式 · /help",
     };
     buf.set_span(area.x, area.y, &Span::styled(hint, style), area.width);
 }
@@ -955,7 +953,7 @@ mod tests {
         render_minimal_status(&mut buf, area, &a, &None, None, &theme);
         let switched = read(&buf);
         assert!(
-            switched.contains("/fullscreen to go back"),
+            switched.contains("/fullscreen 返回全屏"),
             "relaunch into minimal must show switch-back: {switched:?}"
         );
         xai_grok_pager::app::set_minimal_show_switch_back_to_fullscreen_for_test(false);
@@ -986,7 +984,7 @@ mod tests {
             None,
             &theme,
         );
-        assert!(read(&buf).contains("Retrying"), "retry: {:?}", read(&buf));
+        assert!(read(&buf).contains("正在重试"), "retry: {:?}", read(&buf));
     }
     #[test]
     fn minimal_status_shows_idle_watching_cue() {
@@ -994,9 +992,20 @@ mod tests {
         let theme = Theme::current();
         let area = Rect::new(0, 0, 60, 1);
         let read = |buf: &Buffer| -> String {
-            (0..area.width)
-                .filter_map(|x| buf.cell((x, 0)).map(|c| c.symbol().to_string()))
-                .collect()
+            use unicode_width::UnicodeWidthStr;
+            // Skip a CJK glyph's filler column, else 「仍在运行」 reads as 「仍 在运 行」
+            let mut text = String::new();
+            let mut x = 0u16;
+            while x < area.width {
+                if let Some(c) = buf.cell((x, 0)) {
+                    let s = c.symbol();
+                    text.push_str(s);
+                    x += (s.width() as u16).max(1);
+                } else {
+                    x += 1;
+                }
+            }
+            text
         };
         let mut a = agent();
         a.session.state = AgentState::Idle;
@@ -1016,10 +1025,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         render_minimal_status(&mut buf, area, &a, &None, None, &theme);
         let text = read(&buf);
-        assert!(
-            text.contains("1 loop still running"),
-            "watching cue: {text:?}"
-        );
+        assert!(text.contains("1 个循环 仍在运行"), "watching cue: {text:?}");
         assert!(!text.contains("/help"), "not the idle hint: {text:?}");
     }
     #[test]

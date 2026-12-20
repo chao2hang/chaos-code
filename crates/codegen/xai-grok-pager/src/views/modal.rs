@@ -574,7 +574,7 @@ pub(crate) fn default_palette_entries(
             command: PaletteCommand::HowTo,
         },
         PaletteEntry {
-            label: "Tutorial".into(),
+            label: "教程".into(),
             shortcut: "/tutorial".into(),
             command: PaletteCommand::SlashCommand("/tutorial".into()),
         },
@@ -906,16 +906,16 @@ pub fn render_cancel_turn_panel(
         content_x,
         y,
         &Line::from(Span::styled(
-            "Subagents are still running. Stop them?",
+            "仍有子代理在运行。要停止它们吗？",
             title_style,
         )),
         content_w as u16,
     );
     y += 1;
     let count_text = if state.running_count == 1 {
-        "1 subagent running".to_string()
+        "1 个子代理在运行".to_string()
     } else {
-        format!("{} subagents running", state.running_count)
+        format!("{} 个子代理在运行", state.running_count)
     };
     buf.set_line(
         content_x,
@@ -1399,7 +1399,7 @@ mod palette_sharing_tests {
                 "hub row missing in {mode:?}"
             );
             assert!(
-                !entries.iter().any(|e| e.label == "Workflow Runs"),
+                !entries.iter().any(|e| e.label == "工作流运行"),
                 "Workflow Runs must stay off the palette in {mode:?}"
             );
         }

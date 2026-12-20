@@ -1,6 +1,6 @@
 //! PTY: a turn ends with three flag-gated background commands running.
 //! Each released flag lands a completion chip, the auto-wake reply, and that wake turn's own closing marker.
-//! Asserts each round orders marker before chip before reply (FOUR "Worked for" total) and the cue counting down 3, 2, 1, gone.
+//! Asserts each round orders marker before chip before reply (FOUR "耗时" total) and the cue counting down 3, 2, 1, gone.
 #[allow(unused_imports)]
 use super::common::*;
 
@@ -79,7 +79,7 @@ async fn endline_wakeups_close_with_markers() {
             )
         });
     harness
-        .wait_for_text("Worked for", Duration::from_secs(30))
+        .wait_for_text("耗时", Duration::from_secs(30))
         .unwrap_or_else(|_| {
             panic!(
                 "the end marker never appeared; screen:\n{}",
@@ -87,7 +87,7 @@ async fn endline_wakeups_close_with_markers() {
             )
         });
     harness
-        .wait_for_text("3 commands still running", Duration::from_secs(30))
+        .wait_for_text("3 个命令 仍在运行", Duration::from_secs(30))
         .unwrap_or_else(|_| {
             panic!(
                 "the watching cue never showed the running count; screen:\n{}",
@@ -100,8 +100,8 @@ async fn endline_wakeups_close_with_markers() {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
         screen.contains("WAKE_REPLY_ONE")
-            && screen.matches("Worked for").count() == 2
-            && screen.contains("2 commands still running")
+            && screen.matches("耗时").count() == 2
+            && screen.contains("2 个命令 仍在运行")
     });
     assert!(
         wake_one,
@@ -114,8 +114,8 @@ async fn endline_wakeups_close_with_markers() {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
         screen.contains("WAKE_REPLY_TWO")
-            && screen.matches("Worked for").count() == 3
-            && screen.contains("1 command still running")
+            && screen.matches("耗时").count() == 3
+            && screen.contains("1 个命令 仍在运行")
     });
     assert!(
         wake_two,
@@ -128,8 +128,8 @@ async fn endline_wakeups_close_with_markers() {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
         screen.contains("WAKE_REPLY_THREE")
-            && screen.matches("Worked for").count() == 4
-            && !screen.contains("still running")
+            && screen.matches("耗时").count() == 4
+            && !screen.contains("仍在运行")
     });
     assert!(
         wake_three,
@@ -140,7 +140,7 @@ async fn endline_wakeups_close_with_markers() {
     // Screen text is row-major, so match offsets order the lines.
     let screen = harness.screen_contents();
     let chips: Vec<usize> = screen
-        .match_indices("Task completed")
+        .match_indices("已完成（用时")
         .map(|(i, _)| i)
         .collect();
     assert_eq!(
@@ -148,7 +148,7 @@ async fn endline_wakeups_close_with_markers() {
         TASKS,
         "one completion chip per task; screen:\n{screen}"
     );
-    let markers: Vec<usize> = screen.match_indices("Worked for").map(|(i, _)| i).collect();
+    let markers: Vec<usize> = screen.match_indices("耗时").map(|(i, _)| i).collect();
     assert_eq!(
         markers.len(),
         4,
@@ -172,8 +172,8 @@ async fn endline_wakeups_close_with_markers() {
     assert!(
         screen
             .lines()
-            .filter(|l| l.contains("Worked for"))
-            .all(|l| !l.contains("still running")),
+            .filter(|l| l.contains("耗时"))
+            .all(|l| !l.contains("仍在运行")),
         "markers must never carry a still-running suffix; screen:\n{screen}"
     );
 

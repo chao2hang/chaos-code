@@ -758,11 +758,8 @@
                 detail,
             }) => {
                 assert_eq!(status, Some(500));
-                assert_eq!(headline, "Server error (500)");
-                assert_eq!(
-                    detail,
-                    "Something went wrong on our side. Wait a minute and send again."
-                );
+                assert_eq!(headline, "服务器错误（500）");
+                assert_eq!(detail, "我们的服务出了问题，请等待一分钟后重发。");
             }
             other => panic!("expected RequestFailed, got {other:?}"),
         }
@@ -789,7 +786,7 @@
                 detail,
             }) => {
                 assert_eq!(status, Some(403));
-                assert_eq!(headline, "Request denied (403)");
+                assert_eq!(headline, "请求被拒绝（403）");
                 assert_eq!(detail, "Access to the chat endpoint is denied");
             }
             other => panic!("expected RequestFailed, got {other:?}"),

@@ -16,14 +16,14 @@ mock:
   response: "FLUSH_LEFT_RESPONSE — short answer aligned with the welcome card."
 steps:
   - action: wait_for_text
-    text: "minimal · /help"
+    text: "极简模式 · /help"
     timeout_ms: 20000
   - action: assert_not_contains
     text: panicked
   - action: screenshot
     name: idle
     note: >-
-      Idle minimal: welcome card at col 0; status "minimal · /help", prompt ❯,
+      Idle minimal: welcome card at col 0; status "极简模式 · /help", prompt ❯,
       and info bar should also start at column 0 (no 3-col left pad).
   - action: type_text
     text: "hello flush left"
@@ -34,7 +34,7 @@ steps:
     timeout_ms: 30000
   - action: assert_chat_completion
   - action: wait_for_text
-    text: "minimal · /help"
+    text: "极简模式 · /help"
     timeout_ms: 20000
   - action: assert_not_contains
     text: panicked

@@ -209,7 +209,7 @@ impl AgentView {
                 }
             }
             ProbedAttachment::PersistFailed(_) => {
-                self.show_toast("Couldn't save pasted image");
+                self.show_toast("无法保存粘贴的图片");
                 ClipboardPasteCompletion::Failed(ClipboardPasteFailure::AlreadyReported)
             }
             ProbedAttachment::NoRaster => ClipboardPasteCompletion::FullMiss,
@@ -296,7 +296,7 @@ impl AgentView {
                 }
             },
             ProbedAttachment::PersistFailed(_) => {
-                modal.set_error("Couldn't save pasted image".to_string());
+                modal.set_error("无法保存粘贴的图片".to_string());
                 ClipboardPasteCompletion::Failed(ClipboardPasteFailure::AlreadyReported)
             }
             ProbedAttachment::NoRaster
@@ -509,7 +509,7 @@ impl AgentView {
         ) && let Err(e) = crate::prompt_images::persist_to_session(&mut pasted, &images_dir)
         {
             tracing::warn!("failed to persist pasted image: {e}");
-            self.show_toast("Couldn't save pasted image");
+            self.show_toast("无法保存粘贴的图片");
             return false;
         }
         if let Err(msg) = self.prompt.insert_image(pasted) {
@@ -1639,10 +1639,11 @@ pub(super) mod paste_key_tests {
             .map(|(m, _)| m.clone())
             .unwrap_or_default();
         assert!(
-            toast.starts_with("Copied")
-                || toast.starts_with("Copy sent")
-                || toast.starts_with("Clipboard unreachable")
-                || toast.starts_with("Copy failed"),
+            toast.starts_with("已复制")
+                || toast.starts_with("已通过")
+                || toast.starts_with("复制指令已发送")
+                || toast.starts_with("剪贴板不可用")
+                || toast.starts_with("复制失败"),
             "copy-source emits a clipboard toast, got {toast:?}",
         );
         assert!(

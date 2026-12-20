@@ -61,26 +61,26 @@ pub(super) fn render_header(
         .unwrap_or("");
     let chip_specs = [
         (
-            "awaiting",
+            "等待",
             crate::glyphs::diamond_filled(),
             theme.warning,
             awaiting,
         ),
-        ("working", spinner, theme.accent_running, working),
+        ("运行", spinner, theme.accent_running, working),
         (
-            "idle",
+            "空闲",
             crate::glyphs::diamond_hollow(),
             theme.gray_dim,
             idle,
         ),
         (
-            "done",
+            "完成",
             crate::glyphs::diamond_filled(),
             theme.accent_success,
             done,
         ),
         (
-            "failed",
+            "失败",
             crate::glyphs::diamond_filled(),
             theme.accent_error,
             failed,
@@ -98,7 +98,7 @@ pub(super) fn render_header(
         );
     }
     let chip_rects = status.render(buf, area);
-    if chip_rects.contains_key("working") {
+    if chip_rects.contains_key("运行") {
         state.painted_animations.mark(Animation::Spinner);
     }
     let full_label_budget = chip_rects

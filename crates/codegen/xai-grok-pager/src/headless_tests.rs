@@ -868,5 +868,5 @@ fn retry_plain_line_reads_like_the_tui_banner() {
         reason: "server error".into(),
         error_type: None,
     });
-    assert_eq!(line, "Retrying (attempt 3/8): server error");
+    assert_eq!(line, "正在重试（第 3/8 次）：server error");
 }

@@ -140,7 +140,7 @@ async fn main() -> anyhow::Result<()> {
                 }
                 println!("{}", serde_json::to_string_pretty(&items)?);
             } else if sessions.is_empty() {
-                println!("No active sessions");
+                println!("暂无活动会话");
             } else {
                 println!(
                     "{:<16} {:<8} {:<8} {:<8} COMMAND",

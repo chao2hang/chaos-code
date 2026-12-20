@@ -325,30 +325,30 @@ impl ClipboardFeedback {
     /// Must start with [`Self::message_lead`] (asserted in tests) so the path-bearing toast built from the lead never rewords the static copy.
     fn message(self) -> &'static str {
         match self {
-            Self::Copied => "Copied!",
-            Self::CopiedTmux => "Copied to tmux buffer, paste with prefix + ]",
-            Self::CopiedOscContainer => "Copied via OSC 52 from the container.",
-            Self::CopiedOscRemote => "Copied via OSC 52.",
+            Self::Copied => "已复制！",
+            Self::CopiedTmux => "已复制到 tmux 缓冲区，用 prefix + ] 粘贴",
+            Self::CopiedOscContainer => "已通过 OSC 52 从容器复制。",
+            Self::CopiedOscRemote => "已通过 OSC 52 复制。",
             Self::UnverifiedOscRemote | Self::UnverifiedOscContainer => {
-                "Copy sent. If paste fails, use chaos wrap or /minimal."
+                "复制指令已发送。若粘贴失败，请用 chaos wrap 或 /minimal。"
             }
             Self::VsCodeSshNonAscii => {
-                "Copied. VS Code over SSH may garble non-ASCII; use /minimal if needed."
+                "已复制。SSH 下的 VS Code 可能会弄乱非 ASCII 文本；必要时请用 /minimal。"
             }
-            Self::FailedRemote | Self::Failed => "Copy failed. Try /doctor or /minimal.",
+            Self::FailedRemote | Self::Failed => "复制失败。请尝试 /doctor 或 /minimal。",
         }
     }
 
     /// Compact lead of [`Self::message`] (no trailing guidance sentence).
     fn message_lead(self) -> &'static str {
         match self {
-            Self::Copied => "Copied!",
-            Self::CopiedTmux => "Copied to tmux buffer, paste with prefix + ]",
-            Self::CopiedOscContainer => "Copied via OSC 52 from the container",
-            Self::CopiedOscRemote => "Copied via OSC 52",
-            Self::UnverifiedOscRemote | Self::UnverifiedOscContainer => "Copy sent",
-            Self::VsCodeSshNonAscii => "Copied",
-            Self::FailedRemote | Self::Failed => "Copy failed",
+            Self::Copied => "已复制！",
+            Self::CopiedTmux => "已复制到 tmux 缓冲区，用 prefix + ] 粘贴",
+            Self::CopiedOscContainer => "已通过 OSC 52 从容器复制",
+            Self::CopiedOscRemote => "已通过 OSC 52 复制",
+            Self::UnverifiedOscRemote | Self::UnverifiedOscContainer => "复制指令已发送",
+            Self::VsCodeSshNonAscii => "已复制",
+            Self::FailedRemote | Self::Failed => "复制失败",
         }
     }
 
@@ -443,16 +443,15 @@ impl CopyDelivery {
         match self {
             Self::Clipboard { result, file } => match (result.delivery, file) {
                 (ClipboardDelivery::Unverified, Some(path)) => Cow::Owned(format!(
-                    "{}, saved to {}",
+                    "{}，已保存到 {}",
                     result.message_lead,
                     display_copy_path(path)
                 )),
                 _ => Cow::Borrowed(result.message),
             },
-            Self::File { path } => Cow::Owned(format!(
-                "Clipboard unreachable: wrote {}",
-                display_copy_path(path)
-            )),
+            Self::File { path } => {
+                Cow::Owned(format!("剪贴板不可用：已写入 {}", display_copy_path(path)))
+            }
             Self::Failed { clipboard, .. } => Cow::Borrowed(clipboard.message),
         }
     }
@@ -2238,63 +2237,63 @@ mod tests {
             (
                 ClipboardFeedback::Copied,
                 ClipboardDelivery::Confirmed,
-                "Copied!",
+                "已复制！",
                 "copied",
                 30,
             ),
             (
                 ClipboardFeedback::CopiedTmux,
                 ClipboardDelivery::Confirmed,
-                "Copied to tmux buffer, paste with prefix + ]",
+                "已复制到 tmux 缓冲区，用 prefix + ] 粘贴",
                 "copied_tmux",
                 120,
             ),
             (
                 ClipboardFeedback::CopiedOscContainer,
                 ClipboardDelivery::Confirmed,
-                "Copied via OSC 52 from the container.",
+                "已通过 OSC 52 从容器复制。",
                 "copied_osc_container",
                 120,
             ),
             (
                 ClipboardFeedback::CopiedOscRemote,
                 ClipboardDelivery::Confirmed,
-                "Copied via OSC 52.",
+                "已通过 OSC 52 复制。",
                 "copied_osc_remote",
                 120,
             ),
             (
                 ClipboardFeedback::UnverifiedOscRemote,
                 ClipboardDelivery::Unverified,
-                "Copy sent. If paste fails, use chaos wrap or /minimal.",
+                "复制指令已发送。若粘贴失败，请用 chaos wrap 或 /minimal。",
                 "unverified_osc_remote",
                 120,
             ),
             (
                 ClipboardFeedback::UnverifiedOscContainer,
                 ClipboardDelivery::Unverified,
-                "Copy sent. If paste fails, use chaos wrap or /minimal.",
+                "复制指令已发送。若粘贴失败，请用 chaos wrap 或 /minimal。",
                 "unverified_osc_container",
                 120,
             ),
             (
                 ClipboardFeedback::VsCodeSshNonAscii,
                 ClipboardDelivery::Confirmed,
-                "Copied. VS Code over SSH may garble non-ASCII; use /minimal if needed.",
+                "已复制。SSH 下的 VS Code 可能会弄乱非 ASCII 文本；必要时请用 /minimal。",
                 "vs_code_ssh_non_ascii",
                 120,
             ),
             (
                 ClipboardFeedback::FailedRemote,
                 ClipboardDelivery::Failed,
-                "Copy failed. Try /doctor or /minimal.",
+                "复制失败。请尝试 /doctor 或 /minimal。",
                 "failed_remote",
                 120,
             ),
             (
                 ClipboardFeedback::Failed,
                 ClipboardDelivery::Failed,
-                "Copy failed. Try /doctor or /minimal.",
+                "复制失败。请尝试 /doctor 或 /minimal。",
                 "failed",
                 120,
             ),
@@ -2501,14 +2500,14 @@ mod tests {
             result: ClipboardFeedback::Copied.to_result(),
             file: Some(path.clone()),
         };
-        assert_eq!(confirmed.toast_message(), "Copied!");
+        assert_eq!(confirmed.toast_message(), "已复制！");
         assert_eq!(confirmed.toast_ticks(), 30);
 
         let confirmed_osc = CopyDelivery::Clipboard {
             result: ClipboardFeedback::CopiedOscRemote.to_result(),
             file: Some(path.clone()),
         };
-        assert_eq!(confirmed_osc.toast_message(), "Copied via OSC 52.");
+        assert_eq!(confirmed_osc.toast_message(), "已通过 OSC 52 复制。");
 
         let unverified = CopyDelivery::Clipboard {
             result: ClipboardFeedback::UnverifiedOscRemote.to_result(),
@@ -2516,7 +2515,7 @@ mod tests {
         };
         assert_eq!(
             unverified.toast_message(),
-            "Copy sent, saved to /tmp/grok-1/last-copy.txt"
+            "复制指令已发送，已保存到 /tmp/grok-1/last-copy.txt"
         );
         assert_eq!(unverified.toast_ticks(), 120);
 
@@ -2532,7 +2531,7 @@ mod tests {
         let file_only = CopyDelivery::File { path };
         assert_eq!(
             file_only.toast_message(),
-            "Clipboard unreachable: wrote /tmp/grok-1/last-copy.txt"
+            "剪贴板不可用：已写入 /tmp/grok-1/last-copy.txt"
         );
         assert_eq!(file_only.toast_ticks(), 120);
 

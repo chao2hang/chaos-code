@@ -418,12 +418,12 @@ async fn cancel_before_task_completion_defers_auto_wake_until_user_prompt() {
         .wait_for_turn_idle(Duration::from_secs(15))
         .expect("cancelled turn idle");
     assert!(
-        !harness.contains_full_text("Task completed in"),
+        !harness.contains_full_text("已完成（用时"),
         "background task completed before release"
     );
     std::fs::write(&bg_done_flag, b"done").expect("complete background task");
     harness
-        .wait_for_full_text("Task completed in", Duration::from_secs(15))
+        .wait_for_full_text("已完成（用时", Duration::from_secs(15))
         .expect("background completion chip");
     // The hold must be strictly less than the timeout: wait_until_stable stamps true_since after the deadline is fixed
     // A hold equal to the timeout therefore flakes under load even when the condition is always true (remote --runs_per_test)

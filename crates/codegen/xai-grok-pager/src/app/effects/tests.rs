@@ -69,7 +69,7 @@ fn format_acp_error_formats_http_500_dump() {
         );
     assert_eq!(
             format_acp_error(&err, false),
-            "Server error (500): Something went wrong on our side. Wait a minute and send again."
+            "服务器错误（500）：我们的服务出了问题，请等待一分钟后重发。"
         );
 }
 /// The typed kind in `error.data` (the shell's `terminal_error_data` shape) picks the truncation copy.
@@ -85,7 +85,7 @@ fn format_acp_error_typed_truncation_kind_renders_truncation_copy() {
         );
     assert_eq!(
             format_acp_error(&err, false),
-            "Response truncated: turn ended early"
+            "响应被截断：turn ended early"
         );
     let unknown = acp::Error::internal_error()
         .data(
@@ -96,7 +96,7 @@ fn format_acp_error_typed_truncation_kind_renders_truncation_copy() {
         );
     assert_eq!(
             format_acp_error(&unknown, false),
-            "Request failed: a future failure quoting: response truncated by max_tokens. Try sending again."
+            "请求失败：a future failure quoting: response truncated by max_tokens。请重新发送。"
         );
 }
 #[test]

@@ -18,7 +18,7 @@ environment:
     - { key: TERM_PROGRAM, value: Apple_Terminal }
 steps:
   - action: wait_for_text
-    text: "minimal · /help"
+    text: "极简模式 · /help"
     timeout_ms: 20000
   - action: assert_contains
     text: "ctrl+o transcript"

@@ -115,7 +115,7 @@ pub enum SessionEvent {
     RequestFailed {
         /// HTTP status when known. `None` for transport / idle-timeout / etc.
         status: Option<u16>,
-        /// Short headline, e.g. `"Server error (500)"`.
+        /// Short headline, e.g. `"服务器错误（500）"`.
         headline: String,
         /// Sanitized one-line detail (server message or fallback guidance).
         detail: String,
@@ -1025,10 +1025,10 @@ mod tests {
     fn request_failed_message_and_warning_accent() {
         let event = SessionEvent::RequestFailed {
             status: Some(500),
-            headline: "Server error (500)".into(),
+            headline: "服务器错误（500）".into(),
             detail: "upstream exploded".into(),
         };
-        assert_eq!(event.message(), "Server error (500): upstream exploded");
+        assert_eq!(event.message(), "服务器错误（500）：upstream exploded");
         let block = SessionEventBlock::new(event);
         let theme = Theme::current();
         assert_eq!(

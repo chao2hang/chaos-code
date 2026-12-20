@@ -416,19 +416,19 @@ pub async fn run_login_flow_with_config(
         } else {
             oidc.issuer.clone()
         };
-        eprintln!("Signing in with {}...", provider_label);
+        eprintln!("正在使用 {} 登录…", provider_label);
         eprintln!();
         if let Err(e) = webbrowser::open(&auth_url) {
             tracing::debug!(error = %e, "OIDC: failed to open browser");
         }
-        eprintln!("Open this URL to sign in:");
+        eprintln!("打开此链接登录：");
         eprintln!("  {}", auth_url);
     }
 
     let use_stdin = !has_client_ui && std::io::stdin().is_terminal();
     if use_stdin {
         eprintln!();
-        eprintln!("Paste the URL here if it doesn't connect:");
+        eprintln!("如果浏览器没有自动连接，请把链接粘贴到这里：");
     }
 
     // Push auth URL to the TUI via oneshot.

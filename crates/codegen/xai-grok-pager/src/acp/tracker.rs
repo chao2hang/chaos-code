@@ -3080,17 +3080,17 @@ fn extract_edit_error(tc: &acp::ToolCall) -> String {
         && let Ok(ToolOutput::SearchReplace(sr)) = serde_json::from_value::<ToolOutput>(raw.clone())
     {
         return match sr {
-            SearchReplaceOutput::InvalidInput(_) => "Invalid input".to_owned(),
-            SearchReplaceOutput::FileNotFound(_) => "File not found".to_owned(),
-            SearchReplaceOutput::MultipleMatchesFound(_) => "Multiple matches found".to_owned(),
-            SearchReplaceOutput::FileAlreadyExists(_) => "File already exists".to_owned(),
-            SearchReplaceOutput::FilenameTooLong(_) => "Filename too long".to_owned(),
-            SearchReplaceOutput::NoMatchesFound(_) => "No matches found".to_owned(),
-            SearchReplaceOutput::EditsApplied(_) => "Edit failed".to_owned(),
+            SearchReplaceOutput::InvalidInput(_) => "输入无效".to_owned(),
+            SearchReplaceOutput::FileNotFound(_) => "文件不存在".to_owned(),
+            SearchReplaceOutput::MultipleMatchesFound(_) => "找到多处匹配".to_owned(),
+            SearchReplaceOutput::FileAlreadyExists(_) => "文件已存在".to_owned(),
+            SearchReplaceOutput::FilenameTooLong(_) => "文件名过长".to_owned(),
+            SearchReplaceOutput::NoMatchesFound(_) => "未找到匹配".to_owned(),
+            SearchReplaceOutput::EditsApplied(_) => "编辑失败".to_owned(),
         };
     }
     match content_text(tc) {
-        text if text.is_empty() => "Edit failed".to_owned(),
+        text if text.is_empty() => "编辑失败".to_owned(),
         text => text,
     }
 }

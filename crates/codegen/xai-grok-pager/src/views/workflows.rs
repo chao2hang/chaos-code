@@ -563,8 +563,8 @@ pub fn render_workflows(
     let selected_run = detail_run.or_else(|| runs.get(state.selected_run).copied());
     let (shortcuts, sizing) = modal_config(in_detail, has_run_list, selected_run);
     let config = ModalWindowConfig {
-        // "Workflow Runs", not "Workflows": that name belongs to the extensions-modal catalog tab
-        title: "Workflow Runs",
+        // 「工作流运行」，不是「工作流」：后者是扩展面板的目录标签页名
+        title: "工作流运行",
         tabs: None,
         shortcuts: &shortcuts,
         sizing,

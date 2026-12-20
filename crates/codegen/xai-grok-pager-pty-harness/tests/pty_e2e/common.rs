@@ -912,12 +912,12 @@ pub(crate) const MINIMAL_ARGS: &[&str] = &["--minimal", "--no-leader"];
 
 /// Idle status-line text minimal renders at the prompt (see `crate::minimal::live::render_status`).
 /// Distinct from the running status (`working…`), so it doubles as a "ready / turn finished" sentinel.
-pub(crate) const MINIMAL_IDLE_SENTINEL: &str = "minimal · /help";
+pub(crate) const MINIMAL_IDLE_SENTINEL: &str = "极简模式 · /help";
 
 /// Idle status after a slash `/minimal` re-exec (switch-back cue present).
 /// Distinct from [`MINIMAL_IDLE_SENTINEL`]: cold `--minimal` starts omit the reverse-command segment.
 pub(crate) const MINIMAL_SWITCH_BACK_IDLE_SENTINEL: &str =
-    "minimal · /fullscreen to go back · /help";
+    "极简模式 · /fullscreen 返回全屏 · /help";
 
 /// Header of minimal's parked plan-approval controls strip.
 pub(crate) const PLAN_PARKED_SENTINEL: &str = "计划待审阅";

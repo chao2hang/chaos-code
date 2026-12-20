@@ -823,7 +823,7 @@ fn viewer_finalize_stop_reason_to_marker_mapping() {
         Some(SessionEvent::TurnFailed { error, .. }) => {
             assert_eq!(
                 error,
-                "Server error (500): Something went wrong on our side. Wait a minute and send again."
+                "服务器错误（500）：我们的服务出了问题，请等待一分钟后重发。"
             );
         }
         other => panic!("expected TurnFailed, got {other:?}"),
@@ -835,7 +835,7 @@ fn viewer_finalize_stop_reason_to_marker_mapping() {
         .scrollback
         .push_block(RenderBlock::session_event(SessionEvent::RequestFailed {
             status: Some(500),
-            headline: "Server error (500)".into(),
+            headline: "服务器错误（500）".into(),
             detail: String::new(),
         }));
     let _ = finalize_turn_from_terminal(
@@ -861,7 +861,7 @@ fn viewer_finalize_stop_reason_to_marker_mapping() {
         .scrollback
         .push_block(RenderBlock::session_event(SessionEvent::RequestFailed {
             status: Some(500),
-            headline: "Server error (500)".into(),
+            headline: "服务器错误（500）".into(),
             detail: String::new(),
         }));
     agent.scrollback.push_block(RenderBlock::user_prompt("hi"));
@@ -1531,7 +1531,7 @@ fn classifier_error_typed_truncation_kind_picks_truncation_copy() {
         ..base_input(TurnStopReason::Error)
     }) {
         Some(SessionEvent::TurnFailed { error, .. }) => {
-            assert_eq!(error, "Response truncated: turn ended early");
+            assert_eq!(error, "响应被截断：turn ended early");
         }
         other => panic!("expected TurnFailed, got {other:?}"),
     }
@@ -1556,7 +1556,7 @@ fn viewer_finalize_truncation_wire_pair_renders_exact_user_copy() {
     );
     match last_session_event(&agent.scrollback) {
         Some(SessionEvent::TurnFailed { error, .. }) => {
-            assert_eq!(error, "Response truncated: The model hit its output limit.");
+            assert_eq!(error, "响应被截断：模型达到输出上限。");
         }
         other => panic!("expected TurnFailed, got {other:?}"),
     }

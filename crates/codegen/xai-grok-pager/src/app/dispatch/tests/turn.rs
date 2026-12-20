@@ -1867,7 +1867,7 @@ fn reconcile_error_formats_marker_and_defers_to_banner() {
                 agent.scrollback.push_block(RenderBlock::session_event(
                     SessionEvent::RequestFailed {
                         status: Some(500),
-                        headline: "Server error (500)".into(),
+                        headline: "服务器错误（500）".into(),
                         detail: String::new(),
                     },
                 ));
@@ -1903,7 +1903,7 @@ fn reconcile_error_formats_marker_and_defers_to_banner() {
 
     assert_eq!(
         run(false).as_deref(),
-        Some("Request failed: boom. Try sending again."),
+        Some("请求失败：boom。请重新发送。"),
         "the raw agent_result must render as a formatted marker"
     );
     assert_eq!(
@@ -1960,10 +1960,7 @@ fn reconcile_error_kind_renders_truncation_copy() {
             _ => None,
         }
     });
-    assert_eq!(
-        marker.as_deref(),
-        Some("Response truncated: turn ended early")
-    );
+    assert_eq!(marker.as_deref(), Some("响应被截断：turn ended early"));
 }
 
 #[test]

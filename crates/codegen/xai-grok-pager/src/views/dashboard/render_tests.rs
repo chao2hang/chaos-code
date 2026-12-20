@@ -1910,10 +1910,7 @@ fn rename_hover_selection_and_delete_geometry_stay_consistent() {
             render_rows(&mut decorated, area, &theme, &rows, &mut state);
         }
         let text = buf_to_text(&decorated);
-        assert!(
-            text.contains("Subagents 1") || text.contains("Sub 1"),
-            "{text}"
-        );
+        assert!(text.contains("子代理 1"), "{text}");
         let delete_rect = state.row_delete_rects.first().expect("delete rect").1;
         assert_eq!(row_y, delete_rect.y);
         assert_eq!(

@@ -3740,10 +3740,10 @@ fn mouse_reporting_toggle_off_sticky_persists_after_transient_toast() {
     );
     {
         let agent = app.agents.get_mut(&id).unwrap();
-        agent.show_toast("Copied!");
+        agent.show_toast("已复制！");
         assert_eq!(
             agent.toast.as_ref().map(|(m, _)| m.as_str()),
-            Some("Copied!"),
+            Some("已复制！"),
             "transient wins while active"
         );
         assert_eq!(agent.sticky_toast.as_deref(), Some(MOUSE_OFF_STICKY));

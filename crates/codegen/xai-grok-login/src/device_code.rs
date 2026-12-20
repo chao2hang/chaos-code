@@ -140,7 +140,7 @@ pub async fn request_device_code(
         if status.as_u16() == 404 {
             anyhow::bail!(DeviceCodeError::NotEnabled);
         }
-        anyhow::bail!("Device code request failed (HTTP {status}): {body}");
+        anyhow::bail!("设备码请求失败（HTTP {status}）：{body}");
     }
 
     let server_resp: DeviceCodeResponse = resp.json().await?;
@@ -151,7 +151,7 @@ pub async fn request_device_code(
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || c == '-')
     {
-        anyhow::bail!("Server returned invalid user_code format (expected [A-Z0-9-])");
+        anyhow::bail!("服务器返回的 user_code 格式无效（应为 [A-Z0-9-]）");
     }
 
     validate_verification_uri(&server_resp.verification_uri)?;
@@ -198,7 +198,7 @@ pub async fn complete_device_code_login(
         tokio::time::sleep(poll_interval).await;
 
         if tokio::time::Instant::now() > deadline {
-            anyhow::bail!("Device code expired. Start the sign-in again.");
+            anyhow::bail!("设备码已过期。请重新开始登录。");
         }
 
         let resp = with_alpha_test_key(
@@ -235,11 +235,11 @@ pub async fn complete_device_code_login(
             }
             "access_denied" => {
                 tracing::warn!(description = detail, "device auth authorization denied");
-                anyhow::bail!("Authorization denied. The user rejected the request.");
+                anyhow::bail!("授权被拒绝。用户拒绝了该请求。");
             }
             "expired_token" => {
                 tracing::warn!(description = detail, "device auth token expired");
-                anyhow::bail!("Device code expired. Start the sign-in again.");
+                anyhow::bail!("设备码已过期。请重新开始登录。");
             }
             other => {
                 tracing::warn!(
@@ -247,14 +247,14 @@ pub async fn complete_device_code_login(
                     description = detail,
                     "device auth token exchange failed"
                 );
-                anyhow::bail!("Token exchange error: {detail}");
+                anyhow::bail!("令牌交换错误：{detail}");
             }
         }
     }
 }
 
 /// Device-code login shared by the TUI and CLI. With `channels` (TUI) the verification URL goes to `url_tx` and the browser opens automatically; on failure the copyable URL is the fallback.
-/// Without `channels` (CLI) the URL and code are printed to stderr via `prompt_and_poll`. `code_rx` is unused here. The caller reports success (`✓ Signed in`).
+/// Without `channels` (CLI) the URL and code are printed to stderr via `prompt_and_poll`. `code_rx` is unused here. The caller reports success (`✓ 已登录`).
 /// Takes `channels` by `&mut`, consuming it only after the device code is obtained, so callers can reuse it for a loopback fallback on `NotEnabled`.
 pub async fn run_device_code_login_channels(
     issuer: &str,
@@ -320,33 +320,33 @@ async fn prompt_and_poll(
         .unwrap_or(&device_code.verification_uri);
 
     eprintln!();
-    eprintln!("To sign in, open this URL in your browser:");
+    eprintln!("登录前，请在浏览器中打开此链接：");
     eprintln!();
     eprintln!("  {}", display_uri);
     eprintln!();
 
     if !open_browser_detached(display_uri).await {
-        eprintln!("  (Could not open browser automatically — open the URL above manually.)");
+        eprintln!("  （无法自动打开浏览器——请手动打开上面的链接。）");
         eprintln!();
     }
 
     // Show the code to confirm it matches the browser (anti-phishing): a complete URL pre-fills it (just confirm), otherwise the user types it
     if device_code.verification_uri_complete.is_some() {
-        eprintln!("Confirm this code in your browser:");
+        eprintln!("请在浏览器中确认此代码：");
     } else {
-        eprintln!("Then enter this code:");
+        eprintln!("然后输入此代码：");
     }
     eprintln!();
     eprintln!("  {}", device_code.user_code);
     eprintln!();
     eprintln!(
-        "\x1b[90mOnly continue with a code you requested. \
-         Don't share it with anyone.\x1b[0m"
+        "\x1b[90m只继续使用你自己请求的代码。\
+         不要把它分享给任何人。\x1b[0m"
     );
     eprintln!();
-    eprintln!("Waiting for authorization...");
+    eprintln!("正在等待授权…");
 
-    // The caller prints the `✓ Signed in` confirmation (it also owns the external-provider and devbox early-return paths that never reach here)
+    // The caller prints the `✓ 已登录` confirmation (it also owns the external-provider and devbox early-return paths that never reach here)
     complete_device_code_login(issuer, client_id, device_code, auth_manager, surface).await
 }
 
@@ -449,7 +449,7 @@ async fn build_auth(
     auth_manager
         .update(auth)
         .await
-        .map_err(|e| anyhow::anyhow!("Failed to save credentials: {e}"))
+        .map_err(|e| anyhow::anyhow!("保存凭据失败：{e}"))
 }
 
 /// Decode JWT payload without signature verification.
@@ -473,16 +473,15 @@ fn decode_jwt_claims(jwt: &str) -> (String, Option<String>) {
 
 fn validate_verification_uri(uri: &str) -> anyhow::Result<()> {
     if uri.chars().any(|c| c.is_ascii_control()) {
-        anyhow::bail!("Server returned invalid verification URI");
+        anyhow::bail!("服务器返回的验证 URI 无效");
     }
 
-    let parsed = url::Url::parse(uri)
-        .map_err(|_| anyhow::anyhow!("Server returned invalid verification URI"))?;
+    let parsed = url::Url::parse(uri).map_err(|_| anyhow::anyhow!("服务器返回的验证 URI 无效"))?;
 
     match parsed.scheme() {
         "https" => Ok(()),
         "http" if matches!(parsed.host_str(), Some("localhost") | Some("127.0.0.1")) => Ok(()),
-        _ => anyhow::bail!("Server returned unsupported verification URI scheme"),
+        _ => anyhow::bail!("服务器返回了不支持的验证 URI 协议"),
     }
 }
 
@@ -496,10 +495,7 @@ pub mod tests {
     #[test]
     fn validate_verification_uri_rejects_unsupported_scheme() {
         let err = validate_verification_uri("javascript:alert(1)").unwrap_err();
-        assert_eq!(
-            "Server returned unsupported verification URI scheme",
-            err.to_string()
-        );
+        assert_eq!("服务器返回了不支持的验证 URI 协议", err.to_string());
     }
 
     fn auth_manager_with_grok_home(
@@ -827,7 +823,7 @@ pub mod tests {
         let err = run_poll(vec![(400, serde_json::json!({ "error": "access_denied" }))])
             .await
             .expect_err("access_denied must be an error");
-        assert!(err.to_string().contains("denied"), "got: {err}");
+        assert!(err.to_string().contains("拒绝"), "got: {err}");
     }
 
     #[tokio::test]
@@ -835,6 +831,6 @@ pub mod tests {
         let err = run_poll(vec![(400, serde_json::json!({ "error": "expired_token" }))])
             .await
             .expect_err("expired_token must be an error");
-        assert!(err.to_string().contains("expired"), "got: {err}");
+        assert!(err.to_string().contains("过期"), "got: {err}");
     }
 }

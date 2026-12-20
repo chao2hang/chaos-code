@@ -259,9 +259,7 @@ pub async fn check_update_status(update_config: &UpdateConfig) -> UpdateStatus {
                                      Supported channels: stable, alpha, enterprise."
                             )
                         } else {
-                            format!(
-                                "Failed to parse versions (current={current_version}, latest={target})"
-                            )
+                            format!("版本解析失败（当前={current_version}，最新={target}）")
                         });
                         false
                     }
@@ -340,15 +338,15 @@ fn has_version_cap(policy: &config::VersionPolicy) -> bool {
 
 fn skipped_update_notice(latest: &str, current: &str) -> String {
     format!(
-        "The latest release ({latest}) is not an allowed update; \
-         keeping the current version ({current})."
+        "最新版本（{latest}）不在允许的更新范围内；\
+         保持当前版本（{current}）。"
     )
 }
 
 fn unavailable_update_error(latest: &str, target: &str) -> anyhow::Error {
     anyhow::anyhow!(
-        "The required minimum version ({target}) is newer than the latest \
-         available release ({latest}). Contact your administrator."
+        "要求的最低版本（{target}）比最新可用版本（{latest}）更新。\
+         请联系管理员。"
     )
 }
 
@@ -771,7 +769,7 @@ pub async fn run_update_if_available(
         return Ok(false);
     }
     if inst == WINGET {
-        eprintln!("A new version of Chaos is available: {current_version} -> {latest_version}");
+        eprintln!("Chaos 新版本可用：{current_version} -> {latest_version}");
         let target = if has_version_cap(&policy) {
             crate::winget::Target::Exact(&latest_version)
         } else {
@@ -922,7 +920,7 @@ pub fn restart_grok() -> Result<()> {
     }
     cmd.env_clear();
     cmd.envs(std::env::vars_os().filter(|(k, _)| k != "GROK_AUTO_UPDATE"));
-    eprintln!("Restarting Chaos...");
+    eprintln!("正在重启 Chaos…");
 
     // Use exec on Unix to replace the current process, avoiding stdio issues when the parent exits
     // On Windows, fall back to spawn and exit
@@ -933,7 +931,7 @@ pub fn restart_grok() -> Result<()> {
         let _ = io::stderr().flush();
         let err = cmd.exec();
         // exec only returns if there was an error
-        anyhow::bail!("Failed to exec: {}", err);
+        anyhow::bail!("执行失败：{}", err);
     }
 
     #[cfg(not(unix))]
@@ -1024,7 +1022,7 @@ pub(crate) fn detect_platform() -> Result<(&'static str, &'static str)> {
     } else if cfg!(target_arch = "aarch64") {
         "aarch64"
     } else {
-        anyhow::bail!("Unsupported architecture");
+        anyhow::bail!("不支持的架构");
     };
     Ok((
         os,
@@ -1271,7 +1269,7 @@ pub async fn download_with_progress(url: &str, dest: &std::path::Path) -> Result
     let resp = client.get(url).send().await?;
 
     if !resp.status().is_success() {
-        anyhow::bail!("Download failed: HTTP {}", resp.status());
+        anyhow::bail!("下载失败：HTTP {}", resp.status());
     }
 
     let total_size = resp.content_length();
@@ -1329,7 +1327,7 @@ pub async fn download_silent(url: &str, dest: &std::path::Path) -> Result<()> {
     let resp = client.get(url).send().await?;
 
     if !resp.status().is_success() {
-        anyhow::bail!("Download failed: HTTP {}", resp.status());
+        anyhow::bail!("下载失败：HTTP {}", resp.status());
     }
 
     let total_size = resp.content_length();
@@ -1679,7 +1677,7 @@ async fn verify_downloaded_artifact(binary_path: &std::path::Path, sig_url: &str
 
     match crate::signature::verify_file(binary_path, Some(&sig_path), &public_key) {
         Ok(()) => {
-            eprintln!("  signature verified OK");
+            eprintln!("  签名校验通过");
             let _ = tokio::fs::remove_file(&sig_path).await;
             Ok(())
         }
@@ -1774,7 +1772,7 @@ async fn download_verified_from_base(
     let binary_name = format!("chaos-{}-{}", version, platform);
     let binary_path = download_dir.join(&binary_name);
 
-    eprintln!("  Downloading chaos v{} ({})...", version, platform);
+    eprintln!("  正在下载 chaos v{}（{}）…", version, platform);
 
     // The downloaded binary is already +x (see `publish_downloaded_artifact`)
     download_cli_artifact_from_gcs(gcs_base_url, &binary_name, &binary_path, true).await?;
@@ -2486,7 +2484,7 @@ async fn install_gh_release(target: Option<&str>) -> Result<()> {
     let url = crate::version::gh_release_asset_url(&version, &asset_name);
 
     eprintln!(
-        "  Downloading chaos v{} ({}) from GitHub Releases...",
+        "  正在从 GitHub Releases 下载 chaos v{}（{}）…",
         version, asset_name
     );
     eprintln!("  {}", url);
@@ -2612,13 +2610,10 @@ fn warn_if_other_grok_processes_running() {
             .filter(|pid| !pid.is_empty() && *pid != my_pid)
             .collect();
         if !other_pids.is_empty() {
-            eprintln!(
-                "  ⚠ Warning: {} other chaos process(es) detected.",
-                other_pids.len()
-            );
-            eprintln!("    Processes running from the npm vendored binary path may be");
-            eprintln!("    killed by macOS when npm replaces the package files.");
-            eprintln!("    Consider closing other chaos sessions before updating.");
+            eprintln!("  ⚠ 警告：检测到另外 {} 个 chaos 进程。", other_pids.len());
+            eprintln!("    运行在 npm 内置二进制路径上的进程");
+            eprintln!("    可能会在 npm 替换包文件时被 macOS 终止。");
+            eprintln!("    建议先关闭其他 chaos 会话再更新。");
             eprintln!();
         }
     }
@@ -2712,7 +2707,7 @@ pub async fn apply_channel_switch(channel_switch: Option<&str>, update_config: &
         })
         .await;
         update_config.channel = ch.to_string();
-        eprintln!("Switched to {} channel.", ch);
+        eprintln!("已切换到 {} 通道。", ch);
     }
 }
 
@@ -2748,7 +2743,7 @@ pub async fn run_update(
                             && needs_update(&current, &target, "stable", above_hard_cap)
                                 == Some(false)
                         {
-                            eprintln!("Already up to date ({current}).");
+                            eprintln!("已是最新版本（{current}）。");
                             return Ok(None);
                         }
                         Some(target)
@@ -2797,10 +2792,7 @@ pub async fn run_update(
 
     // When --version is given, skip the latest-version check and install directly
     if let Some(version) = pinned_version {
-        eprintln!(
-            "Installing Chaos {} (current: {})...",
-            version, current_version
-        );
+        eprintln!("正在安装 Chaos {}（当前：{}）…", version, current_version);
         eprintln!();
         run_install_script(installer, Some(version), update_config, trigger).await?;
         refresh_deployment_config().await;
@@ -2811,8 +2803,8 @@ pub async fn run_update(
         {
             tracing::warn!("Failed to persist auto_update=false for pinned install: {e}");
         }
-        eprintln!("  ✓ chaos v{} installed successfully!", version);
-        eprintln!("  Please restart Chaos.");
+        eprintln!("  ✓ chaos v{} 安装成功！", version);
+        eprintln!("  请重启 Chaos。");
         return Ok(Some(version.to_string()));
     }
 
@@ -2841,8 +2833,8 @@ pub async fn run_update(
     };
     if install_target != latest_version {
         eprintln!(
-            "Latest available is {latest_version}, but your configured version range \
-             allows {install_target}; installing that instead."
+            "最新可用版本是 {latest_version}，但你配置的版本范围\
+             允许 {install_target}；将安装后者。"
         );
     }
 
@@ -2869,7 +2861,7 @@ pub async fn run_update(
                 } else {
                     let stable_ptr = try_fetch_stable_pointer().await;
                     write_version_cache(&install_target, stable_ptr.as_deref()).await;
-                    eprintln!("Already up to date ({}).", effective_current);
+                    eprintln!("已是最新版本（{}）。", effective_current);
                     // Retry if a prior sync failed.
                     refresh_deployment_config().await;
                     // The target is on disk even though this call installed nothing
@@ -2884,16 +2876,16 @@ pub async fn run_update(
                     && semver::Version::parse(&install_target).is_ok();
                 if parse_ok {
                     anyhow::bail!(
-                        "Unsupported release channel '{}' (current={}, target={}). \
-                         Supported channels: stable, alpha, enterprise. \
-                         Use --stable or --alpha to override, or set [cli] channel in config.toml.",
+                        "不支持的发布通道「{}」（当前={}，目标={}）。\
+                         支持的通道：stable、alpha、enterprise。\
+                         可用 --stable 或 --alpha 覆盖，或在 config.toml 设置 [cli] channel。",
                         update_config.channel,
                         effective_current,
                         install_target
                     );
                 } else {
                     anyhow::bail!(
-                        "Failed to parse versions (current={}, target={})",
+                        "版本解析失败（当前={}，目标={}）",
                         effective_current,
                         install_target
                     );
@@ -2911,13 +2903,10 @@ pub async fn run_update(
         )
         .unwrap_or(true)
     {
-        eprintln!(
-            "Forcing reinstall of Chaos {} (already up to date)",
-            effective_current
-        );
+        eprintln!("强制重装 Chaos {}（已是最新）", effective_current);
         &effective_current
     } else {
-        eprintln!("Updating Chaos {} → {}", effective_current, install_target);
+        eprintln!("正在更新 Chaos {} → {}", effective_current, install_target);
         &install_target
     };
 

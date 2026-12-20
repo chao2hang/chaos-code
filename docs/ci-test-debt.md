@@ -3510,6 +3510,63 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   fmt 净、pager lib 全量 10405/0（29.02s，与批 4 收案数字逐位一致）复验绿后推
   送；round 40 承担复验。
 
+- **Round 40 裁决（run 50578247924，867136710＝止血后首跑）：全绿复验，批 4 系
+  闭环**。七条阻断腿全绿——rust fmt / clippy 确认止血（两条 lint 未再现）、
+  rust test / pty smoke 绿（43.9 分钟）、docs、secret、npm、installer 各腿绿。
+  macos 绿（20.0 分钟）；windows 照例红但为非阻断存量，逐名枚举与既往完全一
+  致（same-8，零新增零消失）：xai-grok-sandbox violation 族 7
+  （quoted_and_spaced_paths_are_read_whole、a_write_into_a_build_cache_tree_proposes_the_family、
+  a_build_cache_write_is_grantable_as_the_family_without_argv_attribution、
+  a_denial_below_a_writable_root_is_the_os_not_the_sandbox、
+  a_protected_target_under_a_writable_parent_is_the_floor_not_the_os、
+  a_rename_into_or_out_of_the_git_node_is_the_floor、
+  write_the_policy_already_allows_is_not_a_violation）＋xai-grok-tools 的
+  implementations::grok_build::bash::tests::cmd_prefix_prepended。round 39 结构
+  性 skipped 的 windows/macos 证据本轮补回。近 10 轮 8 绿（35、39 两红均为单轮
+  止血闭环，次轮即复验转绿）。本条目随批 5 提交落账。
+
+- **本地化批 5 收案（CLI/update＋错误面＋OAuth 登录＋剪贴板 toast＋welcome pill＋
+  recap＋dock/看板/peek/palette/import_claude＋mcp/ptyctl-cli＋turn_status 停驻族＋
+  minimal；73 文件 +751/−749；round 41 承担首跑）**：diff 全读并裁后五项补正——
+  ①10 个 harness/YAML/dock 文件头部 UTF-8 BOM 剥除（对端恢复编辑工具引入，不碍编译
+  但污染 diff 与锚 grep）；②list_pane 角落「已复制」toast 由 len()/chars() 字节-字符
+  计数改按显示宽度锚定逐字推进（双宽字形下原偏离角落且字形叠写）；③task_result
+  粘贴失败 TargetInsertion 臂补翻（无法粘贴剪贴板内容）；④update 集成测试 4 处
+  "Download failed" 断言随产线「下载失败：HTTP …」更新（test_install_internal ×2、
+  test_network ×2）——对端自检只跑了 update lib（169/0），而 cargo 在首红二进制即停，
+  六个集成二进制从未运行（教训入账：本地化改动某 crate 后，自检必须跑整 crate 含
+  tests/ 目录，仅 --lib 会漏掉整类锚）；⑤pager-render clipboard_feedback_contract
+  九行英文契约断言随产线中文化——对端整 crate 漏跑（批 5 改了 clipboard/mod.rs 但
+  自检清单未含 pager-render，1209/1 红经权威复跑抓出）。裁定归档：CHIP_KINDS 直译
+  接受（子代理/后台任务/监视器/工作流，短名同形＝CJK 无复数曲折，单复数两单元测试
+  合并＝pager lib 10405→10403）；「Ctrl+c:cancel」键栏短标签族＝内部标识（HintItem
+  label，agent.rs:1727 与 queue_pane.rs:1974 字面匹配消费，harness lib.rs:471 断言）
+  →随 keybar 标签体系批；dashboard 页眉「+ New Agent」（chrome.rs:241/243 painted
+  字面量）→批 6 候选；update crate 残余英文用户面（downloaded binary failed to
+  run/Your current version is unchanged/npm install failed/invalid semver in channel
+  pointer/npm view unexpected JSON）→批 6 候选；scripted_scenarios 全家族首普查 43 例
+  多红（tool_header_path_selection/undo_tip 族等），对端 stash 对照 HEAD 867136710
+  两例逐名同红＝零批因果→立普查债候选。**persistence 债单元纠偏**：批 4 台账「四稳定
+  功能红」经本批锚中文化 4→2——endline_wakeups/reparked 实为英文锚红（turn_status
+  停驻提示当时未译，前次「锚全活」判定有误），随锚中文化转绿；endline_park（取消后
+  转回合不落定）与 spinner（恢复流期间运行 chrome 不归位）维持功能态红，债单元范围
+  改 2 例。原生侧环境项记录：dock_subagent_icons＝legacy console 字形回退（[o] 代
+  [↗]，GROK_FORCE_LEGACY_CONSOLE=false 绿，WSL 无此象）；login 全跑 411/46
+  auth_provider 族（HEAD 过滤跑 24 红，全跑 vs 过滤差＝同环境族非批因果）；pager-render
+  原生 33 红＝路径分隔符/OSC8/终端色彩环境族（CI 跑 Linux 无此面，其中仅
+  clipboard_feedback_contract 为批 5 真红，已修）。**验证（WSL 权威，全量禁过滤）**：
+  并集同步 212 文件字节级零差＋补正三文件字节复验／fmt 净×2／CI 逐字同款严格 clippy
+  --workspace --all-targets --locked -- -D warnings 零诊断／pager lib **10403/0**
+  （33.83s）＋dock 过滤 107/0／pager 全 crate（lib＋八集成靶＋doctests）全绿／minimal
+  **96/0**／login **490/0**／update 全 crate 13 靶全绿（lib 169/0＋blitz 4/check 5/
+  concurrent 10/matrix 24/install_internal 19/install_sh 7/io 9/network 28/sig 8/
+  subprocess 28/feed 6/doc 0）／mcp 281/0＋四靶／pager-render **1210/0**／ptyctl-cli
+  0 测试／harness lib 98/0／bin 重建（12m31s，批 5 教训：改锚必重建二进制）／冒烟
+  **49/49**（260.66s）／minimal e2e **42/42**（117.06s）／scripted vim **1/1**；
+  persistence 普查第二次 **8 绿/2 功能红**（endline_park/spinner＝纠偏后债单元，
+  零新增红，与裁定一致）。编码字符类别扫描零真标记（✓▾◎│⚠＝既有字形惯例）。
+  CHANGELOG 批 5 条目（含五项补正）随本案落账。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

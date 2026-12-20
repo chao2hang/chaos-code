@@ -563,7 +563,7 @@ pub(super) async fn run_auth_flow_steps(
                     error = %e,
                     "auth: external auth provider failed, falling through to interactive login"
                 );
-                eprintln!("Signing in with browser instead...");
+                eprintln!("改为使用浏览器登录…");
             }
         }
     }
@@ -727,8 +727,8 @@ async fn persist_or_use_minted(auth_manager: &AuthManager, new_auth: GrokAuth) -
 pub fn report_signed_in(auth: &GrokAuth) {
     eprint!("\r\x1b[K");
     match auth.email {
-        Some(ref email) => eprintln!("✓ Signed in as {email}"),
-        None => eprintln!("✓ Signed in"),
+        Some(ref email) => eprintln!("✓ 已登录：{email}"),
+        None => eprintln!("✓ 已登录"),
     }
 }
 /// CLI auth entrypoint. For GUI, use `run_auth_flow_with_stderr_bridge`.
@@ -881,9 +881,7 @@ async fn run_cli_login_steps(
         auth
     } else {
         if device_auth && crate::oidc::is_configured(grok_com_config) {
-            eprintln!(
-                "Device-code login isn't available for your SSO provider; using browser sign-in."
-            );
+            eprintln!("你的 SSO 提供方不支持设备码登录；改为浏览器登录。");
         }
         let (auth, did_auth) = run_auth_flow(
             auth_manager,

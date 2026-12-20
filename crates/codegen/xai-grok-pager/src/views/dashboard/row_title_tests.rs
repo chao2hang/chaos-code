@@ -36,10 +36,10 @@ fn wide_chips_collapse_before_title_or_subtitle_is_truncated() {
     ];
     let text = "Session · repo";
     for (chip_budget, chips) in [
-        (80, "Subagents 2 · Tasks 3 · Watchers 4 · Workflows 1"),
-        (37, "Subs 2 · Tasks 3 · Watch 4 · Flow 1"),
-        (7, "10 bg"),
-        (4, "bg"),
+        (80, "子代理 2 · 后台任务 3 · 监视器 4 · 工作流 1"),
+        (37, "子代理 2 · 任务 3 · 监视 4 · 工作流 1"),
+        (7, "10 后台"),
+        (4, "后台"),
     ] {
         let width = (text.width() + 1 + chip_budget) as u16;
         let mut buf = Buffer::empty(Rect::new(0, 0, width + 10, 1));
@@ -64,7 +64,12 @@ fn narrow_chips_collapse_before_title_is_truncated() {
     let mut row = header_test_row(1, RowState::Working, "Session");
     row.subtitle = Some("not rendered in narrow mode".repeat(10));
     row.badges = vec![RowBadge::Subagents(1), RowBadge::Workflows(1)];
-    for chips in ["Subagents 1 · Workflows 1", "Sub 1 · Flow 1", "2 bg", "bg"] {
+    for chips in [
+        "子代理 1 · 工作流 1",
+        "子代理 1 · 工作流 1",
+        "2 后台",
+        "后台",
+    ] {
         let expected = format!("Session {chips}\n");
         let width = expected.trim_end().width() as u16;
         let mut buf = Buffer::empty(Rect::new(0, 0, width, 1));
@@ -85,9 +90,9 @@ fn left_text_truncates_only_after_smallest_chip_remains() {
     for (badges, expected) in [
         (
             vec![RowBadge::Subagents(1), RowBadge::Workflows(1)],
-            "12345678901… bg\n",
+            "123456789… 后台\n",
         ),
-        (vec![RowBadge::Watchers(1)], "12345678901… bg\n"),
+        (vec![RowBadge::Watchers(1)], "123456789… 后台\n"),
     ] {
         row.badges = badges;
         let area = Rect::new(0, 0, 15, 1);
@@ -112,7 +117,7 @@ fn chip_budget_uses_display_width_for_unicode_left_text() {
     row.subtitle = Some("界".to_owned());
     row.badges = vec![RowBadge::Watchers(2)];
     let subtitle = " · 界";
-    let chip = "Watchers 2";
+    let chip = "监视器 2";
     let width = (row.label.width() + subtitle.width() + 1 + chip.width()) as u16;
     let area = Rect::new(0, 0, width, 1);
     let mut actual = Buffer::empty(area);
@@ -135,14 +140,14 @@ fn chip_budget_uses_display_width_for_unicode_left_text() {
     expected.set_string(
         x + 1,
         0,
-        "Watchers",
+        "监视器",
         Style::default()
             .fg(theme.gray_bright)
             .bg(theme.bg_base)
             .add_modifier(Modifier::BOLD),
     );
     expected.set_string(
-        x + 9,
+        x + 7,
         0,
         " 2",
         Style::default().fg(theme.gray).bg(theme.bg_base),
@@ -162,15 +167,15 @@ fn chip_forms_use_independent_name_count_separator_and_bg_styles() {
         ];
         for (chip, name_ranges) in [
             (
-                "Subagents 3 · Tasks 4 · Watchers 3 · Workflows 2",
-                vec![0..9, 14..19, 24..32, 37..46],
+                "子代理 3 · 后台任务 4 · 监视器 3 · 工作流 2",
+                vec![0..6, 11..19, 24..30, 35..41],
             ),
             (
-                "Subs 3 · Tasks 4 · Watch 3 · Flows 2",
-                vec![0..4, 9..14, 19..24, 29..34],
+                "子代理 3 · 任务 4 · 监视 3 · 工作流 2",
+                vec![0..6, 11..15, 20..24, 29..35],
             ),
-            ("12 bg", vec![]),
-            ("bg", vec![]),
+            ("12 后台", vec![]),
+            ("后台", vec![]),
         ] {
             for bg in [theme.bg_base, theme.bg_hover, theme.bg_highlight] {
                 for paint in [RowTitle::render_wide, RowTitle::render_narrow] {
@@ -188,10 +193,12 @@ fn chip_forms_use_independent_name_count_separator_and_bg_styles() {
                         area,
                     );
                     let chip_x = area.right() - chip.width() as u16;
-                    for (offset, symbol) in chip.chars().enumerate() {
-                        let cell = buf_cell(&buf, chip_x + offset as u16, area.y);
-                        let is_name = name_ranges.iter().any(|range| range.contains(&offset));
-                        assert_eq!(symbol.to_string(), cell.symbol(), "{chip}: column {offset}");
+                    // CJK names are double-width: walk display columns, not char indices.
+                    let mut col = 0usize;
+                    for symbol in chip.chars() {
+                        let cell = buf_cell(&buf, chip_x + col as u16, area.y);
+                        let is_name = name_ranges.iter().any(|range| range.contains(&col));
+                        assert_eq!(symbol.to_string(), cell.symbol(), "{chip}: column {col}");
                         assert_eq!(
                             if is_name {
                                 theme.gray_bright
@@ -199,9 +206,9 @@ fn chip_forms_use_independent_name_count_separator_and_bg_styles() {
                                 theme.gray
                             },
                             cell.fg,
-                            "{chip}: column {offset} foreground",
+                            "{chip}: column {col} foreground",
                         );
-                        assert_eq!(bg, cell.bg, "{chip}: column {offset} background");
+                        assert_eq!(bg, cell.bg, "{chip}: column {col} background");
                         assert_eq!(
                             if is_name {
                                 Modifier::BOLD
@@ -209,8 +216,9 @@ fn chip_forms_use_independent_name_count_separator_and_bg_styles() {
                                 Modifier::empty()
                             },
                             cell.modifier,
-                            "{chip}: column {offset} modifiers",
+                            "{chip}: column {col} modifiers",
                         );
+                        col += unicode_width::UnicodeWidthChar::width(symbol).unwrap_or(0);
                     }
                 }
             }
@@ -223,7 +231,7 @@ fn failed_badge_counts_toward_left_text_width() {
     let theme = Theme::groknight();
     let mut row = header_test_row(1, RowState::Failed, "Session");
     row.badges = vec![RowBadge::Failed, RowBadge::Watchers(2)];
-    let expected = "Session · failed Watchers 2\n";
+    let expected = "Session · 失败 监视器 2\n";
     let area = Rect::new(0, 0, expected.trim_end().width() as u16, 1);
     let mut buf = Buffer::empty(area);
     RowTitle {
@@ -233,7 +241,8 @@ fn failed_badge_counts_toward_left_text_width() {
     }
     .render_wide(&mut buf, area);
     assert_eq!(expected, buf_to_text(&buf));
-    assert_eq!(theme.accent_error, buf_cell(&buf, 11, 0).fg);
+    // 失 starts at column 10 (its trailing column is a Reset filler).
+    assert_eq!(theme.accent_error, buf_cell(&buf, 10, 0).fg);
 }
 
 #[test]
@@ -265,19 +274,19 @@ fn title_chips_full_and_short_labels_use_correct_counts() {
         RowBadge::Workflows(4),
     ];
     assert_eq!(
-        "Subagents 1 · Tasks 2 · Watchers 3 · Workflows 4",
+        "子代理 1 · 后台任务 2 · 监视器 3 · 工作流 4",
         fit_chips(&badges, 80, 80)
     );
     assert_eq!(
-        "Sub 1 · Tasks 2 · Watch 3 · Flows 4",
+        "子代理 1 · 任务 2 · 监视 3 · 工作流 4",
         fit_chips(&badges, 40, 40)
     );
-    assert_eq!("Tasks 1", fit_chips(&[RowBadge::Tasks(1)], 7, 7));
-    assert_eq!("Task 1", fit_chips(&[RowBadge::Tasks(1)], 6, 6));
-    assert_eq!("Watchers 1", fit_chips(&[RowBadge::Watchers(1)], 11, 11));
-    assert_eq!("Watch 1", fit_chips(&[RowBadge::Watchers(1)], 7, 7));
-    assert_eq!("Workflows 1", fit_chips(&[RowBadge::Workflows(1)], 12, 12));
-    assert_eq!("Flow 1", fit_chips(&[RowBadge::Workflows(1)], 6, 6));
+    assert_eq!("后台任务 1", fit_chips(&[RowBadge::Tasks(1)], 10, 10));
+    assert_eq!("任务 1", fit_chips(&[RowBadge::Tasks(1)], 6, 6));
+    assert_eq!("监视器 1", fit_chips(&[RowBadge::Watchers(1)], 11, 11));
+    assert_eq!("监视 1", fit_chips(&[RowBadge::Watchers(1)], 7, 7));
+    assert_eq!("工作流 1", fit_chips(&[RowBadge::Workflows(1)], 12, 12));
+    assert_eq!("工作流 1", fit_chips(&[RowBadge::Workflows(1)], 8, 8));
     assert_eq!(
         "",
         fit_chips(&[RowBadge::Tasks(0), RowBadge::Worktree], 80, 80)
@@ -291,25 +300,26 @@ fn title_chips_collapse_to_merged_count_after_short_labels() {
         RowBadge::Tasks(4),
         RowBadge::Watchers(3),
     ];
-    let full = "Subagents 3 · Tasks 4 · Watchers 3";
-    let short = "Subs 3 · Tasks 4 · Watch 3";
+    let full = "子代理 3 · 后台任务 4 · 监视器 3";
+    let short = "子代理 3 · 任务 4 · 监视 3";
     assert_eq!(full, fit_chips(&badges, full.width(), full.width()));
     assert_eq!(short, fit_chips(&badges, short.width(), short.width()));
     assert_eq!(
-        "10 bg",
+        "10 后台",
         fit_chips(&badges, short.width() - 1, short.width() - 1)
     );
-    assert_eq!("bg", fit_chips(&badges, 4, 4));
+    assert_eq!("后台", fit_chips(&badges, 4, 4));
     assert_eq!("", fit_chips(&badges, 1, 1));
 }
 
 #[test]
 fn sole_kind_collapses_to_bg_after_short_label() {
     let badges = [RowBadge::Watchers(3)];
-    assert_eq!("Watchers 3", fit_chips(&badges, 10, 10));
-    assert_eq!("Watch 3", fit_chips(&badges, 7, 7));
-    assert_eq!("3 bg", fit_chips(&badges, 6, 6));
-    assert_eq!("bg", fit_chips(&badges, 2, 2));
+    assert_eq!("监视器 3", fit_chips(&badges, 10, 10));
+    assert_eq!("监视 3", fit_chips(&badges, 6, 6));
+    // CJK 短名与合并计数同宽（6），合并档在单类徽片下不可达；直接降到「后台」档。
+    assert_eq!("后台", fit_chips(&badges, 5, 5));
+    assert_eq!("后台", fit_chips(&badges, 4, 4));
     assert_eq!("", fit_chips(&badges, 1, 1));
 }
 
@@ -329,7 +339,7 @@ fn long_unicode_title_reserves_chips_and_age() {
         }
         .render_wide(&mut buf, Rect::new(0, 0, width, 1));
         let text = buf_to_text(&buf);
-        let chip = "bg";
+        let chip = "后台";
         assert!(text.contains(chip), "width {width}: {text}");
         assert!(text.ends_with("   2 min\n"), "width {width}: {text}");
         assert_eq!(" ", buf_cell(&buf, width, 0).symbol());
@@ -338,7 +348,8 @@ fn long_unicode_title_reserves_chips_and_age() {
             theme.gray,
             buf_cell(&buf, width - chip.width() as u16, 0).fg
         );
-        assert_eq!(theme.bg_highlight, buf_cell(&buf, width - 1, 0).bg);
+        // 台's first column (its trailing column is a Reset filler).
+        assert_eq!(theme.bg_highlight, buf_cell(&buf, width - 2, 0).bg);
     }
 }
 
@@ -357,12 +368,12 @@ fn narrow_title_keeps_complete_chip_without_changing_single_line_layout() {
         }
         .render_narrow(&mut buf, Rect::new(0, 0, width, 1));
         let text = buf_to_text(&buf);
-        if width >= 2 {
+        if width >= 4 {
             assert!(
-                text.contains("Watchers 1")
-                    || text.contains("Watch 1")
-                    || text.contains("1 bg")
-                    || text.contains("bg"),
+                text.contains("监视器 1")
+                    || text.contains("监视 1")
+                    || text.contains("1 后台")
+                    || text.contains("后台"),
                 "width {width}: {text}"
             );
         }
@@ -394,12 +405,18 @@ fn assert_emoji_presentation_bounds(
             &mut buf,
             area,
         );
-        let chip = "bg";
+        let chip = "后台";
         let chip_x = area.right() - chip.width() as u16;
         let painted = (chip_x..area.right())
             .map(|x| buf_cell(&buf, x, area.y).symbol())
             .collect::<String>();
-        assert_eq!(chip, painted, "width {width}: {}", buf_to_text(&buf));
+        // Raw cell concat splits double-width CJK with filler spaces; compare collapsed.
+        assert_eq!(
+            chip,
+            painted.split_whitespace().collect::<String>(),
+            "width {width}: {}",
+            buf_to_text(&buf)
+        );
         assert_eq!(" ", buf_cell(&buf, chip_x - 1, area.y).symbol());
         for y in 0..buf.area.height {
             for x in 0..buf.area.width {
@@ -452,8 +469,9 @@ fn fallback_and_failed_title_styles_stay_consistent() {
         bg: theme.bg_hover,
     }
     .render_wide(&mut buf, Rect::new(0, 0, 50, 1));
-    assert!(buf_to_text(&buf).contains("New session #abcd · failed"));
+    assert!(buf_to_text(&buf).contains("New session #abcd · 失败"));
     assert_eq!(theme.text_primary, buf_cell(&buf, 0, 0).fg);
     assert_eq!(theme.gray_dim, buf_cell(&buf, 12, 0).fg);
-    assert_eq!(theme.accent_error, buf_cell(&buf, 21, 0).fg);
+    // 失败's first painted column is 22 (its trailing column is a Reset filler).
+    assert_eq!(theme.accent_error, buf_cell(&buf, 22, 0).fg);
 }

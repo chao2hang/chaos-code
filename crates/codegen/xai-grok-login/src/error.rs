@@ -109,17 +109,10 @@ impl RefreshTokenFailedReason {
     /// User-facing copy for a terminal refresh failure; the raw IdP code stays in logs.
     pub fn user_message(self) -> Cow<'static, str> {
         match self {
-            Self::RefreshTokenRejected => {
-                "Your xAI account session expired. Chaos does not sign in to xAI.".into()
-            }
-            Self::ClientRejected => {
-                "Authentication is temporarily unavailable; retry later.".into()
-            }
+            Self::RefreshTokenRejected => "xAI 账户会话已过期。Chaos 不进行 xAI 登录。".into(),
+            Self::ClientRejected => "认证暂时不可用；请稍后重试。".into(),
             Self::ProviderInteractiveRequired => provider_login_message(None),
-            Self::Other => {
-                "The xAI account credential could not be refreshed. Chaos does not sign in to xAI."
-                    .into()
-            }
+            Self::Other => "xAI 账户凭据无法刷新。Chaos 不进行 xAI 登录。".into(),
         }
     }
 }
@@ -128,12 +121,12 @@ impl RefreshTokenFailedReason {
 pub fn provider_login_message(label: Option<&str>) -> Cow<'static, str> {
     match label {
         Some(label) => format!(
-            "Your session expired and {label} could not renew it in the background. \
-             Run /login to sign in again."
+            "会话已过期，{label} 无法在后台续期。\
+             请运行 /login 重新登录。"
         )
         .into(),
-        None => "Your session expired and your sign-in helper could not renew it in the \
-                 background. Run /login to sign in again."
+        None => "会话已过期，你的登录助手无法在后台续期。\
+                 请运行 /login 重新登录。"
             .into(),
     }
 }

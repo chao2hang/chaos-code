@@ -35,24 +35,24 @@ impl WelcomeWorkspaceMode {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Sandbox => "Sandbox",
-            Self::LocalWorkspace => "Local workspace",
+            Self::Sandbox => "沙箱",
+            Self::LocalWorkspace => "本地工作区",
         }
     }
 
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Sandbox => "backend sandbox",
-            Self::LocalWorkspace => "this machine · Computer Hub",
+            Self::Sandbox => "后端沙箱",
+            Self::LocalWorkspace => "本机 · Computer Hub",
         }
     }
 
     /// Compact in-session / status-bar label.
     pub fn status_label(self, cli_locked: bool) -> &'static str {
         match (self, cli_locked) {
-            (Self::Sandbox, _) => "Sandbox",
-            (Self::LocalWorkspace, true) => "Local·CLI",
-            (Self::LocalWorkspace, false) => "Local",
+            (Self::Sandbox, _) => "沙箱",
+            (Self::LocalWorkspace, true) => "本地·CLI",
+            (Self::LocalWorkspace, false) => "本地",
         }
     }
 
@@ -519,24 +519,21 @@ mod tests {
 
     #[test]
     fn labels_are_stable() {
-        assert_eq!(WelcomeWorkspaceMode::Sandbox.label(), "Sandbox");
-        assert_eq!(
-            WelcomeWorkspaceMode::LocalWorkspace.label(),
-            "Local workspace"
-        );
+        assert_eq!(WelcomeWorkspaceMode::Sandbox.label(), "沙箱");
+        assert_eq!(WelcomeWorkspaceMode::LocalWorkspace.label(), "本地工作区");
         assert!(
             WelcomeWorkspaceMode::LocalWorkspace
                 .hint()
                 .contains("Computer Hub")
         );
-        assert_eq!(WelcomeWorkspaceMode::Sandbox.status_label(false), "Sandbox");
+        assert_eq!(WelcomeWorkspaceMode::Sandbox.status_label(false), "沙箱");
         assert_eq!(
             WelcomeWorkspaceMode::LocalWorkspace.status_label(false),
-            "Local"
+            "本地"
         );
         assert_eq!(
             WelcomeWorkspaceMode::LocalWorkspace.status_label(true),
-            "Local·CLI"
+            "本地·CLI"
         );
         assert_eq!(WelcomeWorkspaceMode::Sandbox.history_kind_filter(), "chat");
         assert_eq!(
@@ -679,7 +676,7 @@ mod tests {
             indicator_for_opening_session(false, true, true, false),
             (WelcomeWorkspaceMode::LocalWorkspace, true)
         );
-        assert_eq!(WelcomeWorkspaceMode::Sandbox.status_label(true), "Sandbox");
+        assert_eq!(WelcomeWorkspaceMode::Sandbox.status_label(true), "沙箱");
     }
 }
 

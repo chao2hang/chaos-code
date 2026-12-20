@@ -1901,8 +1901,8 @@ fn prompt_response_request_failed_banner_suppresses_turn_failed_and_toast() {
                 agent.scrollback.push_block(RenderBlock::session_event(
                     SessionEvent::RequestFailed {
                         status: Some(500),
-                        headline: "Server error (500)".into(),
-                        detail: "Something went wrong on our side.".into(),
+                        headline: "服务器错误（500）".into(),
+                        detail: "我们的服务出了问题。".into(),
                     },
                 ));
             }
@@ -1910,7 +1910,7 @@ fn prompt_response_request_failed_banner_suppresses_turn_failed_and_toast() {
         dispatch(
             Action::TaskComplete(TaskResult::PromptResponse {
                 agent_id: id,
-                result: Err("Server error (500): Something went wrong on our side.".to_string()),
+                result: Err("服务器错误（500）：我们的服务出了问题。".to_string()),
                 http_status: Some(500),
                 prompt_id: None,
             }),
@@ -1962,7 +1962,7 @@ fn prompt_response_formatted_401_suppresses_turn_failed_and_stashes_prompt() {
     dispatch(
         Action::TaskComplete(TaskResult::PromptResponse {
             agent_id: id,
-            result: Err("Request failed (401): Invalid or expired credentials".to_string()),
+            result: Err("请求失败（401）：Invalid or expired credentials".to_string()),
             http_status: Some(401),
             prompt_id: None,
         }),

@@ -394,7 +394,7 @@ async fn download_silent_fails_on_4xx() {
         .unwrap_err();
 
     let msg = format!("{err:#}");
-    assert!(msg.contains("Download failed"), "msg: {msg}");
+    assert!(msg.contains("下载失败"), "msg: {msg}");
     assert!(msg.contains("404"), "msg: {msg}");
     assert!(!dest.exists(), "no file should be created on HTTP error");
 }
@@ -539,7 +539,7 @@ async fn download_with_progress_fails_on_http_error() {
         .await
         .unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("Download failed"), "msg: {msg}");
+    assert!(msg.contains("下载失败"), "msg: {msg}");
     assert!(msg.contains("500"), "msg: {msg}");
 }
 

@@ -16,7 +16,7 @@ mock:
   response: "MINIMAL_SCENARIO_RESPONSE from the mock server."
 steps:
   - action: wait_for_text
-    text: "minimal · /help"
+    text: "极简模式 · /help"
     timeout_ms: 20000
   - action: assert_contains
     text: "ctrl+o transcript"
@@ -34,7 +34,7 @@ steps:
     timeout_ms: 30000
   - action: assert_chat_completion
   - action: wait_for_text
-    text: "minimal · /help"
+    text: "极简模式 · /help"
     timeout_ms: 20000
   - action: assert_contains
     text: "ctrl+o transcript"

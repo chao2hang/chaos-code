@@ -179,10 +179,10 @@ impl RowTitle<'_> {
             }
         }
         if total > 0 {
-            if let Some(chips) = choose(Line::raw(format!("{total} bg"))) {
+            if let Some(chips) = choose(Line::raw(format!("{total} 后台"))) {
                 return chips;
             }
-            if let Some(chips) = choose(Line::raw("bg")) {
+            if let Some(chips) = choose(Line::raw("后台")) {
                 return chips;
             }
         }
@@ -197,7 +197,7 @@ enum ChipLabels {
 }
 
 const CHIP_SEP: &str = " · ";
-const FAILED_LABEL: &str = " · failed";
+const FAILED_LABEL: &str = " · 失败";
 
 pub(crate) fn has_counted_live_work(badges: &[RowBadge]) -> bool {
     badges.iter().any(|badge| match badge {
@@ -217,16 +217,16 @@ fn paint_failed(buf: &mut Buffer, x: u16, y: u16, theme: &Theme, bg: Color) {
     buf.set_string(
         cx,
         y,
-        "failed",
+        "失败",
         Style::default().bg(bg).fg(theme.accent_error),
     );
 }
 
 const CHIP_KINDS: [(&str, &str, &str); 4] = [
-    ("Subagents", "Sub", "Subs"),
-    ("Tasks", "Task", "Tasks"),
-    ("Watchers", "Watch", "Watch"),
-    ("Workflows", "Flow", "Flows"),
+    ("子代理", "子代理", "子代理"),
+    ("后台任务", "任务", "任务"),
+    ("监视器", "监视", "监视"),
+    ("工作流", "工作流", "工作流"),
 ];
 
 #[cfg(test)]

@@ -775,14 +775,14 @@ fn clipboard_failure_routes_to_originating_agent_without_duplicate() {
             .toast
             .as_ref()
             .map(|(text, _)| text.as_str()),
-        Some("Couldn't read clipboard text")
+        Some("无法读取剪贴板文本")
     );
     assert!(expect_agent(&app, active).toast.is_none());
 
     let Some(origin_agent) = app.agents.get_mut(&origin) else {
         panic!("expected agent {origin:?}");
     };
-    origin_agent.toast = Some(("Couldn't save pasted image".to_owned(), 90));
+    origin_agent.toast = Some(("无法保存粘贴的图片".to_owned(), 90));
     show_clipboard_failure(
         &target,
         crate::app::actions::ClipboardPasteFailure::AlreadyReported,
@@ -793,7 +793,7 @@ fn clipboard_failure_routes_to_originating_agent_without_duplicate() {
             .toast
             .as_ref()
             .map(|(text, _)| text.as_str()),
-        Some("Couldn't save pasted image")
+        Some("无法保存粘贴的图片")
     );
 }
 
@@ -813,7 +813,7 @@ fn clipboard_failure_routes_to_originating_dashboard() {
         app.dashboard
             .as_ref()
             .and_then(|dashboard| dashboard.error_toast.as_deref()),
-        Some("Couldn't read clipboard contents")
+        Some("无法读取剪贴板内容")
     );
     assert!(expect_agent(&app, AgentId(0)).toast.is_none());
 }

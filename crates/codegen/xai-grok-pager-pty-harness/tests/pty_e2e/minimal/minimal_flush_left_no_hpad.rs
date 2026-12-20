@@ -18,7 +18,7 @@ async fn minimal_flush_left_no_hpad() {
     // Idle: the status, prompt, and info bar must be flush-left (no leading spaces)
     assert_flush_left_live_rows(
         &harness.screen_contents(),
-        &["minimal · /help"],
+        &["极简模式 · /help"],
         "idle live region",
     );
 
@@ -45,7 +45,7 @@ async fn minimal_flush_left_no_hpad() {
         &[
             &format!("❯ {PROMPT}"),
             MOCK_RESPONSE_SENTINEL,
-            "minimal · /help",
+            "极简模式 · /help",
         ],
         "after response",
     );

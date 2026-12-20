@@ -17,7 +17,7 @@ mod layout;
 
 pub use layout::{DockLayout, MaxRows, SectionSlots, desired_height, is_show_all_needed};
 
-/// Rows the dock takes at rest. A section opened with `show N more` lifts this
+/// Rows the dock takes at rest. A section opened with 「再显示 N 项」 lifts this
 /// (see [`DockCounts::max_rows`]) so its rows are all reachable.
 pub const MAX_DOCK_ROWS: u16 = 8;
 
@@ -97,11 +97,11 @@ impl Section {
 
     fn label(self) -> &'static str {
         match self {
-            Section::Workflows => "Workflows",
-            Section::Subagents => "Subagents",
-            Section::Tasks => "Tasks",
-            Section::Watchers => "Watchers",
-            Section::Queued => "Queued",
+            Section::Workflows => "工作流",
+            Section::Subagents => "子代理",
+            Section::Tasks => "后台任务",
+            Section::Watchers => "监视器",
+            Section::Queued => "队列",
         }
     }
 
@@ -325,7 +325,7 @@ pub fn render(buf: &mut Buffer, area: Rect, theme: &Theme, data: &DockData) {
                 let indent_len = MORE_INDENT.len().min(area.width.saturating_sub(1) as usize);
                 let line = Line::from(Span::styled(
                     format!(
-                        "{}{arrow} show {hidden} more",
+                        "{}{arrow} 再显示 {hidden} 项",
                         MORE_INDENT.get(..indent_len).unwrap_or(MORE_INDENT)
                     ),
                     Style::default().fg(theme.gray),
@@ -512,9 +512,20 @@ mod tests {
     use unicode_width::UnicodeWidthStr;
 
     fn row_text(buf: &Buffer, y: u16) -> String {
-        (0..buf.area.width)
-            .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol()))
-            .collect()
+        use unicode_width::UnicodeWidthStr;
+        // Skip a CJK glyph's filler column, else 「子代理」 reads as 「子 代 理」
+        let mut out = String::new();
+        let mut x = 0u16;
+        while x < buf.area.width {
+            if let Some(cell) = buf.cell((x, y)) {
+                let s = cell.symbol();
+                out.push_str(s);
+                x += (s.width() as u16).max(1);
+            } else {
+                x += 1;
+            }
+        }
+        out
     }
 
     fn header_prefix(expanded: bool, label: &str, count: usize) -> String {
@@ -604,7 +615,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         render(&mut buf, area, &theme, &data);
         assert!(
-            row_text(&buf, 0).starts_with(&header_prefix(true, "Queued", 2)),
+            row_text(&buf, 0).starts_with(&header_prefix(true, "队列", 2)),
             "expanded"
         );
         assert_eq!(
@@ -624,7 +635,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         render(&mut buf, area, &theme, &data);
 
-        assert!(row_text(&buf, 0).starts_with(&header_prefix(true, "Subagents", 3)));
+        assert!(row_text(&buf, 0).starts_with(&header_prefix(true, "子代理", 3)));
         let first = row_text(&buf, 1);
         let diamond = crate::glyphs::diamond_filled();
         assert!(
@@ -650,9 +661,9 @@ mod tests {
             "no N-more line: {}",
             row_text(&buf, 3)
         );
-        assert!(row_text(&buf, 4).starts_with(&header_prefix(false, "Tasks", 1)));
-        assert!(row_text(&buf, 5).starts_with(&header_prefix(false, "Watchers", 2)));
-        assert!(row_text(&buf, 6).starts_with(&header_prefix(false, "Queued", 2)));
+        assert!(row_text(&buf, 4).starts_with(&header_prefix(false, "后台任务", 1)));
+        assert!(row_text(&buf, 5).starts_with(&header_prefix(false, "监视器", 2)));
+        assert!(row_text(&buf, 6).starts_with(&header_prefix(false, "队列", 2)));
     }
 
     #[test]
@@ -667,10 +678,10 @@ mod tests {
         let area = Rect::new(0, 0, 80, 7);
         let mut buf = Buffer::empty(area);
         render(&mut buf, area, &theme, &data);
-        assert!(row_text(&buf, 0).starts_with(&header_prefix(false, "Subagents", 3)));
-        assert!(row_text(&buf, 1).starts_with(&header_prefix(true, "Tasks", 1)));
+        assert!(row_text(&buf, 0).starts_with(&header_prefix(false, "子代理", 3)));
+        assert!(row_text(&buf, 1).starts_with(&header_prefix(true, "后台任务", 1)));
         assert!(row_text(&buf, 2).contains("Run cargo test -p theme (bg)"));
-        assert!(row_text(&buf, 3).starts_with(&header_prefix(true, "Watchers", 2)));
+        assert!(row_text(&buf, 3).starts_with(&header_prefix(true, "监视器", 2)));
         assert!(row_text(&buf, 4).contains("Monitor watch build log"));
         let loop_row = row_text(&buf, 5);
         assert!(loop_row.contains("Loop check CI status"), "{loop_row}");
@@ -1002,18 +1013,18 @@ mod tests {
         assert!(
             painted
                 .first()
-                .is_some_and(|row| row.starts_with(&header_prefix(true, "Tasks", 10))),
+                .is_some_and(|row| row.starts_with(&header_prefix(true, "后台任务", 10))),
             "{:?}",
             painted.first()
         );
         assert!(
             painted
                 .iter()
-                .any(|line| line.starts_with(&header_prefix(true, "Watchers", 2))),
+                .any(|line| line.starts_with(&header_prefix(true, "监视器", 2))),
             "a crowded section must not push another section's header off: {painted:#?}"
         );
         assert!(
-            painted.iter().any(|line| line.contains("▾ show 7 more")),
+            painted.iter().any(|line| line.contains("▾ 再显示 7 项")),
             "the rows that do not fit are summarized: {painted:#?}"
         );
         for watcher in ["watch 0", "watch 1"] {
@@ -1068,7 +1079,7 @@ mod tests {
         let mut buf = Buffer::empty(area);
         render(&mut buf, area, &theme, &data);
         let painted: Vec<String> = (0..area.height).map(|y| row_text(&buf, y)).collect();
-        for label in ["Subagents", "Tasks", "Watchers", "Queued"] {
+        for label in ["子代理", "后台任务", "监视器", "队列"] {
             assert!(
                 painted.iter().any(|line| line.contains(label)),
                 "{label} must stay reachable when the frame assigns fewer rows than max_rows: {painted:#?}"
@@ -1150,7 +1161,7 @@ mod tests {
         assert!(
             painted
                 .iter()
-                .any(|line| line.contains(&format!("show {hidden} more"))),
+                .any(|line| line.contains(&format!("再显示 {hidden} 项"))),
             "what the reveal could not fit stays behind the summary: {painted:#?}"
         );
         assert!(
@@ -1281,7 +1292,7 @@ mod tests {
             "the last row is painted: {painted:#?}"
         );
         assert!(
-            !painted.iter().any(|line| line.contains("show ")),
+            !painted.iter().any(|line| line.contains("再显示 ")),
             "nothing is left to summarize: {painted:#?}"
         );
         for watcher in ["watch 0", "watch 1"] {
@@ -1311,7 +1322,7 @@ mod tests {
         assert!(
             painted
                 .first()
-                .is_some_and(|row| row.starts_with(&header_prefix(true, "Tasks", 10))),
+                .is_some_and(|row| row.starts_with(&header_prefix(true, "后台任务", 10))),
             "{:?}",
             painted.first()
         );
@@ -1323,14 +1334,14 @@ mod tests {
         assert!(
             painted
                 .iter()
-                .any(|line| line.starts_with(&header_prefix(true, "Watchers", 2))),
+                .any(|line| line.starts_with(&header_prefix(true, "监视器", 2))),
             "scrolling one section cannot move another's header: {painted:#?}"
         );
         for watcher in ["watch 0", "watch 1"] {
             assert!(painted.iter().any(|line| line.contains(watcher)));
         }
         assert!(
-            painted.iter().any(|line| line.contains("▾ show 7 more")),
+            painted.iter().any(|line| line.contains("▾ 再显示 7 项")),
             "the summary counts the rows the section is not showing, which the \
              scroll does not change: {painted:#?}"
         );
@@ -1345,7 +1356,7 @@ mod tests {
             "the last rows are reachable: {painted:#?}"
         );
         assert!(
-            painted.iter().any(|line| line.contains("▾ show 7 more")),
+            painted.iter().any(|line| line.contains("▾ 再显示 7 项")),
             "and still counts the same rows at the end of the band: {painted:#?}"
         );
         assert_eq!(
@@ -1393,7 +1404,7 @@ mod tests {
                 hidden == 0
                     || painted
                         .iter()
-                        .any(|line| line.contains(&format!("show {hidden} more"))),
+                        .any(|line| line.contains(&format!("再显示 {hidden} 项"))),
                 "{section:?} hides {hidden} rows without saying so: {painted:#?}"
             );
         }
@@ -1444,7 +1455,7 @@ mod tests {
         assert_eq!(
             painted
                 .iter()
-                .filter(|line| line.contains("▾ show 3 more"))
+                .filter(|line| line.contains("▾ 再显示 3 项"))
                 .count(),
             3,
             "each section keeps a summary for the rows it cannot show: {painted:#?}"
@@ -1633,7 +1644,7 @@ mod tests {
             diamond_col, chevron_col,
             "marker col {diamond_col} vs chevron col {chevron_col}\nheader={header:?}\nitem={item:?}"
         );
-        let label_at = header.find("Watchers").expect("header label");
+        let label_at = header.find("监视器").expect("header label");
         let row_label_at = item.find("Loop").expect("row label");
         assert_eq!(
             header[..label_at].width(),
@@ -1664,7 +1675,7 @@ mod tests {
         let header = row_text(&buf, 0);
         assert_eq!(
             header.trim_end(),
-            header_prefix(true, "Tasks", 1),
+            header_prefix(true, "后台任务", 1),
             "header must be title and count only: {header:?}"
         );
         assert!(!header.contains('─'), "no rule fill: {header:?}");
@@ -1891,7 +1902,7 @@ mod tests {
         assert!(row_text(&buf, 1).contains("row-0"), "{}", row_text(&buf, 1));
         assert!(row_text(&buf, 6).contains("row-5"), "{}", row_text(&buf, 6));
         assert!(
-            row_text(&buf, 7).contains("▾ show 14 more"),
+            row_text(&buf, 7).contains("▾ 再显示 14 项"),
             "{}",
             row_text(&buf, 7)
         );

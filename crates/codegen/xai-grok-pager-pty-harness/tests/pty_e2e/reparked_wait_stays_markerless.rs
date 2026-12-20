@@ -134,9 +134,9 @@ async fn reparked_wait_stays_markerless() {
     let park_one = wait_until(Duration::from_secs(90), || {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
-        screen.contains("1 command still running")
-            && screen.contains("send a message to interrupt")
-            && !screen.contains("Worked for")
+        screen.contains("1 个命令 仍在运行")
+            && screen.contains("发送消息可打断")
+            && !screen.contains("耗时")
     });
     assert!(
         park_one,
@@ -168,7 +168,7 @@ async fn reparked_wait_stays_markerless() {
     let park_two = wait_until(Duration::from_secs(30), || {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
-        screen.contains("1 command still running") && !screen.contains("Worked for")
+        screen.contains("1 个命令 仍在运行") && !screen.contains("耗时")
     });
     assert!(
         park_two,
@@ -211,7 +211,7 @@ async fn reparked_wait_stays_markerless() {
         .expect("turn idle");
     let one_final_marker = wait_until(Duration::from_secs(30), || {
         harness.update(Duration::from_millis(100));
-        harness.screen_contents().matches("Worked for").count() == 1
+        harness.screen_contents().matches("耗时").count() == 1
     });
     assert!(
         one_final_marker,

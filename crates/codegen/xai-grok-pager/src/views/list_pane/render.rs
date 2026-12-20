@@ -16,6 +16,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::widgets::StatefulWidget;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use super::layout::WrapMode;
 use super::state::ListPaneState;
@@ -112,16 +113,22 @@ impl<T: ListItem> StatefulWidget for ListPane<'_, T> {
         // Render the "Copied!" toast (bottom-right corner, briefly after y-copy)
         // Rendered after the indicators so it can replace the bottom-right indicator instead of overlapping it
         if state.copy_toast_active() && content_area.height > 0 && content_area.width > 8 {
-            let toast_text = " Copied!";
-            let x = content_area.right().saturating_sub(toast_text.len() as u16);
+            let toast_text = " 已复制！";
+            // Anchor by display width: CJK glyphs are double-width, so byte or
+            // char counts would leave the toast off the corner.
+            let x = content_area
+                .right()
+                .saturating_sub(toast_text.width() as u16);
             let y = content_area.bottom().saturating_sub(1);
             // Write each char, keeping bg (selection highlight) but overriding fg and modifiers so content styles don't leak
-            for (i, ch) in toast_text.chars().enumerate() {
-                if let Some(cell) = buf.cell_mut((x + i as u16, y)) {
+            let mut cx = x;
+            for ch in toast_text.chars() {
+                if let Some(cell) = buf.cell_mut((cx, y)) {
                     cell.set_char(ch);
                     cell.fg = self.style.toast_fg;
                     cell.modifier = ratatui::style::Modifier::BOLD;
                 }
+                cx = cx.saturating_add(ch.width().unwrap_or(0).max(1) as u16);
             }
         }
 

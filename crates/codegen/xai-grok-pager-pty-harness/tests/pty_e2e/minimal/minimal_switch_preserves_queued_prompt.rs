@@ -51,7 +51,7 @@ async fn minimal_switch_preserves_queued_prompt() {
     harness.update(Duration::from_millis(150));
     harness.inject_keys(b"\r").expect("submit /minimal");
     harness
-        .wait_for_full_text("Switched to minimal mode", Duration::from_secs(45))
+        .wait_for_full_text("已切换到极简模式", Duration::from_secs(45))
         .expect("in-process switch landed");
 
     turn_one.release();

@@ -451,7 +451,7 @@ fn render_header_paints_label_and_state_chips() {
         .map(|x| buf_cell(&buf, x, 0).symbol())
         .collect();
     let chips = format!(
-        "{} 2 awaiting │ {} 1 working │ {} 1 idle",
+        "{} 2 等待 │ {} 1 运行 │ {} 1 空闲",
         crate::glyphs::diamond_filled(),
         crate::glyphs::dot_spinner_frames()
             .first()
@@ -459,8 +459,10 @@ fn render_header_paints_label_and_state_chips() {
             .unwrap_or(""),
         crate::glyphs::diamond_hollow(),
     );
+    // Raw cell concat splits double-width CJK with filler spaces; compare whitespace-collapsed.
+    let compact = |s: &str| s.split_whitespace().collect::<String>();
     assert!(
-        row.trim_end().ends_with(&chips),
+        compact(row.trim_end()).ends_with(&compact(&chips)),
         "chips `{chips}` must be right-aligned in the header, got: {row:?}",
     );
     for word in ["Agents", "New Agent"] {
@@ -496,23 +498,22 @@ fn render_header_paints_every_state_chip_in_its_colour() {
         header_test_row(5, RowState::NeedsInput, "a"),
     ];
     render_header_only(&mut buf, area, &theme, &rows, &mut state);
-    let row: String = (0..area.width)
-        .map(|x| buf_cell(&buf, x, 0).symbol())
-        .collect();
+    let row = buf_to_text(&buf);
+    let row = row.trim_end();
     let filled = crate::glyphs::diamond_filled();
     let expected = [
-        ("1 awaiting", filled, theme.warning),
+        ("1 等待", filled, theme.warning),
         (
-            "1 working",
+            "1 运行",
             crate::glyphs::dot_spinner_frames()
                 .first()
                 .copied()
                 .unwrap_or(""),
             theme.accent_running,
         ),
-        ("1 idle", crate::glyphs::diamond_hollow(), theme.gray_dim),
-        ("1 done", filled, theme.accent_success),
-        ("1 failed", filled, theme.accent_error),
+        ("1 空闲", crate::glyphs::diamond_hollow(), theme.gray_dim),
+        ("1 完成", filled, theme.accent_success),
+        ("1 失败", filled, theme.accent_error),
     ];
     let mut search_from = 0;
     for (label, glyph, color) in expected {
@@ -613,10 +614,10 @@ fn render_header_suppresses_zero_count_chips() {
     render_header_only(&mut buf, Rect::new(0, 0, 120, 1), &theme, &rows, &mut state);
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("1 idle"),
-        "expected `1 idle`, got: {content:?}"
+        content.contains("1 空闲"),
+        "expected `1 空闲`, got: {content:?}"
     );
-    for absent in ["0 awaiting", "0 working", "0 done", "0 failed", "0 blocked"] {
+    for absent in ["0 等待", "0 运行", "0 完成", "0 失败", "0 blocked"] {
         assert!(
             !content.contains(absent),
             "zero-count chip `{absent}` must be suppressed, got: {content:?}",
@@ -636,7 +637,7 @@ fn render_header_has_no_inactive_chip() {
     render_header_only(&mut buf, Rect::new(0, 0, 120, 1), &theme, &rows, &mut state);
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("1 idle"),
+        content.contains("1 空闲"),
         "idle chip must still render, got: {content:?}"
     );
     assert!(
@@ -684,7 +685,7 @@ fn render_header_location_label_never_overlaps_chips() {
     ];
     render_header_only(&mut buf, area, &theme, &rows, &mut state);
     let content = buf_to_text(&buf);
-    for chunk in ["1 awaiting", "1 working", "1 idle", "…"] {
+    for chunk in ["1 等待", "1 运行", "1 空闲", "…"] {
         assert!(
             content.contains(chunk),
             "`{chunk}` must not be overpainted by the location label, got: {content:?}",

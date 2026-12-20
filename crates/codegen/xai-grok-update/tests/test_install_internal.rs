@@ -393,7 +393,7 @@ async fn install_internal_fails_on_grok_binary_404() {
         .await
         .unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("Download failed"), "msg: {msg}");
+    assert!(msg.contains("下载失败"), "msg: {msg}");
     // A real download failure classifies as Download end to end.
     assert_eq!(classify_install_error(&err), CliUpdateErrorKind::Download);
 }
@@ -666,7 +666,7 @@ async fn install_internal_from_bases_propagates_last_error_when_all_fail() {
     .await
     .unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("Download failed"), "msg: {msg}");
+    assert!(msg.contains("下载失败"), "msg: {msg}");
 }
 
 /// Regression: a local failure after a successful download (sabotaged `agent` swap) must fail the install immediately.

@@ -2248,12 +2248,9 @@ mod tests {
             path: PathBuf::from("/tmp/last-copy.txt"),
         });
         let status = state.status.clone().expect("status line set");
-        assert!(
-            status.text.starts_with("Clipboard unreachable"),
-            "{status:?}"
-        );
+        assert!(status.text.starts_with("剪贴板不可用"), "{status:?}");
         assert!(!status.is_error);
-        assert!(render_full(&mut state).contains("Clipboard unreachable"));
+        assert!(render_full(&mut state).contains("剪贴板不可用"));
         // Copy messages expire like a toast; other status text does not tick.
         let ticks = status.ticks_remaining.expect("copy message is transient");
         for _ in 0..ticks {

@@ -91,8 +91,8 @@ fn remember_save_without_session_defers_to_disk_mode() {
 }
 #[test]
 fn recap_unavailable_toast_empty_vs_with_messages() {
-    assert_eq!(recap_unavailable_toast(false), "No messages yet");
-    assert_eq!(recap_unavailable_toast(true), "Couldn't generate recap");
+    assert_eq!(recap_unavailable_toast(false), "还没有消息");
+    assert_eq!(recap_unavailable_toast(true), "无法生成摘要");
 }
 #[test]
 fn manual_recap_with_no_messages_toasts_empty_state_and_skips_request() {
@@ -113,8 +113,8 @@ fn manual_recap_with_no_messages_toasts_empty_state_and_skips_request() {
     assert!(agent.pending_recap_entry.is_none(), "no loading spinner");
     assert_eq!(
         agent.toast.as_ref().map(|(s, _)| s.as_str()),
-        Some("No messages yet"),
-        "empty session should say No messages yet, not Couldn't generate recap"
+        Some("还没有消息"),
+        "empty session should say 还没有消息, not 无法生成摘要"
     );
     assert_eq!(agent.prompt.text(), "", "slash command text is cleared");
 }
@@ -218,7 +218,7 @@ fn recap_request_transport_failure_with_no_turns_uses_empty_toast() {
     assert!(agent.pending_recap_entry.is_none());
     assert_eq!(
         agent.toast.as_ref().map(|(s, _)| s.as_str()),
-        Some("No messages yet")
+        Some("还没有消息")
     );
 }
 #[test]
@@ -254,7 +254,7 @@ fn recap_request_transport_failure_with_turns_uses_generic_toast() {
     assert!(agent.pending_recap_entry.is_none());
     assert_eq!(
         agent.toast.as_ref().map(|(s, _)| s.as_str()),
-        Some("Couldn't generate recap")
+        Some("无法生成摘要")
     );
 }
 #[test]

@@ -163,7 +163,7 @@ mod tests {
             .expect_err("non-zero provider must fail closed");
         let msg = format!("{err:#}");
         assert!(
-            !msg.contains("Signing in with browser"),
+            !msg.contains("使用浏览器登录"),
             "must not fall through to OIDC/device: {msg}"
         );
         assert!(mgr.current().is_none(), "failed mint must not persist");

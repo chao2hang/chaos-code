@@ -59,19 +59,19 @@ impl Target<'_> {
     }
 }
 
-/// What `grok update` prints for a WinGet install. `channel` is the requested or configured channel, which WinGet
+/// What `chaos update` prints for a WinGet install. `channel` is the requested or configured channel, which WinGet
 /// cannot honor unless it is stable.
 pub(crate) fn hand_off_message(target: Target<'_>, channel: &str) -> String {
     let command = target.command();
     let channel_note = ignored_channel_note(channel);
     format!(
-        "Grok Build was installed with WinGet, so WinGet manages its updates.\n\
+        "Chaos 是通过 WinGet 安装的，更新由 WinGet 管理。\n\
          {channel_note}\
-         Quit all running Grok sessions (`grok leader kill` stops a background leader), then run:\n  \
+         请退出所有正在运行的 Chaos 会话（`chaos leader kill` 可停止后台 leader），然后运行：\n  \
          {command}\n\
-         Use an administrator terminal if WinGet installed Grok for all users.\n\
-         New releases can take a few days to reach WinGet. \
-         If WinGet does not list the version yet, try again later.\n"
+         如果 WinGet 是为所有用户安装的，请使用管理员终端。\n\
+         新版本可能需要几天才会进入 WinGet。\
+         如果 WinGet 还没有列出该版本，请稍后再试。\n"
     )
 }
 
@@ -80,17 +80,15 @@ pub(crate) fn ignored_channel_note(channel: &str) -> String {
     if is_stable_channel(channel) {
         String::new()
     } else {
-        format!(
-            "WinGet ships only the stable channel, so the {channel} channel does not apply to this install.\n"
-        )
+        format!("WinGet 只发布 stable 通道，因此 {channel} 通道对本次安装不生效。\n")
     }
 }
 
-/// Follows "A new version of Grok Build is available" in headless runs and `grok update --check`.
+/// Follows the new-version banner in headless runs and `chaos update --check`.
 pub(crate) fn update_available_note(target: Target<'_>) -> String {
     format!(
-        "Installed with WinGet: quit Grok and run `{}` \
-         (new releases can take a few days to reach WinGet).",
+        "已通过 WinGet 安装：退出 Chaos 并运行 `{}`\
+         （新版本可能需要几天才会进入 WinGet）。",
         target.command()
     )
 }

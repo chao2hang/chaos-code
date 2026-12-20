@@ -219,10 +219,10 @@
         match last_session_event(&agent.scrollback) {
             Some(SessionEvent::TurnFailed { error, .. }) => {
                 assert!(
-                    error.starts_with("Request failed"),
+                    error.starts_with("请求失败"),
                     "unknown kind must keep generic copy, got {error:?}"
                 );
-                assert!(!error.contains("Response truncated"));
+                assert!(!error.contains("响应被截断"));
             }
             other => panic!("expected TurnFailed, got {other:?}"),
         }
@@ -250,7 +250,7 @@
         let agent = app.agents.get(&AgentId(0)).unwrap();
         match last_session_event(&agent.scrollback) {
             Some(SessionEvent::TurnFailed { error, .. }) => {
-                assert_eq!(error, "Response truncated: turn ended early")
+                assert_eq!(error, "响应被截断：turn ended early")
             }
             other => panic!("expected TurnFailed, got {other:?}"),
         }
@@ -695,7 +695,7 @@
             Some(SessionEvent::TurnFailed { error, .. }) => {
                 assert_eq!(
                     error,
-                    "Request failed: [unknown] Premature close. Try sending again."
+                    "请求失败：[unknown] Premature close。请重新发送。"
                 );
             }
             other => panic!("expected TurnFailed, got {other:?}"),
@@ -753,8 +753,8 @@
                 .push_block(crate::scrollback::block::RenderBlock::session_event(
                     SessionEvent::RequestFailed {
                         status: Some(400),
-                        headline: "Bad request (400)".into(),
-                        detail: "The server rejected this request.".into(),
+                        headline: "请求无效（400）".into(),
+                        detail: "服务器拒绝了该请求。".into(),
                     },
                 ));
         }
@@ -787,7 +787,7 @@
                 .push_block(crate::scrollback::block::RenderBlock::session_event(
                     SessionEvent::RequestFailed {
                         status: Some(500),
-                        headline: "Server error (500)".into(),
+                        headline: "服务器错误（500）".into(),
                         detail: String::new(),
                     },
                 ));
@@ -1581,7 +1581,7 @@
         let agent = app.agents.get(&AgentId(0)).unwrap();
         match last_session_event(&agent.scrollback) {
             Some(SessionEvent::TurnFailed { error, .. }) => {
-                assert_eq!(error, "Response truncated: turn ended early")
+                assert_eq!(error, "响应被截断：turn ended early")
             }
             other => panic!("expected TurnFailed, got {other:?}"),
         }
@@ -1595,8 +1595,8 @@
             agent.scrollback.push_block(
                 crate::scrollback::block::RenderBlock::session_event(SessionEvent::RequestFailed {
                     status: Some(400),
-                    headline: "Bad request (400)".into(),
-                    detail: "The server rejected this request.".into(),
+                    headline: "请求无效（400）".into(),
+                    detail: "服务器拒绝了该请求。".into(),
                 }),
             );
         }
@@ -2503,7 +2503,7 @@
         assert!(child.session.state.is_idle());
         match last_session_event(&child.scrollback) {
             Some(SessionEvent::TurnFailed { error, .. }) => {
-                assert_eq!(error, "Response truncated: turn ended early");
+                assert_eq!(error, "响应被截断：turn ended early");
             }
             other => panic!("expected typed TurnFailed, got {other:?}"),
         }

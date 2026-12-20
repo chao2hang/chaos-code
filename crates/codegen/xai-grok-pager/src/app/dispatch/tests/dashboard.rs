@@ -6800,7 +6800,7 @@ fn extract_recent_lines_empty_scrollback() {
     let out = crate::views::dashboard::peek::extract_recent_lines(agent, 6);
     assert!(out.is_empty());
 }
-/// Pin the placeholder strings for the "no meaningful body" `RenderBlock` variants. A regression that changed `"(tool call)"` to `"(tool)"` would otherwise slip through.
+/// Pin the placeholder strings for the "no meaningful body" `RenderBlock` variants. A regression that changed `（工具调用）` would otherwise slip through.
 #[test]
 fn extract_recent_lines_tool_call_placeholder() {
     use crate::scrollback::block::RenderBlock;
@@ -6812,9 +6812,9 @@ fn extract_recent_lines_tool_call_placeholder() {
         true,
     ));
     let out = crate::views::dashboard::peek::extract_recent_lines(agent, 6);
-    assert_eq!(out, vec!["(tool call)".to_string()]);
+    assert_eq!(out, vec!["（工具调用）".to_string()]);
 }
-/// `BgTask` projects to the `(background task)`
+/// `BgTask` projects to the `（后台任务）`
 /// placeholder.
 #[test]
 fn extract_recent_lines_bg_task_placeholder() {
@@ -6825,7 +6825,7 @@ fn extract_recent_lines_bg_task_placeholder() {
         .scrollback
         .push_block(RenderBlock::bg_task("npm install", "task-1"));
     let out = crate::views::dashboard::peek::extract_recent_lines(agent, 6);
-    assert_eq!(out, vec!["(background task)".to_string()]);
+    assert_eq!(out, vec!["（后台任务）".to_string()]);
 }
 /// Explicit first-line projection assertion for `RenderBlock::AgentMessage` (no UserPrompt prefix). Asserts the exact result vector to catch regressions that the "evidence by absence" test below would miss.
 #[test]

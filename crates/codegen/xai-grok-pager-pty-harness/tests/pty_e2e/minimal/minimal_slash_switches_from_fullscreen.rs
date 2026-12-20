@@ -61,7 +61,7 @@ async fn minimal_slash_switches_from_fullscreen() {
             )
         });
     harness
-        .wait_for_full_text("Switched to minimal mode", Duration::from_secs(15))
+        .wait_for_full_text("已切换到极简模式", Duration::from_secs(15))
         .unwrap_or_else(|e| {
             panic!(
                 "switch marker block missing: {e}\nfull:\n{}",

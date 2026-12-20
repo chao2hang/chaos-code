@@ -957,7 +957,7 @@ fn run_pending_mode_switch(
                     crate::app::mode_switch::push_block_behind_live_stream(
                         &mut agent.scrollback,
                         crate::scrollback::block::RenderBlock::system(
-                            "Switched to minimal mode · /fullscreen to go back",
+                            "已切换到极简模式 · /fullscreen 返回全屏",
                         ),
                     );
                 }

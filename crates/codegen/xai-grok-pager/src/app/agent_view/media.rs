@@ -522,7 +522,7 @@ impl AgentView {
                     tracing::debug!("copy image failed: {e}");
                 }
             });
-            self.show_toast("Copied image");
+            self.show_toast("已复制图片");
             return Some(InputOutcome::Changed);
         }
 

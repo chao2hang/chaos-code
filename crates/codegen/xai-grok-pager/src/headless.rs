@@ -1962,15 +1962,15 @@ fn retry_plain_line(state: &xai_grok_shell::extensions::notification::RetryState
             max_retries,
             reason,
             ..
-        } => format!("Retrying (attempt {attempt}/{max_retries}): {reason}"),
+        } => format!("正在重试（第 {attempt}/{max_retries} 次）：{reason}"),
         Rs::Exhausted {
             attempts, reason, ..
-        } => format!("Retries exhausted after {attempts} attempts: {reason}"),
+        } => format!("重试 {attempts} 次后放弃：{reason}"),
         Rs::Failed {
             error_type,
             message,
         } => {
-            format!("Request failed ({error_type}): {message}")
+            format!("请求失败（{error_type}）：{message}")
         }
     }
 }

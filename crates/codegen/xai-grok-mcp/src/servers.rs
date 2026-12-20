@@ -1253,7 +1253,7 @@ pub enum McpError {
 
     /// Pre-spawn gate: server needs OAuth but this session cannot complete interactive auth.
     #[error(
-        "MCP server '{server}': Auth required (non-interactive session; authenticate in TUI or set Authorization header)"
+        "MCP 服务器「{server}」：需要认证（非交互会话；请在 TUI 中完成认证，或设置 Authorization 头）"
     )]
     AuthRequired { server: String },
 

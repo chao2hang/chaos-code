@@ -1037,9 +1037,9 @@ fn images_within_aggregate_cap(
 /// Empty sessions get a clear empty-state message; anything else (model failure, empty summary, etc.) keeps the generic failure toast.
 pub(crate) fn recap_unavailable_toast(has_user_messages: bool) -> &'static str {
     if has_user_messages {
-        "Couldn't generate recap"
+        "无法生成摘要"
     } else {
-        "No messages yet"
+        "还没有消息"
     }
 }
 
@@ -1143,7 +1143,7 @@ pub(super) fn handle_memory_note_saved(
                 agent
                     .scrollback
                     .push_block(crate::scrollback::block::RenderBlock::system(format!(
-                        "Couldn't save memory note: {error}"
+                        "无法保存记忆笔记：{error}"
                     )));
             }
         }

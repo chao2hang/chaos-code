@@ -5,7 +5,7 @@
 //! - Spinner (left, slowed to ~7.5fps)
 //! - Activity label (colored per activity type, truncates if needed)
 //! - Phase timer `Xs` (gray, never truncates)
-//! - Queued-send hint `· N queued, Enter to send now` (gray, sendable waits only)
+//! - Queued-send hint `· N 条已排队，Enter 立即发送` (gray, sendable waits only)
 //! - Fill space
 //! - Turn timer `Xm Ys` and optional token count `⇣Nk` (right-aligned, gray)
 //! - Cancel button `[stop]` (right-aligned, red on hover)
@@ -88,8 +88,8 @@ impl Watchers {
         self.commands + self.monitors + self.subagents
     }
 }
-/// Format a `"… still running"` cue from `(count, noun)` pairs, listing only the non-zero kinds (plain-`s` plurals).
-/// Returns e.g. `"1 command · 2 monitors still running"`, or `None` when every count is zero.
+/// Format a `"… 仍在运行"` cue from `(count, noun)` pairs, listing only the non-zero kinds (CJK has no plural inflection).
+/// Returns e.g. `"1 个命令 · 2 个监视器 仍在运行"`, or `None` when every count is zero.
 /// This is the single owner of the format mechanics, so the agent view's idle cue and the dashboard's background-work label cannot drift.
 pub(crate) fn format_still_running<'a>(
     kinds: impl IntoIterator<Item = (usize, &'a str)>,
@@ -103,27 +103,26 @@ pub(crate) fn format_still_running<'a>(
         if !label.is_empty() {
             label.push_str(" \u{00b7} ");
         }
-        let plural = if count == 1 { "" } else { "s" };
-        let _ = write!(label, "{count} {noun}{plural}");
+        let _ = write!(label, "{count} 个{noun}");
     }
     if label.is_empty() {
         return None;
     }
-    label.push_str(" still running");
+    label.push_str(" 仍在运行");
     Some(label)
 }
-/// The idle watcher cue's label, e.g. `"1 command · 2 monitors · 1 loop · 1 subagent still running"`; `None` when no watchers are live.
+/// The idle watcher cue's label, e.g. `"1 个命令 · 2 个监视器 · 1 个循环 · 1 个子代理 仍在运行"`; `None` when no watchers are live.
 /// It leads with the counts (not an ambient "watching") so a glance under a "Worked for X" marker still reads as unfinished work.
 fn monitor_noun() -> &'static str {
-    "monitor"
+    "监视器"
 }
 fn still_running_label(watchers: Watchers) -> Option<String> {
     format_still_running([
-        (watchers.commands, "command"),
+        (watchers.commands, "命令"),
         (watchers.monitors, monitor_noun()),
-        (watchers.loops, "loop"),
-        (watchers.subagents, "subagent"),
-        (watchers.workflows, "workflow"),
+        (watchers.loops, "循环"),
+        (watchers.subagents, "子代理"),
+        (watchers.workflows, "工作流"),
     ])
 }
 /// Whether the turn is blocked in a wait the shell aborts as soon as the user sends a message.
@@ -222,16 +221,16 @@ pub fn render_turn_status(
     }
     if state.is_idle() || parked {
         let parked_suffix = if held_queue > 0 && held_queue_top_sendable {
-            format!(" \u{00b7} {held_queue} queued, Enter to send now")
+            format!(" \u{00b7} {held_queue} 条已排队，Enter 立即发送")
         } else if held_queue > 0 {
-            format!(" \u{00b7} {held_queue} queued")
+            format!(" \u{00b7} {held_queue} 条已排队")
         } else {
-            " \u{00b7} send a message to interrupt".to_string()
+            " \u{00b7} 发送消息可打断".to_string()
         };
         let cue = match (still_running_label(watchers), parked) {
             (Some(label), true) => Some(format!("{label}{parked_suffix}")),
             (Some(label), false) => Some(label),
-            (None, true) => Some(format!("waiting{parked_suffix}")),
+            (None, true) => Some(format!("等待中{parked_suffix}")),
             (None, false) => None,
         };
         if let Some(cue) = cue {
@@ -407,9 +406,9 @@ pub fn render_turn_status(
     } else {
         let suffix = if held_queue > 0 && is_sendable_wait(activity) {
             if held_queue_top_sendable {
-                format!(" · {held_queue} queued, Enter to send now")
+                format!(" · {held_queue} 条已排队，Enter 立即发送")
             } else {
-                format!(" · {held_queue} queued")
+                format!(" · {held_queue} 条已排队")
             }
         } else {
             String::new()
@@ -1042,17 +1041,8 @@ mod tests {
     fn idle_with_monitors_renders_still_running_cue() {
         let text = render_idle_with_monitors(2);
         assert!(
-            text.contains(&format!("2 {}s still running", monitor_noun())),
+            text.contains(&format!("2 个{} 仍在运行", monitor_noun())),
             "idle with monitors must render the still-running cue, got: {text:?}"
-        );
-    }
-    #[test]
-    fn idle_with_one_monitor_uses_singular() {
-        let text = render_idle_with_monitors(1);
-        assert!(
-            text.contains(&format!("1 {} still running", monitor_noun()))
-                && !text.contains(&format!("{}s", monitor_noun())),
-            "single monitor must use the singular noun, got: {text:?}"
         );
     }
     #[test]
@@ -1096,19 +1086,8 @@ mod tests {
             ..Watchers::default()
         });
         assert!(
-            text.contains("2 loops still running"),
+            text.contains("2 个循环 仍在运行"),
             "idle with loops must render the still-running cue, got: {text:?}"
-        );
-    }
-    #[test]
-    fn idle_with_one_loop_uses_singular() {
-        let text = render_idle_with_watchers(Watchers {
-            loops: 1,
-            ..Watchers::default()
-        });
-        assert!(
-            text.contains("1 loop still running") && !text.contains("loops"),
-            "single loop must use the singular noun, got: {text:?}"
         );
     }
     #[test]
@@ -1118,7 +1097,7 @@ mod tests {
             ..Watchers::default()
         });
         assert!(
-            text.contains("2 subagents still running"),
+            text.contains("2 个子代理 仍在运行"),
             "idle with subagents must render the still-running cue, got: {text:?}"
         );
     }
@@ -1129,8 +1108,8 @@ mod tests {
             ..Watchers::default()
         });
         assert!(
-            text.contains("1 subagent still running") && !text.contains("subagents"),
-            "single subagent must use the singular noun, got: {text:?}"
+            text.contains("1 个子代理 仍在运行"),
+            "single subagent must use the plain noun, got: {text:?}"
         );
     }
     #[test]
@@ -1139,7 +1118,7 @@ mod tests {
             workflows: 1,
             ..Watchers::default()
         });
-        assert!(text.contains("1 workflow still running"), "got: {text:?}");
+        assert!(text.contains("1 个工作流 仍在运行"), "got: {text:?}");
     }
     #[test]
     fn idle_with_monitors_and_loops_lists_both() {
@@ -1150,7 +1129,7 @@ mod tests {
         });
         assert!(
             text.contains(&format!(
-                "1 {} \u{00b7} 2 loops still running",
+                "1 个{} \u{00b7} 2 个循环 仍在运行",
                 monitor_noun()
             )),
             "both kinds must be listed in one cue, got: {text:?}"
@@ -1167,7 +1146,7 @@ mod tests {
         });
         assert!(
             text.contains(&format!(
-                "1 command \u{00b7} 2 {}s \u{00b7} 1 loop \u{00b7} 3 subagents still running",
+                "1 个命令 \u{00b7} 2 个{} \u{00b7} 1 个循环 \u{00b7} 3 个子代理 仍在运行",
                 monitor_noun()
             )),
             "all kinds must be listed in one cue, got: {text:?}"
@@ -1184,7 +1163,7 @@ mod tests {
         let text = render_idle_with_watchers_in_width(watchers, 0, 40);
         assert!(
             text.contains(&format!(
-                "1 command \u{00b7} 2 {}s \u{00b7} 1 loop",
+                "1 个命令 \u{00b7} 2 个{} \u{00b7} 1 个循环",
                 monitor_noun()
             )),
             "the counts must survive the clip, got: {text:?}"
@@ -1197,16 +1176,8 @@ mod tests {
             ..Watchers::default()
         });
         assert!(
-            text.contains("2 commands still running"),
+            text.contains("2 个命令 仍在运行"),
             "idle with bg commands must render the still-running cue, got: {text:?}"
-        );
-        let text = render_idle_with_watchers(Watchers {
-            commands: 1,
-            ..Watchers::default()
-        });
-        assert!(
-            text.contains("1 command still running") && !text.contains("commands"),
-            "single command must use the singular noun, got: {text:?}"
         );
     }
     #[test]
@@ -1216,7 +1187,7 @@ mod tests {
             ..Watchers::default()
         });
         assert!(
-            text.contains("2 commands still running \u{00b7} send a message to interrupt"),
+            text.contains("2 个命令 仍在运行 \u{00b7} 发送消息可打断"),
             "parked with bg work must render the interruptible still-running cue, got: {text:?}"
         );
         assert!(
@@ -1228,7 +1199,7 @@ mod tests {
     fn parked_without_watchers_renders_waiting_cue() {
         let text = render_parked_with_watchers(Watchers::default());
         assert!(
-            text.contains("waiting \u{00b7} send a message to interrupt"),
+            text.contains("等待中 \u{00b7} 发送消息可打断"),
             "watcherless parked must render the waiting interrupt cue, got: {text:?}"
         );
         assert!(
@@ -1250,11 +1221,11 @@ mod tests {
         args.held_queue_top_sendable = true;
         let text = render_row_text(args, 80);
         assert!(
-            text.contains("1 queued, Enter to send now"),
+            text.contains("1 条已排队，Enter 立即发送"),
             "parked with a held row must advertise the queued hint, got: {text:?}"
         );
         assert!(
-            !text.contains("send a message to interrupt"),
+            !text.contains("发送消息可打断"),
             "queued hint replaces the interrupt copy, got: {text:?}"
         );
     }
@@ -1277,7 +1248,7 @@ mod tests {
         args.held_queue_top_sendable = true;
         let text = render_row_text(args, 80);
         assert!(
-            text.contains("等待子代理… 5m59s · 1 queued, Enter to send now"),
+            text.contains("等待子代理… 5m59s · 1 条已排队，Enter 立即发送"),
             "phase timer must sit between the wait label and the queued hint, got: {text:?}"
         );
     }
@@ -1314,28 +1285,28 @@ mod tests {
                 commands: 2,
                 ..Watchers::default()
             }),
-            Some("2 commands still running".into())
+            Some("2 个命令 仍在运行".into())
         );
         assert_eq!(
             still_running_label(Watchers {
                 monitors: 2,
                 ..Watchers::default()
             }),
-            Some(format!("2 {}s still running", monitor_noun()))
+            Some(format!("2 个{} 仍在运行", monitor_noun()))
         );
         assert_eq!(
             still_running_label(Watchers {
                 loops: 1,
                 ..Watchers::default()
             }),
-            Some("1 loop still running".into())
+            Some("1 个循环 仍在运行".into())
         );
         assert_eq!(
             still_running_label(Watchers {
                 subagents: 1,
                 ..Watchers::default()
             }),
-            Some("1 subagent still running".into())
+            Some("1 个子代理 仍在运行".into())
         );
         assert_eq!(
             still_running_label(Watchers {
@@ -1343,10 +1314,7 @@ mod tests {
                 loops: 2,
                 ..Watchers::default()
             }),
-            Some(format!(
-                "1 {} \u{00b7} 2 loops still running",
-                monitor_noun()
-            ))
+            Some(format!("1 个{} \u{00b7} 2 个循环 仍在运行", monitor_noun()))
         );
         assert_eq!(
             still_running_label(Watchers {
@@ -1357,7 +1325,7 @@ mod tests {
                 workflows: 0,
             }),
             Some(format!(
-                "1 command \u{00b7} 1 {} \u{00b7} 1 loop \u{00b7} 2 subagents still running",
+                "1 个命令 \u{00b7} 1 个{} \u{00b7} 1 个循环 \u{00b7} 2 个子代理 仍在运行",
                 monitor_noun()
             ))
         );

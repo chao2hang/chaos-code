@@ -42,27 +42,24 @@ pub fn run(args: ExportArgs) -> Result<()> {
     let md = render_blocks_to_markdown(blocks);
 
     if md.is_empty() {
-        anyhow::bail!(
-            "Session '{}' has no conversation content to export",
-            args.session_id
-        );
+        anyhow::bail!("会话「{}」没有可导出的对话内容", args.session_id);
     }
 
     if let Some(path) = args.output {
         let expanded = PathBuf::from(shellexpand::tilde(&path.to_string_lossy()).as_ref());
         if let Some(parent) = expanded.parent() {
             std::fs::create_dir_all(parent)
-                .with_context(|| format!("Failed to create {}", parent.display()))?;
+                .with_context(|| format!("创建 {} 失败", parent.display()))?;
         }
         std::fs::write(&expanded, &md)
-            .with_context(|| format!("Failed to write {}", expanded.display()))?;
+            .with_context(|| format!("写入 {} 失败", expanded.display()))?;
         tracing::info!(
             session_id = %args.session_id,
             path = %expanded.display(),
             bytes = md.len(),
             "export_cmd: wrote transcript to file"
         );
-        eprintln!("Conversation exported to {}", expanded.display());
+        eprintln!("对话已导出到 {}", expanded.display());
     } else if args.clipboard {
         let _ = crate::clipboard::copy_text(&md);
         let lines = md.lines().count();
@@ -72,11 +69,7 @@ pub fn run(args: ExportArgs) -> Result<()> {
             lines,
             "export_cmd: copied transcript to clipboard"
         );
-        eprintln!(
-            "Conversation copied to clipboard ({} chars, {} lines)",
-            md.len(),
-            lines
-        );
+        eprintln!("对话已复制到剪贴板（{} 字符，{} 行）", md.len(), lines);
     } else {
         std::io::stdout().write_all(md.as_bytes())?;
         std::io::stdout().write_all(b"\n")?;

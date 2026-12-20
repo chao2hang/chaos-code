@@ -326,9 +326,9 @@ pub(super) fn show_clipboard_failure(
 ) {
     let message = match failure {
         ClipboardPasteFailure::AlreadyReported => return,
-        ClipboardPasteFailure::TextRead => "Couldn't read clipboard text",
-        ClipboardPasteFailure::AttachmentRead => "Couldn't read clipboard contents",
-        ClipboardPasteFailure::TargetInsertion => "Couldn't paste clipboard contents",
+        ClipboardPasteFailure::TextRead => "无法读取剪贴板文本",
+        ClipboardPasteFailure::AttachmentRead => "无法读取剪贴板内容",
+        ClipboardPasteFailure::TargetInsertion => "无法粘贴剪贴板内容",
     };
     show_clipboard_toast(target, message, app);
 }
@@ -928,7 +928,7 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
                             crate::app::agent::QueueEntryKind::Prompt,
                         )
                     });
-                agent.show_toast(&format!("Send now failed. Requeued: {error}"));
+                agent.show_toast(&format!("立即发送失败。已重新排队：{error}"));
             }
             vec![]
         }
@@ -937,7 +937,7 @@ pub(super) fn dispatch_task_result(result: TaskResult, app: &mut AppView) -> Vec
                 && let Some(agent) = get_active_agent_mut(app)
             {
                 agent.scrollback.push_block(RenderBlock::system(format!(
-                    "Couldn't save preferred model: {err} (still active for this session)"
+                    "无法保存首选模型：{err}（本会话内仍生效）"
                 )));
             }
             vec![]
