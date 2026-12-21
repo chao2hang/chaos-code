@@ -3670,6 +3670,31 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   config_ui→scroll_selection 序后评估）。CJK read 先例累计 17 例（cjk-read-
   helper 微批就绪）。CHANGELOG 批 6 条目（含并裁补注）随本案落账。
 
+- **Round 44 裁决（run 50779110839，fb7399011＝批 6 首跑）：全绿收案，批 6
+  就此闭环**。七条阻断腿全绿——rust fmt / clippy 绿（产线＋15 项补正零
+  lint）、**rust test / pty smoke 绿**（批 6 变更面权威腿：update 整 crate
+  的 9 个 unix 门控二进制 CI 实跑侧全绿＝平台门控盲区补正的最终背书）、
+  secret / docs localization / npm / installer / workflows 各腿绿；windows
+  照例红但为非阻断存量，逐名枚举与既往完全一致（same-8：violation 族七例＋
+  cmd_prefix_prepended，226/7＋3377/1，零新增零消失）；macos 三摇后绿——
+  首次队列取消，两次重摇均整 15 分钟零步骤记录即被取消（＝GitHub runner
+  分配超时的基础设施抢占形态，作业未执行任何步骤、与代码零因果；r16 仅见
+  队列取消形态，本案新增分配超时形态），第三次重摇全绿；run 级结论随 macos
+  绿由 failure 转 success（cancelled 不被 continue-on-error 容忍，而非阻断
+  存量 failure 被容忍——同 r43 形态）。**Docker acceptance labs 巡检补账**：
+  该工作流系每日 cron 03:17 巡检（非逐 commit 门禁，跑巡检时刻最新 main），
+  今日巡检恰打在 fb7399011 上全绿（M4 远程验收＋installer/npm/verify labs）；
+  另核出一笔未入账历史——12-20 巡检对 867136710（批 4 止血提交）曾红 1 例：
+  xai-grok-workspace `restore_fetch::tests::fetch_timeout_sigkills_term_
+  immune_grandchild`（容器内 SIGKILL 传播断言「grandchild … must not
+  remain live」，restore_fetch_tests.rs:748），今日对 fb7399011 未复现、CI
+  ubuntu 腿与 WSL 验证从未复现——裁为容器单次 flake（留观，若再复现则入
+  债），零批因果（批 6 零接触 workspace crate）。**批 6 系列 CI 收口**
+  （33 文件交付 +403/−366＋并裁 15 补正＋台账/CHANGELOG＝fb7399011 共 45
+  文件）。排期重申：cjk-read-helper 微批（17 例）→ 债单元 persistence →
+  config_ui → scroll_selection → queue 锚债（本案新立）→ scripted_
+  scenarios＋doctor_early_dispatch 收尾普查段。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
