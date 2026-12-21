@@ -3769,6 +3769,22 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   overlay/iterm「+ 新建会话」锚）。排期接续：config_ui → scroll_selection
   → queue 锚债 → scripted_scenarios＋doctor_early_dispatch 收尾普查段。
 
+- **Round 46 裁决（run 50865432636，2616d967d＝persistence 债单元首跑）：
+  全绿收案，债单元闭环**。七条阻断腿全绿——rust fmt / clippy 零诊断、
+  **rust test / pty smoke 绿**（测试改写经完整实跑面零波及）、secret /
+  docs localization / npm / installer / workflows 各腿绿；windows 照例红但
+  为非阻断存量，逐名枚举与既往完全一致（same-8，零新增零消失）；macos
+  四摇三消后绿（三次整 15 分钟零步骤分配超时取消＝当日基础设施风暴，r44/
+  r45 主 run 同款同律）；run 级结论 success。**补注（round 45 ledger docs-
+  only run 50852251355，b467f84b3 台账提交）**：七阻断腿绿、windows 存量
+  逐名同一、macos 五连取消（同分配超时形态）——按 r16/r44 docs-only 先例
+  以非阻断形态收案：docs-only 提交零代码增量，run 级 failure 系 cancelled
+  记账形态，非代码信号。persistence 债单元就此闭环（1 测试文件＋台账）。
+  当日 macos 分配超时风暴入册观察：三 run 十二消三绿，均为零步骤形态
+  （作业未执行任何步骤即被回收），与代码零因果。排期接续：config_ui →
+  scroll_selection → queue 锚债 → scripted_scenarios＋doctor_early_dispatch
+  收尾普查段。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
