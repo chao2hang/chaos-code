@@ -3727,6 +3727,22 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   stash 对照逐名同红，非本批引入。排期：persistence 家族债单元（次序之首）
   接续。
 
+- **Round 45 裁决（run 50828487489，d2b6810f7＝cjk-read-helper 首跑）：全绿
+  收案，微批闭环**。七条阻断腿全绿——rust fmt / clippy 绿（needless_borrow
+  补正获 CI 背书：本地 CI 同参 workspace clippy 补正后零诊断＝CI 零诊断）、
+  **rust test / pty smoke 绿**（生产码零变更主张的实跑背书：test-support 全
+  门控改动经完整 CI 实跑面无波及）、secret / docs localization / npm /
+  installer / workflows 各腿绿；windows 照例红但为非阻断存量，逐名枚举与
+  既往完全一致（same-8，零新增零消失）；macos 三摇两消后绿（两次整 15 分钟
+  零步骤分配超时取消＝当日持续的基础设施抢占形态，r44 主 run 同款、第三摇
+  绿同律）；run 级结论 success。**补注（round 44 docs-only run 50803379141，
+  6d07d618b 台账提交）**：七阻断腿绿、windows 存量逐名同一、macos 四连取消
+  （同分配超时形态）——按 r16 先例以非阻断形态收案：run 级 failure 系
+  cancelled 不被 continue-on-error 容忍的记账形态，实质面全绿，非代码信号。
+  cjk-read-helper 微批就此闭环（17 文件 +145/−266）。排期接续：persistence
+  家族债单元（次序之首）→ config_ui → scroll_selection → queue 锚债 →
+  scripted_scenarios＋doctor_early_dispatch 收尾普查段。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
