@@ -348,7 +348,7 @@ pub enum QueueEvent {
 /// Maximum height (in lines) the queue pane will request.
 const MAX_QUEUE_HEIGHT: u16 = 3;
 
-/// Hit-test and hover state for one per-row action button (`[edit]`, `[Send now]`, `[cancel]`).
+/// Hit-test and hover state for one per-row action button (`[编辑]`, `[立即发送]`, `[删除]`).
 /// Rect and row binding are rebound on every `QueuePane::render`; hover persists across frames so a stationary pointer keeps its highlight.
 #[derive(Default)]
 struct RowActionButton {
@@ -435,11 +435,11 @@ pub struct QueuePane {
     prev_len: usize,
     /// How rows get their capabilities; applied on every `sync_from_merged` rebuild.
     mutation: QueueMutation,
-    /// `[Send now]` (force-interject) action button.
+    /// `[立即发送]`（强制插入）动作按钮。
     send_now: RowActionButton,
-    /// `[cancel]` (row delete) action button.
+    /// `[删除]`（移除行）动作按钮。
     delete_button: RowActionButton,
-    /// `[edit]` (queued-row edit) action button.
+    /// `[编辑]`（排队行编辑）动作按钮。
     edit_button: RowActionButton,
     /// Entry id of the row currently under the mouse cursor, if any.
     /// Drives the hover affordance: the hovered row reveals its action buttons just like the selected row does when the pane is focused.
@@ -743,50 +743,50 @@ impl QueuePane {
             .handle_mouse_event(kind, col, row, area, &self.entries)
     }
 
-    /// Hit-test the action-row `[Interject]` button. Returns the id of the row the button belongs to (the hovered row, else the selected row).
+    /// Hit-test the action-row `[立即发送]` button. Returns the id of the row the button belongs to (the hovered row, else the selected row).
     pub fn send_now_click(&self, col: u16, row: u16) -> Option<u64> {
         self.send_now.hit(col, row, self.selected_id())
     }
 
-    /// Hit-test the action-row `[cancel]` button (removes the row).
+    /// Hit-test the action-row `[删除]` button (removes the row).
     pub fn delete_click(&self, col: u16, row: u16) -> Option<u64> {
         self.delete_button.hit(col, row, self.selected_id())
     }
 
-    /// Hit-test the action-row `[edit]` button (opens the queued-row edit).
+    /// Hit-test the action-row `[编辑]` button (opens the queued-row edit).
     pub fn edit_click(&self, col: u16, row: u16) -> Option<u64> {
         self.edit_button.hit(col, row, self.selected_id())
     }
 
-    /// Update the `[cancel]` hover. Returns `true` if it changed (caller redraws).
+    /// Update the `[删除]` hover. Returns `true` if it changed (caller redraws).
     pub fn update_delete_hover(&mut self, col: u16, row: u16) -> bool {
         let selected = self.selected_id();
         self.delete_button.update_hover(col, row, selected)
     }
 
-    /// Clear the `[cancel]` hover. Returns `true` if it was previously hovered.
+    /// Clear the `[删除]` hover. Returns `true` if it was previously hovered.
     pub fn clear_delete_hover(&mut self) -> bool {
         self.delete_button.clear_hover()
     }
 
-    /// Update the `[Interject]` hover (drives the brighten-on-hover fg, same as the `[Dashboard]` button). Returns `true` if it changed.
+    /// Update the `[立即发送]` hover (drives the brighten-on-hover fg, same as the `[Dashboard]` button). Returns `true` if it changed.
     pub fn update_send_now_hover(&mut self, col: u16, row: u16) -> bool {
         let selected = self.selected_id();
         self.send_now.update_hover(col, row, selected)
     }
 
-    /// Clear the `[Interject]` hover. Returns `true` if it was previously hovered.
+    /// Clear the `[立即发送]` hover. Returns `true` if it was previously hovered.
     pub fn clear_send_now_hover(&mut self) -> bool {
         self.send_now.clear_hover()
     }
 
-    /// Update the `[edit]` hover. Returns `true` if it changed (caller redraws).
+    /// Update the `[编辑]` hover. Returns `true` if it changed (caller redraws).
     pub fn update_edit_hover(&mut self, col: u16, row: u16) -> bool {
         let selected = self.selected_id();
         self.edit_button.update_hover(col, row, selected)
     }
 
-    /// Clear the `[edit]` hover. Returns `true` if it was previously hovered.
+    /// Clear the `[编辑]` hover. Returns `true` if it was previously hovered.
     pub fn clear_edit_hover(&mut self) -> bool {
         self.edit_button.clear_hover()
     }
@@ -875,7 +875,7 @@ impl QueuePane {
         }
 
         // When the queue overflows, the ListPane reserves its scrollbar in the last column of its render area
-        // That column is where the right-aligned action buttons ([cancel]) sit
+        // That column is where the right-aligned action buttons ([删除]) sit
         // Render the list one column wider (borrowing right outer padding) to push the scrollbar just past the buttons instead of underneath them
         let list_area = if self.entries.len() as u16 > inner.height {
             Rect {
@@ -918,7 +918,7 @@ impl QueuePane {
             }
         }
 
-        // Action buttons (optional [Send now], then [edit], then [cancel], right-aligned)
+        // Action buttons (optional [立即发送], then [编辑], then [删除], right-aligned)
         // They render for the row under the mouse (hover affordance) or, when the pane is focused, the selected row
         // Hover takes precedence so mouse users can act on any row without focusing/selecting it first
         self.send_now.reset();
@@ -953,8 +953,8 @@ impl QueuePane {
                 let mut right = inner.x + inner.width;
                 let fits = |right: u16, w: u16| right.checked_sub(w).filter(|&x| x >= inner.x);
 
-                let cancel_label = "[cancel]";
-                let cancel_w = cancel_label.len() as u16;
+                let cancel_label = "[删除]";
+                let cancel_w = cancel_label.width() as u16;
                 if entry.capabilities.can_delete()
                     && let Some(cancel_x) = fits(right, cancel_w)
                 {
@@ -969,15 +969,15 @@ impl QueuePane {
                         .bind(Rect::new(cancel_x, screen_y, cancel_w, 1), entry.id);
                 }
 
-                let interject_label = "[Send now]";
-                let interject_w = interject_label.len() as u16;
+                let interject_label = "[立即发送]";
+                let interject_w = interject_label.width() as u16;
                 let show_send_now = can_send_now && entry.capabilities.can_send_now();
 
-                // [edit] always paints; keyboard `e` works either way. Flush to
+                // [编辑] always paints; keyboard `e` works either way. Flush to
                 // neighbours so the queued message cannot leak through a gap.
-                // Drop [edit] if [Send now] fits alone but not with [edit].
-                let edit_label = "[edit]";
-                let edit_w = edit_label.len() as u16;
+                // Drop [编辑] if [立即发送] fits alone but not with [编辑].
+                let edit_label = "[编辑]";
+                let edit_w = edit_label.width() as u16;
                 let send_now_fits_alone = show_send_now && fits(right, interject_w).is_some();
                 if entry.capabilities.can_edit()
                     && (!send_now_fits_alone || fits(right, interject_w + edit_w).is_some())
@@ -1147,7 +1147,7 @@ mod tests {
                 assert_eq!(None, pane.send_now_click(col, area.y), "{setup}");
             }
             let text = buffer_text(&buf, area);
-            for chip in ["[Send now]", "[edit]", "[cancel]"] {
+            for chip in ["[立即发送]", "[编辑]", "[删除]"] {
                 assert!(!text.contains(chip), "{setup}: {chip} rendered: {text:?}");
             }
             assert!(
@@ -1832,7 +1832,7 @@ mod tests {
         );
     }
 
-    /// The `[Interject]`, `[edit]`, and `[cancel]` buttons render flush against each other.
+    /// The `[立即发送]`、`[编辑]`、`[删除]` buttons render flush against each other.
     /// The queued message behind the row then can't leak through a seam between them (no gap).
     #[test]
     fn action_buttons_render_flush_with_no_gap() {
@@ -1857,12 +1857,12 @@ mod tests {
         assert_eq!(
             interject.x + interject.width,
             edit.x,
-            "[Send now] must sit flush against [edit] (no gap to leak through)"
+            "[立即发送] must sit flush against [编辑] (no gap to leak through)"
         );
         assert_eq!(
             edit.x + edit.width,
             delete.x,
-            "[edit] must sit flush against [cancel] (no gap to leak through)"
+            "[编辑] must sit flush against [删除] (no gap to leak through)"
         );
     }
 
@@ -1890,9 +1890,9 @@ mod tests {
         assert_eq!(edit.x + edit.width, cancel.x);
     }
 
-    /// A row too narrow for the full chain drops `[edit]` before the
-    /// time-sensitive `[Send now]`; a row too narrow for `[Send now]` at all
-    /// still shows `[edit][cancel]`.
+    /// A row too narrow for the full chain drops `[编辑]` before the
+    /// time-sensitive `[立即发送]`; a row too narrow for `[立即发送]` at all
+    /// still shows `[编辑][删除]`.
     #[test]
     fn narrow_pane_drops_edit_before_send_now() {
         let layout_cfg = crate::appearance::LayoutConfig::default();
@@ -1928,16 +1928,16 @@ mod tests {
             );
         };
 
-        render(&mut pane, "[Send now][edit][cancel]".len() as u16 - 1);
-        assert!(pane.send_now.rect.is_some(), "[Send now] survives");
-        assert!(pane.edit_button.rect.is_none(), "[edit] is dropped first");
+        render(&mut pane, "[立即发送][编辑][删除]".width() as u16 - 1);
+        assert!(pane.send_now.rect.is_some(), "[立即发送] survives");
+        assert!(pane.edit_button.rect.is_none(), "[编辑] is dropped first");
 
-        render(&mut pane, "[Send now][cancel]".len() as u16 - 1);
-        assert!(pane.send_now.rect.is_none(), "[Send now] can't fit");
-        assert!(pane.edit_button.rect.is_some(), "[edit] takes the space");
+        render(&mut pane, "[立即发送][删除]".width() as u16 - 1);
+        assert!(pane.send_now.rect.is_none(), "[立即发送] can't fit");
+        assert!(pane.edit_button.rect.is_some(), "[编辑] takes the space");
     }
 
-    /// On panes too narrow for the full `[Send now][edit][cancel]` chain, a button that can't fit right of the content area's left edge is dropped.
+    /// On panes too narrow for the full `[立即发送][编辑][删除]` chain, a button that can't fit right of the content area's left edge is dropped.
     /// Saturating toward 0 would land rects outside `inner` and overlap.
     /// Overlaps mis-route clicks: send-now is hit-tested before edit, so overlapped cells would fire it.
     #[test]
@@ -2078,7 +2078,7 @@ mod tests {
         }
     }
 
-    /// The `[Interject]` button brightens its fg to `text_primary` on hover (the same hover color as the `[Dashboard]` button).
+    /// The `[立即发送]` button brightens its fg to `text_primary` on hover (the same hover color as the `[Dashboard]` button).
     /// It is plain `gray` otherwise.
     #[test]
     fn interject_button_brightens_fg_on_hover() {
@@ -2101,16 +2101,20 @@ mod tests {
         };
         assert_eq!(non_hover_fg, theme.gray, "plain button uses gray fg");
 
-        // Hovering the [Interject] button turns the fg text_primary
+        // Hovering the [立即发送] button turns the fg text_primary
         assert!(pane.update_send_now_hover(rect.x, rect.y));
         pane.render(area, &mut buf, true, &layout_cfg, None, true);
         let rect = pane.send_now.rect.expect("interject button still renders");
-        for x in rect.x..rect.x + rect.width {
+        // Walk the label's glyph-leading columns; a CJK glyph's trailing column is a filler.
+        let label = "[立即发送]";
+        let mut x = rect.x;
+        for ch in label.chars() {
             assert_eq!(
                 buf.cell((x, rect.y)).map(|c| c.fg),
                 Some(theme.text_primary),
                 "col {x}"
             );
+            x += unicode_width::UnicodeWidthChar::width(ch).unwrap_or(1) as u16;
         }
         // With real colors the hover fg is visibly distinct from the plain fg (in headless tests every color quantizes to `Reset`)
         if theme.text_primary != theme.gray {
@@ -2159,7 +2163,7 @@ mod tests {
         assert_eq!(pane.edit_button.entry_id, None);
     }
 
-    /// The `[cancel]` button's right edge reaches the full content-area width (no right inset).
+    /// The `[删除]` button's right edge reaches the full content-area width (no right inset).
     /// It lines up with the turn-status `[stop]` button on the line below, which is right-aligned to the same full width.
     #[test]
     fn cancel_button_right_edge_reaches_full_width() {

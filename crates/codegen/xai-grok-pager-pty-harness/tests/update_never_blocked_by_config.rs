@@ -228,7 +228,7 @@ fn winget_install_update_hands_off_without_update_writes() {
     let stderr = String::from_utf8_lossy(&pinned.stderr);
     assert!(
         !pinned.status.success()
-            && stderr.contains("the minimum allowed version is 0.0.2")
+            && stderr.contains("允许的最低版本是 0.0.2")
             && !stderr.contains("winget install"),
         "a pin below the org floor must fail before the WinGet hand-off\nstderr:\n{stderr}"
     );

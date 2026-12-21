@@ -80,17 +80,15 @@ pub(crate) fn transition_terminal(
         Duration::from_millis(500),
     ) {
         input_paused.store(false, Ordering::Release);
-        return ModeSwitchOutcome::Aborted(
-            "terminal input reader did not park before the mode switch".to_owned(),
-        );
+        return ModeSwitchOutcome::Aborted("终端输入读取器未在模式切换前停驻".to_owned());
     }
     let writer_sync = terminal.backend_mut().writer_mut().writer_sync().clone();
     let drained = match writer_sync.wait_drained(Duration::from_millis(750)) {
         Ok(crate::render::draw::WriterDrain::Drained) => Ok(()),
         Ok(crate::render::draw::WriterDrain::TimedOut) => {
-            Err("terminal writer did not drain before the mode switch".to_owned())
+            Err("终端写入器未在模式切换前排空".to_owned())
         }
-        Err(error) => Err(format!("terminal writer failed: {error}")),
+        Err(error) => Err(format!("终端写入器失败：{error}")),
     };
     if let Err(reason) = drained {
         input_paused.store(false, Ordering::Release);
@@ -165,12 +163,10 @@ fn perform_screen_transition(
                         ratatui::Viewport::Inline(rows)
                     };
                     match terminal.set_viewport(rollback_viewport) {
-                        Ok(()) => ModeSwitchOutcome::Aborted(format!(
-                            "inline viewport probe failed: {error}"
-                        )),
+                        Ok(()) => ModeSwitchOutcome::Aborted(format!("内联视口探测失败：{error}")),
                         Err(rollback_error) => ModeSwitchOutcome::NeedsExecFallback(format!(
-                            "inline viewport probe failed ({error}); rollback also failed \
-                             ({rollback_error})"
+                            "内联视口探测失败（{error}）；回滚也失败\
+                             （{rollback_error}）"
                         )),
                     }
                 }
@@ -186,14 +182,12 @@ fn perform_screen_transition(
             super::set_current_screen_mode(ScreenMode::Fullscreen);
             match terminal.set_viewport(ratatui::Viewport::Fullscreen) {
                 Ok(()) => ModeSwitchOutcome::Switched,
-                Err(error) => ModeSwitchOutcome::NeedsExecFallback(format!(
-                    "fullscreen viewport rebuild failed: {error}"
-                )),
+                Err(error) => {
+                    ModeSwitchOutcome::NeedsExecFallback(format!("全屏视口重建失败：{error}"))
+                }
             }
         }
-        ScreenMode::Inline => {
-            ModeSwitchOutcome::Aborted("inline is not a switch target".to_owned())
-        }
+        ScreenMode::Inline => ModeSwitchOutcome::Aborted("inline 不是可切换目标".to_owned()),
     }
 }
 

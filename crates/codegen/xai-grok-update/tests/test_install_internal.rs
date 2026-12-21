@@ -596,7 +596,7 @@ async fn install_internal_from_bases_does_not_fallback_on_smoke_failure() {
     .unwrap_err();
     let msg = format!("{err:#}");
     assert!(
-        msg.contains("failed to run") || msg.contains("exited"),
+        msg.contains("无法运行") || msg.contains("退出码"),
         "expected smoke failure, got: {msg}"
     );
     assert!(

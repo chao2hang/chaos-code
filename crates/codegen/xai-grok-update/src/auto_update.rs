@@ -1548,14 +1548,14 @@ fn truncate_err(s: &str, max: usize) -> String {
 #[derive(Debug, thiserror::Error)]
 enum SmokeTestFailure {
     #[error(
-        "downloaded binary failed to run (--version timed out after {}s).\n\
-         Your current version is unchanged.",
+        "下载的二进制无法运行（--version 超过 {}s 超时）。\n\
+         当前版本保持不变。",
         SMOKE_TEST_TIMEOUT.as_secs()
     )]
     Timeout,
     #[error(
-        "downloaded binary failed to run (could not start: {0}).\n\
-         Your current version is unchanged."
+        "下载的二进制无法运行（无法启动：{0}）。\n\
+         当前版本保持不变。"
     )]
     Spawn(String),
     #[error("{}", nonzero_message(status, stderr))]
@@ -1570,8 +1570,8 @@ fn nonzero_message(status: &str, stderr: &str) -> String {
         format!("stderr: {stderr}\n")
     };
     format!(
-        "downloaded binary failed to run (--version exited {status}).\n\
-         {stderr_line}Your current version is unchanged."
+        "下载的二进制无法运行（--version 退出码 {status}）。\n\
+         {stderr_line}当前版本保持不变。"
     )
 }
 
@@ -2688,7 +2688,7 @@ fn install_npm(target: Option<&str>, channel: &str, npm_registry: Option<&str>) 
     pb.finish_and_clear();
 
     if !status.success() {
-        anyhow::bail!("npm install failed. Please try again.");
+        anyhow::bail!("npm install 失败。请重试。");
     }
     eprintln!();
     Ok(())

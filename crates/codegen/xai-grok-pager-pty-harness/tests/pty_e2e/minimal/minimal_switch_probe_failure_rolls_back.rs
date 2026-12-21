@@ -49,7 +49,7 @@ async fn minimal_switch_probe_failure_rolls_back() {
     harness.inject_keys(b"\r").expect("submit /minimal");
 
     harness
-        .wait_for_text("Couldn't switch to minimal mode", Duration::from_secs(30))
+        .wait_for_text("无法切换到minimal模式", Duration::from_secs(30))
         .unwrap_or_else(|e| {
             panic!(
                 "rollback explanation missing: {e}\nscreen:\n{}",

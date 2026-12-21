@@ -2,6 +2,30 @@
 
 ## 未发布
 
+### 变更：界面文案本地化批 6——残余用户面收官
+
+dashboard 动作行与页眉全面中文化：新建会话按钮（+ 新建会话 / + 新建会话（工作树）/
+禁用工作树 / 工作树 / 打开上一个 /resume）、派发框占位（派发新会话）、页眉五态芯片
+已绿的近邻同步；Idle 溢出行「再显示 N 项 / 显示更少」对齐 dock 术语。keybar 短标签
+族全面中文化：footer 键提示全族（打开/输入/列表/导航/快捷键/回答/选择/发送/发送并
+打开/新建/返回/展开/折叠/显示更少/全部显示/停止/删除/归档/关闭/保存/取消/模式/应用/
+立即发送）、Ctrl+X 停止动作族（停止/归档/关闭＋确认文案归档此会话/关闭此会话/删除
+此会话/停止此会话）与二段确认「再按一次以{label}」中文衔接、Overlay 家族四态
+footer；queue_pane 行内按钮（[编辑]/[立即发送]/[删除]，宽度改显示宽度）；workflows
+模态 footer 快捷键族（暂停/继续/停止/保存/切换运行/打开/关闭）；tutorial 引导模态
+（引导语/进度/上下篇提示/欢迎标题）；memory clear CLI 全流程（工作区/全局记忆标签
+＋确认与结果输出）。模式切换族：极简/全屏回切 toast（已切换到全屏模式 · /minimal
+切回极简）、中止通知（无法切换到{mode}模式：{reason}）与 mode_switch 四种中止原因；
+模型切换错误（无法切换模型/无法将上下文窗口设为）。update crate 五处残余：
+smoke 测试失败三形态＋npm install 失败＋semver 通道指针/意外 JSON＋最低版本门（无法
+安装 Chaos：允许的最低版本）＋npm registry 姊妹错误臂（npm view 失败：…/返回了空
+的版本列表，并裁补正）。看板 v1 标题芯片（看板 · N 个代理 · M 个运行中 · K 个等待
+中）与 dock Enter 提示（折叠/展开/全部显示）随并裁补正落账。harness 同步：Ctrl+c:取消 哨兵（lib + spinner/
+reparked）、已切换到全屏/无法切换到minimal 模式四锚、p save/r resume/x stop 锚、
+[Send now] 类锚随产线。CJK read 修复第 15-17 例（workflows buf_text、queue_pane
+悬浮 fg 断言 glyph 步进、overlay footer 读取器×2）。文档同步：23-dashboard.md 动作
+行引文与页眉芯片引文。wire 标识与 meta_label（telemetry 钉死名单）保持原文。
+
 ### 修复：批 5 首跑 CI 测试腿止血——测试锚随产线更新与 CJK 角标 toast 显示宽度锚定
 
 CI（run 50627983378）rust test/pty smoke 腿红：update_never_blocked_by_config 的 winget 交接

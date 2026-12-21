@@ -281,7 +281,7 @@ fn click_then_empty_enter_from_input_pane_acts_on_the_clicked_item() {
         !state.list_focused,
         "a toggle click leaves the input pane focused"
     );
-    assert_eq!(state.focused_action_label(), Some("enable worktree"));
+    assert_eq!(state.focused_action_label(), Some("启用工作树"));
     assert!(
         matches!(
             press(&mut state, crossterm::event::KeyCode::Enter),

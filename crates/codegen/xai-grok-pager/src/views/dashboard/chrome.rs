@@ -1,5 +1,5 @@
 //! Dashboard chrome above the row list: the header row (location label, `[Choose …]` hint, state chips, promo CTA)
-//! and the primary actions row (`+ New Agent`, `Open Previous /resume`, `Worktree Ctrl+w`).
+//! and the primary actions row (`+ 新建会话`, `打开上一个 /resume`, `工作树 Ctrl+w`).
 //! Both paint into rects from [`crate::views::dashboard::layout::DashboardLayout`] and register their click targets on [`DashboardState`].
 use crate::render::line_utils::truncate_line;
 use crate::theme::Theme;
@@ -238,9 +238,9 @@ pub(super) fn render_actions_row(
     };
     let worktree_armed = state.worktree_armed();
     let new_agent_label = if worktree_armed {
-        "+ New Agent in Worktree"
+        "+ 新建会话（工作树）"
     } else {
-        "+ New Agent"
+        "+ 新建会话"
     };
     let new_agent_w = (UnicodeWidthStr::width(new_agent_label) as u16).min(area.width);
     let mut right_edge = area.x + area.width;
@@ -263,9 +263,9 @@ pub(super) fn render_actions_row(
             })
         };
     let worktree_label = if worktree_armed {
-        "Disable Worktree"
+        "禁用工作树"
     } else {
-        "Worktree"
+        "工作树"
     };
     let worktree_hint = hint_line(
         Span::styled(
@@ -287,7 +287,7 @@ pub(super) fn render_actions_row(
     if workspace_dashboard_enabled && worktree_rect.is_some() {
         let open_previous = hint_line(
             Span::styled(
-                "Open Previous",
+                "打开上一个",
                 bg.fg(button_fg(
                     state.open_session_button_focused(),
                     state.open_session_button_hit.hovered,

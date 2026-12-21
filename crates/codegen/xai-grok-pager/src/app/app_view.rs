@@ -2528,7 +2528,7 @@ impl AppView {
                             {
                                 return InputOutcome::Action(Action::CancelTurn);
                             } else {
-                                Some("close this session")
+                                Some("关闭此会话")
                             };
                             self.pending_action = Some(PendingAction::with_ttl(
                                 Action::DashboardOverlayStop,

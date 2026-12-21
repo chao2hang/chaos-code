@@ -457,11 +457,11 @@ async fn an_artifact_that_cannot_start_is_discarded_and_the_old_build_stays() {
         .expect_err("an artifact that fails --version must not be activated");
     let msg = err.to_string();
     assert!(
-        msg.contains("downloaded binary failed to run"),
+        msg.contains("下载的二进制无法运行"),
         "the error must say the smoke test is what rejected it: {msg}"
     );
     assert!(
-        msg.contains("Your current version is unchanged"),
+        msg.contains("当前版本保持不变"),
         "and must tell the user their install is intact: {msg}"
     );
 

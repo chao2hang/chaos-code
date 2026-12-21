@@ -16,8 +16,8 @@ enum RequiredRangeDecision {
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum VersionPolicyError {
     #[error(
-        "Cannot install Chaos {target}: the minimum allowed version is {minimum}. \
-         Run `chaos update` to install the latest allowed version."
+        "无法安装 Chaos {target}：允许的最低版本是 {minimum}。\
+         运行 `chaos update` 安装允许范围内的最新版本。"
     )]
     TargetBelowFloor { target: String, minimum: String },
 }

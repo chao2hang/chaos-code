@@ -370,7 +370,7 @@ fn spawn_ready(
             .inject_keys(CTRL_BACKSLASH)
             .context("Ctrl+\\ open dashboard")?;
         harness
-            .wait_for_text("+ New Agent", Duration::from_secs(10))
+            .wait_for_text("+ 新建会话", Duration::from_secs(10))
             .context("dashboard list")?;
         // Opening from a session lands with the LIST focused (footer offers "Tab:input")
         // Tab moves focus to the dispatch input so the clear keys between iterations reach it

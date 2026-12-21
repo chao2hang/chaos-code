@@ -970,7 +970,7 @@ fn run_pending_mode_switch(
                 if let ActiveView::Agent(id) = app.active_view
                     && let Some(agent) = app.agents.get_mut(&id)
                 {
-                    agent.show_toast("Switched to fullscreen mode · /minimal to go back");
+                    agent.show_toast("已切换到全屏模式 · /minimal 切回极简");
                 }
             }
             tracing::info!(
@@ -989,7 +989,7 @@ fn run_pending_mode_switch(
                 crate::app::mode_switch::push_block_behind_live_stream(
                     &mut agent.scrollback,
                     crate::scrollback::block::RenderBlock::system(format!(
-                        "Couldn't switch to {} mode: {reason}",
+                        "无法切换到{}模式：{reason}",
                         target.meta_label()
                     )),
                 );

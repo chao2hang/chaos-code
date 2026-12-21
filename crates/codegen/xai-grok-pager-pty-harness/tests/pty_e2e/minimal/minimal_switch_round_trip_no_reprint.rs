@@ -62,7 +62,7 @@ async fn minimal_switch_round_trip_no_reprint() {
     content.set_response(format!("{sentinel_two} second payload."));
     run_switch(&mut harness, b"/fullscreen", "在全屏模式中重新打开");
     harness
-        .wait_for_text("Switched to fullscreen mode", Duration::from_secs(30))
+        .wait_for_text("已切换到全屏模式", Duration::from_secs(30))
         .expect("switch back to fullscreen");
     harness
         .inject_keys(format!("{PROMPT}\r").as_bytes())

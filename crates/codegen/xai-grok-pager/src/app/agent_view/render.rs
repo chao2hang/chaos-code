@@ -4757,9 +4757,20 @@ mod overlay_cycle_hint_tests {
         );
         (0..area.height)
             .map(|y| {
-                (0..area.width)
-                    .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol().to_string()))
-                    .collect::<String>()
+                use unicode_width::UnicodeWidthStr;
+                // Skip a CJK glyph's filler column, else 「归档」 reads as 「归 档」
+                let mut row = String::new();
+                let mut x = 0u16;
+                while x < area.width {
+                    if let Some(cell) = buf.cell((x, y)) {
+                        let s = cell.symbol();
+                        row.push_str(s);
+                        x += (s.width() as u16).max(1);
+                    } else {
+                        x += 1;
+                    }
+                }
+                row
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -4790,14 +4801,14 @@ mod overlay_cycle_hint_tests {
     #[test]
     fn settled_workspace_overlay_advertises_archive() {
         let text = draw_overlay_footer(false, true, false, true);
-        assert!(text.contains("Ctrl+x:archive"), "{text}");
-        assert!(!text.contains("Ctrl+x:stop"), "{text}");
+        assert!(text.contains("Ctrl+x:归档"), "{text}");
+        assert!(!text.contains("Ctrl+x:停止"), "{text}");
     }
     #[test]
     fn unbound_workspace_overlay_advertises_close() {
         let text = draw_overlay_footer(false, true, false, false);
-        assert!(text.contains("Ctrl+x:close"), "{text}");
-        assert!(!text.contains("Ctrl+x:archive"), "{text}");
+        assert!(text.contains("Ctrl+x:关闭"), "{text}");
+        assert!(!text.contains("Ctrl+x:归档"), "{text}");
     }
     #[test]
     fn workspace_cheatsheet_uses_the_same_ctrl_x_action_as_the_footer() {
@@ -4816,9 +4827,9 @@ mod overlay_cycle_hint_tests {
                 .find(|hint| hint.keys.contains(&stop_key))
                 .map(|hint| hint.label)
         };
-        assert_eq!(ctrl_x_label(&agent).as_deref(), Some("close"));
+        assert_eq!(ctrl_x_label(&agent).as_deref(), Some("关闭"));
         agent.session.session_id = Some("workspace-session".into());
-        assert_eq!(ctrl_x_label(&agent).as_deref(), Some("archive"));
+        assert_eq!(ctrl_x_label(&agent).as_deref(), Some("归档"));
     }
     /// A subagent's fullscreen takeover keeps the parent's footer contract: an idle persisted parent reads `archive`, not the
     /// child's own `stop`, and the parent's pending confirmation shows through.
@@ -4850,27 +4861,38 @@ mod overlay_cycle_hint_tests {
             );
             (0..area.height)
                 .map(|y| {
-                    (0..area.width)
-                        .filter_map(|x| buf.cell((x, y)).map(|c| c.symbol().to_string()))
-                        .collect::<String>()
+                    use unicode_width::UnicodeWidthStr;
+                    // Skip a CJK glyph's filler column, else 「归档」 reads as 「归 档」
+                    let mut row = String::new();
+                    let mut x = 0u16;
+                    while x < area.width {
+                        if let Some(cell) = buf.cell((x, y)) {
+                            let s = cell.symbol();
+                            row.push_str(s);
+                            x += (s.width() as u16).max(1);
+                        } else {
+                            x += 1;
+                        }
+                    }
+                    row
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
         };
         let text = render(None);
-        assert!(text.contains("Ctrl+x:archive"), "{text}");
-        assert!(!text.contains("Ctrl+x:stop"), "{text}");
+        assert!(text.contains("Ctrl+x:归档"), "{text}");
+        assert!(!text.contains("Ctrl+x:停止"), "{text}");
         let confirming = render(Some(crate::views::shortcuts_bar::PendingHint {
             shortcut: crate::key!('x', CONTROL),
-            label: "archive",
+            label: "归档此会话",
         }));
         let compact: String = confirming.chars().filter(|c| !c.is_whitespace()).collect();
-        assert!(compact.contains("再按一次以archive"), "{confirming}");
+        assert!(compact.contains("再按一次以归档此会话"), "{confirming}");
     }
     #[test]
     fn busy_workspace_overlay_and_v1_keep_stop_copy() {
         let busy_v2 = draw_overlay_footer(false, true, true, true);
-        assert!(busy_v2.contains("Ctrl+x:stop"), "{busy_v2}");
+        assert!(busy_v2.contains("Ctrl+x:停止"), "{busy_v2}");
         let settled_v1 = draw_overlay_footer(false, false, false, true);
         let compact: String = settled_v1.chars().filter(|c| !c.is_whitespace()).collect();
         assert!(compact.contains("Ctrl+x:停止"), "{settled_v1}");

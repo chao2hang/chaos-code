@@ -3625,6 +3625,51 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   顺序，scripted_scenarios 普查与 doctor_early_dispatch 普查（含 grok 旧标记
   fixture 兼容语义核对）并作收尾普查段。
 
+- **本地化批 6 收案（l10n 残余收官批；对端 33 文件 +403/−366 五块交付＋并裁
+  15 项补正；round 44 承担首跑）**：五块交付面全部落齐——①dashboard 动作行/
+  页眉（+ 新建会话（工作树）/禁用工作树/工作树/打开上一个 /resume、派发新会话
+  占位、再显示 N 项/显示更少溢出行对齐 dock 术语）；②keybar 短标签全族（footer
+  键提示、Ctrl+X 停止动作族＋再按一次以{label}、Overlay 四态 footer、agent.rs
+  dock 残余、queue_pane 行按钮 [编辑]/[立即发送]/[删除]（len()→显示宽度）＋
+  queue 悬停 fg glyph 步进修复、workflows 模态 footer、tutorial 引导模态、
+  memory clear CLI）；③update crate 五处；④模式切换族（回切 toast/中止通知/
+  四种中止原因/minimal 家族四锚/模型切换错误姊妹站）；⑤version_policy 最低
+  版本门。chrome_tests 挤压阈值 45-72→36-60 系中文标签变窄后合法重推。
+  **并裁抓出平台门控盲区（教训 #4，术语表入册）**：对端自检「update 全 crate
+  12 二进制全绿」对其中 9 个 `#![cfg(unix)]` 门控二进制是空证据——Windows
+  原生编译空壳＝平凡绿，CI 权威面 Linux 实跑且锚断言陈旧英文即红。补正 15
+  项：update 陈旧锚 7 文件（允许的最低版本是 0.0.2/下载的二进制无法运行/当
+  前版本保持不变/空的版本列表/npm install 失败/无法运行·退出码/无法运行·无
+  法启动）；version.rs 姊妹错误臂 2（npm view 失败：/返回了空的版本列表——
+  产线）＋两处断言锚随迁（test_check_status_regression:89、test_subprocess:
+  114——后者系本人补正之姊妹锚，首轮 update 腿唯一红点、修后复验转绿）；
+  dock_enter_label（折叠/展开/全部显示）＋dock_input_tests 锚；v1 看板标题
+  芯片（看板 · N 个代理 · M 个运行中 · K 个等待中）；harness 锚随产线 3
+  （dashboard_preview_setting 四锚、dashboard_overlay_agents_esc.yaml 四锚
+  ＋注释、paste_latency bench）；文档 23-dashboard.md 页眉芯片引文。**新候选
+  家族入账**：方括号按钮族 [stop]/[Dashboard]/[✗]（~20+ 锚＋queue [删除]
+  邻接显示宽度复查）、[Choose Ctrl+l] 页眉提示、dashboard v2 分段头英文＋
+  空态文案、tasks_pane 1054 空态、权限提示 Allow all edits（3 站点）、slash
+  描述、settings 上下文提示 toast 标签＋on/off、dashboard 过滤词 s:working、
+  update 诊断残余（version.rs GH/auto_update.rs HTTP/windows_payload.rs）、
+  通用模态 footer Esc close（3 站点）、welcome/consent Quit、workflows.rs:109
+  {n} agents 计数（锚 1215/1706）、注释陈旧引用族（可选清理）。**验证（WSL
+  权威全量，44 文件字节级同步含补正）**：fmt 净／bin 重建／CI 逐字严格 clippy
+  --workspace --all-targets --locked -- -D warnings 零诊断／pager 整 crate
+  10404/0＋集成靶全绿／update 整 crate 全绿（首轮 1 红＝补正姊妹锚，修后复验
+  全绿）／harness 整 crate 非忽略全绿（lib 98/0＋update_never_blocked 9/0）／
+  PTY 家族：minimal 42/0、clipboard 7/7（原生 4/3 系 ConPTY 环境红）、
+  persistence 9/1（endline_park 已知功能红；spinner 本轮绿）。**queue 24/10
+  与 config_ui dashboard_preview 0/1 逐锚裁为既有锚债（产线中文化系批 1-5，
+  本批零因果——锚对应产线文件均不在本批 33 文件内，逐锚核对产线现状）**：
+  send now（批 5 立即发送）×1、Run (user)（运行 (用户)）×3、Space:prompt
+  （Space:提示）×2、Turn cancelled by user（用户在 Ns 后取消了本轮。）×1、
+  Switch the active model（slash 描述已中文）×1、Compaction completed in
+  （压缩行已中文）×1、Appearance（外观）×1——queue 族 Linux 首数据点，与
+  config_ui 家族同形态，入债单元排期（队列族锚债单元新增，随 persistence→
+  config_ui→scroll_selection 序后评估）。CJK read 先例累计 17 例（cjk-read-
+  helper 微批就绪）。CHANGELOG 批 6 条目（含并裁补注）随本案落账。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

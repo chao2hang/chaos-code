@@ -238,8 +238,8 @@ fn header_drops_choose_hint_before_truncating_path() {
         "path must survive intact and the hint must go, got: {text:?}",
     );
 }
-/// The `+ New Agent` button reads `+ New Agent in Worktree` (and the toggle `Disable Worktree`) when worktree mode is armed in a git repo.
-/// It reads `+ New Agent` / `Worktree` otherwise (off, or armed outside a git repo, where the mode can't take effect).
+/// The `+ 新建会话` button reads `+ 新建会话（工作树）` (and the toggle `禁用工作树`) when worktree mode is armed in a git repo.
+/// It reads `+ 新建会话` / `工作树` otherwise (off, or armed outside a git repo, where the mode can't take effect).
 #[test]
 fn actions_labels_reflect_worktree_mode() {
     let theme = Theme::current();
@@ -250,8 +250,8 @@ fn actions_labels_reflect_worktree_mode() {
     render_actions_only(&mut buf, area, &theme, &mut off, false);
     let text = buf_to_text(&buf);
     assert!(
-        text.contains("+ New Agent ") && !text.contains("in Worktree") && !text.contains("Disable"),
-        "worktree mode off → + New Agent / Worktree, got: {text:?}",
+        text.contains("+ 新建会话") && !text.contains("（工作树）") && !text.contains("禁用"),
+        "worktree mode off → + 新建会话 / 工作树, got: {text:?}",
     );
     let mut armed = DashboardState::new();
     armed.cwd_has_git_ancestor = true;
@@ -260,7 +260,7 @@ fn actions_labels_reflect_worktree_mode() {
     render_actions_only(&mut buf2, area, &theme, &mut armed, false);
     let text2 = buf_to_text(&buf2);
     assert!(
-        text2.contains("+ New Agent in Worktree") && text2.contains("Disable Worktree"),
+        text2.contains("+ 新建会话（工作树）") && text2.contains("禁用工作树"),
         "worktree mode armed in a repo → worktree labels, got: {text2:?}",
     );
     let mut armed_no_git = DashboardState::new();
@@ -270,9 +270,7 @@ fn actions_labels_reflect_worktree_mode() {
     render_actions_only(&mut buf3, area, &theme, &mut armed_no_git, false);
     let text3 = buf_to_text(&buf3);
     assert!(
-        text3.contains("+ New Agent ")
-            && !text3.contains("in Worktree")
-            && !text3.contains("Disable"),
+        text3.contains("+ 新建会话") && !text3.contains("（工作树）") && !text3.contains("禁用"),
         "armed outside a repo → plain labels, got: {text3:?}",
     );
 }
@@ -291,7 +289,7 @@ fn actions_worktree_hint_shows_chord_and_toggles_on_click() {
         .key_for(crate::actions::ActionId::DashboardToggleWorktree)
         .expect("worktree toggle has a dashboard binding")
         .display();
-    let expected = format!("Worktree {key}");
+    let expected = format!("工作树 {key}");
     assert!(text.contains(&expected), "got: {text:?}");
     let hit = state
         .worktree_toggle_hit
@@ -329,7 +327,7 @@ fn actions_row_drops_right_items_when_narrow() {
     let mut buf = Buffer::empty(area);
     render_actions_only(&mut buf, area, &theme, &mut state, true);
     let text = buf_to_text(&buf);
-    assert!(text.contains("+ New Agent"), "got: {text:?}");
+    assert!(text.contains("+ 新建会话"), "got: {text:?}");
     assert!(state.new_agent_button_hit.rect.is_some());
     assert!(state.worktree_toggle_hit.rect.is_none());
     assert!(state.open_session_button_hit.rect.is_none());
@@ -345,10 +343,10 @@ fn actions_row_keeps_worktree_and_drops_open_previous_with_divider() {
     let mut buf = Buffer::empty(area);
     render_actions_only(&mut buf, area, &theme, &mut state, true);
     let text = buf_to_text(&buf);
-    assert!(text.contains("Worktree"), "got: {text:?}");
+    assert!(text.contains("工作树"), "got: {text:?}");
     assert!(
-        !text.contains("Open Previous") && !text.contains('│'),
-        "Open Previous and its divider must both go, got: {text:?}",
+        !text.contains("打开上一个") && !text.contains('│'),
+        "打开上一个 and its divider must both go, got: {text:?}",
     );
     let worktree = state
         .worktree_toggle_hit
@@ -419,12 +417,12 @@ fn actions_row_right_items_follow_strict_priority_at_every_width() {
             state.open_session_button_hit.rect.is_some(),
         )
     };
-    assert_eq!(armed_at(45), (false, false));
-    assert_eq!(armed_at(46), (false, false));
-    assert_eq!(armed_at(47), (false, false));
-    assert_eq!(armed_at(48), (true, false));
-    assert_eq!(armed_at(71), (true, false));
-    assert_eq!(armed_at(72), (true, true));
+    assert_eq!(armed_at(36), (false, false));
+    assert_eq!(armed_at(37), (false, false));
+    assert_eq!(armed_at(38), (false, false));
+    assert_eq!(armed_at(39), (true, false));
+    assert_eq!(armed_at(59), (true, false));
+    assert_eq!(armed_at(60), (true, true));
 }
 /// The header pairs the location label (cwd and git info) on the left with right-aligned, labelled state-count chips.
 /// The glyph carries the state colour and the `{count} {label}` text keeps each chip readable without colour.
@@ -465,7 +463,7 @@ fn render_header_paints_label_and_state_chips() {
         compact(row.trim_end()).ends_with(&compact(&chips)),
         "chips `{chips}` must be right-aligned in the header, got: {row:?}",
     );
-    for word in ["Agents", "New Agent"] {
+    for word in ["Agents", "New Agent", "新建会话"] {
         assert!(
             !content.contains(word),
             "header must not paint `{word}`, got: {content:?}",

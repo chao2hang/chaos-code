@@ -278,7 +278,7 @@ async fn smoke_test_rejects_garbage_and_keeps_previous_good() {
     let err = result.expect_err("garbage artifact must not install");
     let msg = format!("{err:#}");
     assert!(
-        msg.contains("failed to run") || msg.contains("could not start"),
+        msg.contains("无法运行") || msg.contains("无法启动"),
         "smoke failure should be specific, got: {msg}"
     );
 

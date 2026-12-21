@@ -111,7 +111,7 @@ async fn fetch_npm_tag_propagates_npm_failure() {
     let err = fetch_npm_tag_for_test("latest", None).await.unwrap_err();
     let msg = format!("{err:#}");
     assert!(msg.contains("npm view"), "msg: {msg}");
-    assert!(msg.contains("failed"), "msg: {msg}");
+    assert!(msg.contains("失败"), "msg: {msg}");
 }
 
 #[tokio::test]
@@ -136,7 +136,7 @@ async fn fetch_npm_tag_unexpected_json_shape_returns_err() {
 
     let err = fetch_npm_tag_for_test("latest", None).await.unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("unexpected JSON"), "msg: {msg}");
+    assert!(msg.contains("意外的 JSON"), "msg: {msg}");
 }
 
 #[tokio::test]
@@ -147,7 +147,7 @@ async fn fetch_npm_tag_empty_array_returns_err() {
 
     let err = fetch_npm_tag_for_test("latest", None).await.unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("empty"), "msg: {msg}");
+    assert!(msg.contains("空的版本列表"), "msg: {msg}");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -267,7 +267,7 @@ async fn install_npm_returns_err_on_npm_failure() {
 
     let err = install_npm_for_test(Some("0.1.181"), "stable", None).unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("npm install failed"), "msg: {msg}");
+    assert!(msg.contains("npm install 失败"), "msg: {msg}");
 }
 
 #[tokio::test]

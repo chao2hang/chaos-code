@@ -1197,7 +1197,7 @@ fn enter_on_header_still_toggles() {
     let outcome = agent.handle_dock_key(&key(KeyCode::Enter, KeyModifiers::NONE));
     assert!(matches!(outcome, InputOutcome::Changed));
     assert!(!agent.dock_tasks_expanded);
-    assert_eq!(agent.dock_enter_label(), Some("expand"));
+    assert_eq!(agent.dock_enter_label(), Some("展开"));
 }
 
 fn header_row(agent: &AgentView, section: crate::views::dock::Section) -> u16 {

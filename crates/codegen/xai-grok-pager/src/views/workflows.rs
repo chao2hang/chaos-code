@@ -206,60 +206,60 @@ pub fn footer_shortcuts(
         });
         if has_run_list {
             s.push(Shortcut {
-                label: "←/tab runs",
+                label: "←/tab 切换运行",
                 clickable: true,
                 id: shortcut_ids::RUNS,
             });
         }
         if run.is_some_and(WorkflowRunSnapshot::can_pause) {
             s.push(Shortcut {
-                label: "p pause",
+                label: "p 暂停",
                 clickable: true,
                 id: shortcut_ids::PAUSE,
             });
         }
         if run.is_some_and(WorkflowRunSnapshot::can_resume) {
             s.push(Shortcut {
-                label: "r resume",
+                label: "r 继续",
                 clickable: true,
                 id: shortcut_ids::RESUME,
             });
         }
         if run.is_some_and(WorkflowRunSnapshot::can_stop) {
             s.push(Shortcut {
-                label: "x stop",
+                label: "x 停止",
                 clickable: true,
                 id: shortcut_ids::STOP,
             });
         }
         if run.is_some_and(WorkflowRunSnapshot::can_save) {
             s.push(Shortcut {
-                label: "s save",
+                label: "s 保存",
                 clickable: true,
                 id: shortcut_ids::SAVE,
             });
         }
     } else {
         s.push(Shortcut {
-            label: "↑↓ select",
+            label: "↑↓ 选择",
             clickable: false,
             id: 0,
         });
         s.push(Shortcut {
-            label: "enter open",
+            label: "enter 打开",
             clickable: true,
             id: shortcut_ids::OPEN,
         });
         if run.is_some_and(WorkflowRunSnapshot::can_stop) {
             s.push(Shortcut {
-                label: "x stop",
+                label: "x 停止",
                 clickable: true,
                 id: shortcut_ids::STOP,
             });
         }
     }
     s.push(Shortcut {
-        label: "esc close",
+        label: "esc 关闭",
         clickable: false,
         id: 0,
     });
@@ -1155,11 +1155,18 @@ mod tests {
     }
 
     fn buf_text(buf: &Buffer, area: Rect) -> String {
+        use unicode_width::UnicodeWidthStr;
         let mut out = String::new();
         for y in 0..area.height {
-            for x in 0..area.width {
+            // Skip a CJK glyph's filler column, else 「保存」 reads as 「保 存」
+            let mut x = 0;
+            while x < area.width {
                 if let Some(cell) = buf.cell((x, y)) {
-                    out.push_str(cell.symbol());
+                    let s = cell.symbol();
+                    out.push_str(s);
+                    x += (s.width() as u16).max(1);
+                } else {
+                    x += 1;
                 }
             }
             out.push('\n');
@@ -1206,7 +1213,7 @@ mod tests {
         assert!(text.contains("researcher-1"), "{text}");
         assert!(text.contains("grok-4.5"), "{text}");
         assert!(text.contains("1/2 agents"), "{text}");
-        assert!(text.contains("s save"), "{text}");
+        assert!(text.contains("s 保存"), "{text}");
     }
 
     #[test]
@@ -1218,10 +1225,10 @@ mod tests {
                 .map(|shortcut| shortcut.label)
                 .collect::<Vec<_>>()
         };
-        assert!(labels(&run).contains(&"s save"));
+        assert!(labels(&run).contains(&"s 保存"));
 
         run.builtin = true;
-        assert!(!labels(&run).contains(&"s save"));
+        assert!(!labels(&run).contains(&"s 保存"));
     }
 
     #[test]
@@ -1234,10 +1241,10 @@ mod tests {
             .into_iter()
             .map(|shortcut| shortcut.label)
             .collect::<Vec<_>>();
-        assert!(!labels.contains(&"r resume"));
+        assert!(!labels.contains(&"r 继续"));
 
         assert!(
-            labels.contains(&"x stop"),
+            labels.contains(&"x 停止"),
             "budget_limited is non-terminal and must keep stop"
         );
 
@@ -1295,8 +1302,8 @@ mod tests {
             .into_iter()
             .map(|shortcut| shortcut.label)
             .collect::<Vec<_>>();
-        assert!(labels.contains(&"r resume"));
-        assert!(!labels.contains(&"x stop"));
+        assert!(labels.contains(&"r 继续"));
+        assert!(!labels.contains(&"x 停止"));
     }
 
     #[test]
@@ -1346,7 +1353,7 @@ mod tests {
         );
         assert!(!text.contains("128"), "budget cap is not shown: {text}");
         assert!(!text.contains(" · out "), "{text}");
-        assert!(text.contains("enter open"), "{text}");
+        assert!(text.contains("enter 打开"), "{text}");
     }
 
     #[test]

@@ -207,7 +207,7 @@ async fn fetch_npm_tag(tag: &str, npm_registry: Option<&str>) -> Result<String> 
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        anyhow::bail!("npm view @{} failed: {}", tag, stderr.trim());
+        anyhow::bail!("npm view @{} 失败：{}", tag, stderr.trim());
     }
 
     let stdout = String::from_utf8(output.stdout)?;
@@ -218,8 +218,8 @@ async fn fetch_npm_tag(tag: &str, npm_registry: Option<&str>) -> Result<String> 
             .iter()
             .rev()
             .find_map(|entry| entry.as_str().map(|item| item.to_string()))
-            .ok_or_else(|| anyhow::anyhow!("npm view @{} returned empty version list", tag)),
-        _ => anyhow::bail!("npm view @{} returned unexpected JSON", tag),
+            .ok_or_else(|| anyhow::anyhow!("npm view @{} 返回了空的版本列表", tag)),
+        _ => anyhow::bail!("npm view @{} 返回了意外的 JSON", tag),
     }
 }
 
@@ -432,11 +432,7 @@ async fn fetch_gcs_channel_pointer(channel: &str, base_url: &str) -> Result<Stri
                     continue;
                 }
                 if semver::Version::parse(&version).is_err() {
-                    anyhow::bail!(
-                        "invalid semver in {} channel pointer: '{}'",
-                        channel,
-                        version
-                    );
+                    anyhow::bail!("{} 通道指针中的 semver 无效：'{}'", channel, version);
                 }
                 return Ok(version);
             }

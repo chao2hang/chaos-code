@@ -295,10 +295,7 @@ fn handle_list_input(ev: &Event, st: &mut TutorialState) -> TutorialOutcome {
 
 /// Intro copy shown above the topic list.
 /// It doesn't promise how long the tour takes, just what it is and how to leave.
-const INTRO_LINES: [&str; 2] = [
-    "Quick tips to get the most out of Chaos.",
-    "Pick a topic. Esc when you're done.",
-];
+const INTRO_LINES: [&str; 2] = ["用好 Chaos 的快速贴士。", "选一个主题，看完按 Esc 退出。"];
 
 /// Topic page body: the embedded markdown minus its leading `# ` heading.
 /// The modal window chrome already shows the title, so rendering the H1 would double it.
@@ -319,12 +316,12 @@ pub fn render_tutorial(buf: &mut Buffer, area: Rect, st: &mut TutorialState, com
                 return;
             };
             let next_hint = match TUTORIAL_TOPICS.get(index + 1) {
-                Some(next) => format!("\u{2192} next: {}", next.title),
-                None => "\u{2192} done".to_owned(),
+                Some(next) => format!("\u{2192} 下一页：{}", next.title),
+                None => "\u{2192} 已看完".to_owned(),
             };
             let mut shortcuts = vec![
                 Shortcut {
-                    label: "\u{2191}/\u{2193} scroll",
+                    label: "\u{2191}/\u{2193} 滚动",
                     clickable: false,
                     id: 0,
                 },
@@ -336,13 +333,13 @@ pub fn render_tutorial(buf: &mut Buffer, area: Rect, st: &mut TutorialState, com
             ];
             if topic.go_deeper.is_some() {
                 shortcuts.push(Shortcut {
-                    label: "d go deeper",
+                    label: "d 深入阅读",
                     clickable: false,
                     id: 0,
                 });
             }
             shortcuts.push(Shortcut {
-                label: "Esc list",
+                label: "Esc 返回列表",
                 clickable: false,
                 id: 0,
             });
@@ -384,7 +381,7 @@ pub fn render_tutorial(buf: &mut Buffer, area: Rect, st: &mut TutorialState, com
 }
 
 fn render_list(buf: &mut Buffer, area: Rect, st: &mut TutorialState, compact: bool, theme: &Theme) {
-    let progress = format!("{}/{} explored", st.viewed.len(), TUTORIAL_TOPICS.len());
+    let progress = format!("已浏览 {}/{}", st.viewed.len(), TUTORIAL_TOPICS.len());
     let shortcuts = [
         Shortcut {
             label: &progress,
@@ -392,23 +389,23 @@ fn render_list(buf: &mut Buffer, area: Rect, st: &mut TutorialState, compact: bo
             id: 0,
         },
         Shortcut {
-            label: "\u{2191}/\u{2193} navigate",
+            label: "\u{2191}/\u{2193} 导航",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "Enter open",
+            label: "Enter 打开",
             clickable: false,
             id: 0,
         },
         Shortcut {
-            label: "Esc done",
+            label: "Esc 完成",
             clickable: false,
             id: 0,
         },
     ];
     let modal_config = ModalWindowConfig {
-        title: "Welcome to Chaos",
+        title: "欢迎使用 Chaos",
         tabs: None,
         shortcuts: &shortcuts,
         sizing: ModalSizing {

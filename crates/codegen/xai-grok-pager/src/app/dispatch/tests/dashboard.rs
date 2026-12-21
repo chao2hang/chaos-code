@@ -4894,7 +4894,7 @@ fn dashboard_overlay_mouse_exit_and_cycle_disarm_pending_stop() {
         app.pending_action = Some(PendingAction::new(
             Action::DashboardOverlayStop,
             crate::key!('x', CONTROL),
-            "close this session",
+            "关闭此会话",
         ));
     };
     let mut app = test_app_with_agent();

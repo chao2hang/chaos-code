@@ -41,7 +41,7 @@ fn wait_setting(harness: &mut PtyHarness, enabled: bool) {
 fn open_dashboard(harness: &mut PtyHarness) {
     harness.inject_keys(CTRL_BACKSLASH).expect("open dashboard");
     harness
-        .wait_for_text("+ New Agent", TIMEOUT)
+        .wait_for_text("+ 新建会话", TIMEOUT)
         .expect("dashboard shown");
     harness
         .wait_until("session loaded before navigation", RESUME_TIMEOUT, |h| {
@@ -54,7 +54,7 @@ fn open_dashboard(harness: &mut PtyHarness) {
 
     harness.inject_keys(keys::DOWN).expect("select section");
     harness
-        .wait_for_text("Enter:collapse", TIMEOUT)
+        .wait_for_text("Enter:折叠", TIMEOUT)
         .expect("section selected");
     harness.inject_keys(keys::DOWN).expect("select session");
     harness
@@ -145,7 +145,7 @@ async fn verify_preview_preference(workspace: &str) {
         .inject_keys(keys::ENTER)
         .expect("open selected session");
     harness
-        .wait_for_text_absent("+ New Agent", TIMEOUT)
+        .wait_for_text_absent("+ 新建会话", TIMEOUT)
         .expect("session opened");
 
     open_settings(&mut harness);
@@ -212,7 +212,7 @@ async fn verify_preview_preference(workspace: &str) {
         .inject_keys(keys::ENTER)
         .expect("open session with preview enabled");
     harness
-        .wait_for_text_absent("+ New Agent", TIMEOUT)
+        .wait_for_text_absent("+ 新建会话", TIMEOUT)
         .expect("session opened");
     harness.quit().expect("stop second pager");
 }

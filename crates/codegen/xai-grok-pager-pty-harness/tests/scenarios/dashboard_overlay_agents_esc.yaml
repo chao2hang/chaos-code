@@ -30,13 +30,13 @@ steps:
   - action: keys
     keys: "<Enter>"
   - action: wait_for_text
-    text: "+ New Agent"
+    text: "+ 新建会话"
     timeout_ms: 20000
   - action: screenshot
     name: dashboard-list
     note: Dashboard list after /dashboard, before Right-arrow attach.
   # Down clamps at the last focusable. Three Downs land on the session row
-  # whether the cursor started on [+ New Agent] or on a previously selected row.
+  # whether the cursor started on [+ 新建会话] or on a previously selected row.
   - action: keys
     keys: "<Down><Down><Down>"
   - action: wait
@@ -47,7 +47,7 @@ steps:
     text: GBT6092_OVERLAY_PEEK
     timeout_ms: 15000
   - action: assert_not_contains
-    text: "+ New Agent"
+    text: "+ 新建会话"
   - action: screenshot
     name: overlay-attached
     note: Session overlay after Right-arrow peek/attach from the dashboard.
@@ -75,7 +75,7 @@ steps:
   - action: assert_contains
     text: GBT6092_OVERLAY_PEEK
   - action: assert_not_contains
-    text: "+ New Agent"
+    text: "+ 新建会话"
   - action: screenshot
     name: agents-modal-closed-still-overlay
     note: Esc closed /agents and stayed in the conversation (did not return to the dashboard).
@@ -83,7 +83,7 @@ steps:
   - action: keys
     keys: "<Esc>"
   - action: wait_for_text
-    text: "+ New Agent"
+    text: "+ 新建会话"
     timeout_ms: 10000
   - action: assert_not_contains
     text: panicked

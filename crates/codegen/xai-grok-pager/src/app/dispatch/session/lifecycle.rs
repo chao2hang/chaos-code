@@ -2011,11 +2011,11 @@ pub(in crate::app::dispatch) fn handle_switch_model_complete(
                 let text = match context_window_selection {
                     Some(selection) => {
                         format!(
-                            "Couldn't set context window to {}: {msg}",
+                            "无法将上下文窗口设为 {}：{msg}",
                             format_window(selection.get())
                         )
                     }
-                    None => format!("Couldn't switch model: {msg}"),
+                    None => format!("无法切换模型：{msg}"),
                 };
                 agent.scrollback.push_block(RenderBlock::system(text));
                 vec![]

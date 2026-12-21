@@ -38,7 +38,7 @@ struct ClearTarget {
 
 fn workspace_target(storage: &MemoryStorage) -> ClearTarget {
     ClearTarget {
-        label: "workspace memory",
+        label: "工作区记忆",
         path: storage.workspace_dir().to_path_buf(),
         clear: |s| s.clear_workspace(),
     }
@@ -47,9 +47,9 @@ fn workspace_target(storage: &MemoryStorage) -> ClearTarget {
 fn global_target(storage: &MemoryStorage) -> ClearTarget {
     ClearTarget {
         label: if storage.mode().is_v2() {
-            "global memory"
+            "全局记忆（v2 目录）"
         } else {
-            "global MEMORY.md"
+            "全局记忆（MEMORY.md）"
         },
         path: if storage.mode().is_v2() {
             storage.global_dir().to_path_buf()
@@ -85,23 +85,23 @@ fn run_clear(storage: &MemoryStorage, targets: &[ClearTarget], skip_confirm: boo
     let existing: Vec<_> = targets.iter().filter(|t| t.path.exists()).collect();
 
     if existing.is_empty() {
-        println!("Nothing to clear: no memory files found.");
+        println!("没有可清除的：未找到记忆文件。");
         return Ok(());
     }
 
-    println!("The following will be deleted:");
+    println!("将删除以下内容：");
     for t in &existing {
         println!("  {}: {}", t.label, t.path.display());
     }
 
     if !skip_confirm {
-        print!("\nAre you sure? [y/N] ");
+        print!("\n确认删除？[y/N] ");
         std::io::stdout().flush()?;
 
         let mut input = String::new();
         std::io::stdin().read_line(&mut input)?;
         if !matches!(input.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
-            println!("Cancelled.");
+            println!("已取消。");
             return Ok(());
         }
     }
@@ -112,7 +112,7 @@ fn run_clear(storage: &MemoryStorage, targets: &[ClearTarget], skip_confirm: boo
         match (t.clear)(storage) {
             Ok(true) => {
                 cleared = true;
-                println!("  Cleared: {}", t.label);
+                println!("  已清除：{}", t.label);
             }
             Ok(false) => {} // nothing to clear for this scope
             Err(e) => {
@@ -122,14 +122,14 @@ fn run_clear(storage: &MemoryStorage, targets: &[ClearTarget], skip_confirm: boo
     }
 
     if cleared && errors.is_empty() {
-        println!("Memory cleared.");
+        println!("记忆已清除。");
     } else if cleared {
-        println!("Memory partially cleared. Errors:");
+        println!("记忆部分清除。错误：");
         for e in &errors {
             eprintln!("  {e}");
         }
     } else if !errors.is_empty() {
-        eprintln!("Failed to clear memory:");
+        eprintln!("清除记忆失败：");
         for e in &errors {
             eprintln!("  {e}");
         }

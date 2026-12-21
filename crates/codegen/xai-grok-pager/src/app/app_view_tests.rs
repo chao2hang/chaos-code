@@ -7781,7 +7781,7 @@ fn v2_overlay_ctrl_x_confirms_local_close_for_unbound_working_agent() {
         app.pending_action
             .as_ref()
             .and_then(|pending| pending.label),
-        Some("close this session")
+        Some("关闭此会话")
     );
     let second = app.handle_input(&key_event(KeyCode::Char('x'), KeyModifiers::CONTROL));
     let InputOutcome::Action(action @ Action::DashboardOverlayStop) = second else {
@@ -7804,7 +7804,7 @@ fn overlay_ctrl_x_idle_agent_arms_close_confirm() {
         matches!(pending.action, Action::DashboardOverlayStop),
         "pending action must be the overlay stop",
     );
-    assert_eq!(pending.label, Some("close this session"));
+    assert_eq!(pending.label, Some("关闭此会话"));
     assert!(
         !pending.expired(),
         "the confirm window must still be live right after arming",
@@ -7824,7 +7824,7 @@ fn workspace_overlay_ctrl_x_uses_archive_confirmation_copy() {
     assert!(matches!(outcome, InputOutcome::Changed));
     let pending = app.pending_action.as_ref().expect("confirm must be armed");
     assert!(matches!(pending.action, Action::DashboardOverlayStop));
-    assert_eq!(pending.label, Some("archive this session"));
+    assert_eq!(pending.label, Some("归档此会话"));
 }
 #[test]
 fn overlay_ctrl_x_second_press_fires_overlay_stop() {

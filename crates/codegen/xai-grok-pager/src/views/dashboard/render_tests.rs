@@ -249,7 +249,7 @@ fn workspace_dashboard_renders_snapshot_member_with_archive_control() {
         !state.row_delete_rects.is_empty(),
         "workspace-only rows must expose v2's history-preserving archive action"
     );
-    assert!(content.contains("archive"), "{content}");
+    assert!(content.contains("归档"), "{content}");
 }
 
 /// The peek box replaces the dispatch box, so a toast raised by a row action must paint on the peek box instead.
@@ -405,7 +405,7 @@ fn open_previous_actions_button_is_v2_only_and_follows_new_agent() {
 
     let (v2, mut v2_state) = render(true, 100);
     assert!(
-        v2.contains("Open Previous /resume"),
+        v2.contains("打开上一个 /resume"),
         "the button names the slash command that opens the picker, got: {v2:?}"
     );
     let open = v2_state
@@ -474,7 +474,7 @@ fn open_previous_actions_button_is_v2_only_and_follows_new_agent() {
     assert!(!v2_state.open_session_button_focused());
 
     let (v1, mut v1_state) = render(false, 100);
-    assert!(!v1.contains("Open Previous"));
+    assert!(!v1.contains("打开上一个"));
     assert!(v1_state.open_session_button_hit.rect.is_none());
     v1_state.list_focused = true;
     assert!(matches!(
@@ -1426,14 +1426,14 @@ fn render_footer_surfaces_shortcuts_link() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("shortcuts"),
-        "footer must mention `shortcuts` (the help chip), got: {content:?}",
+        content.contains("快捷键"),
+        "footer must mention `快捷键` (the help chip), got: {content:?}",
     );
     let primary = registry
         .find(crate::actions::ActionId::DashboardShortcutsHelp)
         .map(|d| d.default_key.display())
         .unwrap_or_else(|| "Ctrl+.".into());
-    let expected = format!("{primary}:shortcuts");
+    let expected = format!("{primary}:快捷键");
     assert!(
         content.contains(&expected),
         "footer must include `{expected}` chip (registry primary), got: {content:?}",
@@ -2084,7 +2084,7 @@ fn render_dispatch_placeholder_paints_only_when_unfocused() {
     let _ = render_dispatch(&mut buf, Rect::new(0, 0, 80, 3), &theme, &mut state, None);
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("Dispatch a new agent"),
+        content.contains("派发新会话"),
         "unfocused placeholder missing, got: {content:?}",
     );
 }
@@ -2099,7 +2099,7 @@ fn render_dispatch_placeholder_hidden_when_focused() {
     let cursor = render_dispatch(&mut buf, Rect::new(0, 0, 80, 3), &theme, &mut state, None);
     let content = buf_to_text(&buf);
     assert!(
-        !content.contains("Dispatch a new agent"),
+        !content.contains("派发新会话"),
         "focused input must not paint the placeholder, got: {content:?}",
     );
     // The `❯` prefix and the caret position survive.
@@ -2126,7 +2126,7 @@ fn render_dispatch_placeholder_stays_new_session_when_row_selected() {
     let _ = render_dispatch(&mut buf, Rect::new(0, 0, 80, 3), &theme, &mut state, None);
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("Dispatch a new agent"),
+        content.contains("派发新会话"),
         "placeholder must stay new-session even with a row selected, got: {content:?}",
     );
     assert!(
@@ -2165,7 +2165,7 @@ fn render_dispatch_paints_feedback_badge_on_top_border() {
     // Placeholder remains the plain new-session text (the error is NOT shown inline anymore)
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("Dispatch a new agent"),
+        content.contains("派发新会话"),
         "placeholder must remain the new-session text, got: {content:?}",
     );
 }
@@ -3500,7 +3500,7 @@ fn render_footer_uses_shared_shortcuts_bar_styling() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":create") || content.contains(":attach"),
+        content.contains(":新建") || content.contains(":attach"),
         "footer must use `Key:label` chip format, got: {content:?}",
     );
     assert!(
@@ -3536,10 +3536,10 @@ fn render_footer_names_enter_action_for_each_actions_item() {
     };
     for list_focused in [true, false] {
         for (focus, armed, label) in [
-            (ActionsFocus::NewAgent, false, ":create"),
-            (ActionsFocus::OpenPrevious, false, ":open previous"),
-            (ActionsFocus::Worktree, false, ":enable worktree"),
-            (ActionsFocus::Worktree, true, ":disable worktree"),
+            (ActionsFocus::NewAgent, false, ":新建"),
+            (ActionsFocus::OpenPrevious, false, ":打开上一个"),
+            (ActionsFocus::Worktree, false, ":启用工作树"),
+            (ActionsFocus::Worktree, true, ":禁用工作树"),
         ] {
             let content = footer(focus, armed, list_focused);
             assert!(
@@ -3555,7 +3555,7 @@ fn render_footer_names_enter_action_for_each_actions_item() {
             // With a right-hand item focused, the input-pane footer must not fall back to the `+ New Agent` wording
             if !list_focused && focus != ActionsFocus::NewAgent {
                 assert!(
-                    !content.contains(":create"),
+                    !content.contains(":新建"),
                     "{focus:?} from the input pane: `:create` would promise an action Enter does not perform, got: {content:?}"
                 );
             }
@@ -3591,18 +3591,18 @@ fn render_footer_says_send_not_create_when_new_agent_holds_a_draft() {
     for list_focused in [true, false] {
         let content = footer(ActionsFocus::NewAgent, list_focused);
         assert!(
-            content.contains("Enter:send") && !content.contains(":create"),
+            content.contains("Enter:发送") && !content.contains(":新建"),
             "list_focused={list_focused}: a draft on + New Agent sends, got: {content:?}"
         );
         assert!(
-            content.contains("send+open"),
+            content.contains("发送并打开"),
             "list_focused={list_focused}: Ctrl+S send+open is offered alongside send, got: {content:?}"
         );
         let content = footer(ActionsFocus::Worktree, list_focused);
         let expected = if list_focused {
-            ":enable worktree"
+            ":启用工作树"
         } else {
-            ":send"
+            ":发送"
         };
         assert!(
             content.contains(expected),
@@ -3636,9 +3636,9 @@ fn workspace_footer_uses_selected_stop_action_for_ctrl_x_copy() {
     };
 
     for (action, label) in [
-        (DashboardStopAction::Stop, ":stop"),
-        (DashboardStopAction::Archive, ":archive"),
-        (DashboardStopAction::Close, ":close"),
+        (DashboardStopAction::Stop, ":停止"),
+        (DashboardStopAction::Archive, ":归档"),
+        (DashboardStopAction::Close, ":关闭"),
     ] {
         let content = render(action);
         assert!(
@@ -3673,8 +3673,8 @@ fn workspace_close_confirmation_uses_close_copy() {
     );
 
     let content = buf_to_text(&buf);
-    assert!(content.contains(":confirm close"), "{content:?}");
-    assert!(!content.contains("archive"), "{content:?}");
+    assert!(content.contains(":确认关闭"), "{content:?}");
+    assert!(!content.contains("归档"), "{content:?}");
 }
 
 /// Fresh `DashboardState` defaults to button-focused with an empty prompt.
@@ -3697,7 +3697,7 @@ fn render_footer_default_compact_hints() {
         None,
     );
     let content = buf_to_text(&buf);
-    for chip in [":create", ":shortcuts"] {
+    for chip in [":新建", ":快捷键"] {
         assert!(
             content.contains(chip),
             "footer must contain `{chip}` chip, got: {content:?}",
@@ -3705,12 +3705,12 @@ fn render_footer_default_compact_hints() {
     }
     // The nav chip is dropped from the bottom bar to save space.
     assert!(
-        !content.contains(":nav"),
+        !content.contains(":导航"),
         "footer must NOT include the ↑/↓ nav chip, got: {content:?}",
     );
     // Empty prompt: no send / send+open chip (`:send` is a prefix of `:send+open`, so one check covers both)
     assert!(
-        !content.contains(":send"),
+        !content.contains(":发送"),
         "empty-prompt footer must NOT include send / send+open chips, \
          got: {content:?}",
     );
@@ -3769,11 +3769,11 @@ fn render_footer_list_focused_vim_on_omits_nav() {
     // Reset before asserting so a failure doesn't leak vim state into the next test sharing this thread's cache
     crate::appearance::cache::set_vim_mode(false);
     assert!(
-        !content.contains(":nav") && !content.contains("j/k"),
+        !content.contains(":导航") && !content.contains("j/k"),
         "list-focused footer must omit the nav chip, got: {content:?}",
     );
     assert!(
-        content.contains(":open"),
+        content.contains(":打开"),
         "list-focused footer keeps the open chip, got: {content:?}",
     );
 }
@@ -3800,7 +3800,7 @@ fn render_footer_list_focused_vim_off_omits_nav() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        !content.contains(":nav") && !content.contains('\u{2191}'),
+        !content.contains(":导航") && !content.contains('\u{2191}'),
         "list-focused footer must omit the nav chip, got: {content:?}",
     );
 }
@@ -3823,16 +3823,16 @@ fn render_footer_peek_mode_shows_peek_hints() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":open") && content.contains(":New Agent"),
+        content.contains(":打开") && content.contains(":新建会话"),
         "peek-mode footer must include open + New Agent (unselect) hints, got: {content:?}",
     );
     assert!(
-        content.contains(":delete"),
+        content.contains(":删除"),
         "peek-mode footer must keep the Ctrl+x delete chip, got: {content:?}",
     );
     // The nav chip is dropped to save bottom-bar space.
     assert!(
-        !content.contains(":nav"),
+        !content.contains(":导航"),
         "peek-mode footer must NOT show the nav chip, got: {content:?}",
     );
     assert!(
@@ -3876,7 +3876,7 @@ fn render_footer_peek_with_reply_text_shows_send() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":send"),
+        content.contains(":发送"),
         "peek footer with a typed reply must show `send`, got: {content:?}",
     );
 }
@@ -3917,15 +3917,15 @@ fn render_footer_vim_unfocused_peek_enter_shows_input() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":input"),
+        content.contains(":输入"),
         "vim unfocused peek must label Enter as input, got: {content:?}",
     );
     assert!(
-        content.contains(":open"),
+        content.contains(":打开"),
         "vim unfocused peek must surface Right:open for attach, got: {content:?}",
     );
     assert!(
-        content.contains(":back"),
+        content.contains(":返回"),
         "non-empty draft must label Esc as back, got: {content:?}",
     );
     crate::appearance::cache::set_vim_mode(false);
@@ -3967,12 +3967,12 @@ fn render_footer_peek_unfocused_with_draft_esc_is_back() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":back"),
+        content.contains(":返回"),
         "unfocused peek with draft must show Esc:back, got: {content:?}",
     );
     assert!(
-        !content.contains("New Agent"),
-        "must not label Esc as New Agent while a draft remains, got: {content:?}",
+        !content.contains("新建会话"),
+        "must not label Esc as 新建会话 while a draft remains, got: {content:?}",
     );
 }
 
@@ -4023,41 +4023,41 @@ fn render_footer_peek_question_focus_flips_answer_vs_open() {
     // Focused with an option selected: the answer surface (and Tab `list`)
     let answering = render(&make_state(true, Some(0)));
     assert!(
-        answering.contains(":answer"),
+        answering.contains(":回答"),
         "focused + selected footer must show `answer`, got: {answering:?}",
     );
     assert!(
-        answering.contains(":list"),
+        answering.contains(":列表"),
         "answer footer must surface the Tab `list` hint, got: {answering:?}",
     );
 
     // Focused with nothing selected: the navigation surface, open and `1-9 select`
     let picking = render(&make_state(true, None));
     assert!(
-        picking.contains(":open"),
+        picking.contains(":打开"),
         "focused + no selection footer must show `open`, got: {picking:?}",
     );
     assert!(
-        picking.contains(":select"),
+        picking.contains(":选择"),
         "focused + no selection footer must surface the `1-9 select` hint, got: {picking:?}",
     );
     assert!(
-        !picking.contains(":answer"),
+        !picking.contains(":回答"),
         "no-selection footer must NOT show `answer`, got: {picking:?}",
     );
 
     // Unfocused: Enter opens; 1-9 select still shown (digits work)
     let unfocused = render(&make_state(false, None));
     assert!(
-        unfocused.contains(":open"),
+        unfocused.contains(":打开"),
         "unfocused question footer must show `open`, got: {unfocused:?}",
     );
     assert!(
-        unfocused.contains(":select"),
+        unfocused.contains(":选择"),
         "unfocused question footer must keep 1-9 select, got: {unfocused:?}",
     );
     assert!(
-        !unfocused.contains(":answer"),
+        !unfocused.contains(":回答"),
         "unfocused question footer must NOT show `answer`, got: {unfocused:?}",
     );
 
@@ -4087,11 +4087,11 @@ fn render_footer_peek_question_focus_flips_answer_vs_open() {
     });
     let vim_unfocused = render(&vim_q);
     assert!(
-        vim_unfocused.contains(":input"),
+        vim_unfocused.contains(":输入"),
         "vim unfocused question must label Enter as input, got: {vim_unfocused:?}",
     );
     assert!(
-        vim_unfocused.contains(":select"),
+        vim_unfocused.contains(":选择"),
         "vim unfocused question must keep 1-9 select, got: {vim_unfocused:?}",
     );
     crate::appearance::cache::set_vim_mode(false);
@@ -4119,16 +4119,16 @@ fn render_footer_row_selected_empty_prompt_shows_enter_open() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":open"),
+        content.contains(":打开"),
         "row-selected + empty prompt footer must hint `Enter:open`, got: {content:?}",
     );
     assert!(
-        !content.contains(":send"),
+        !content.contains(":发送"),
         "empty-prompt footer must NOT include `:send` chip, got: {content:?}",
     );
     // This mirrors the `+ New Agent` button's empty-prompt chip: Tab hands focus to the list
     assert!(
-        content.contains(":list"),
+        content.contains(":列表"),
         "row-selected + empty prompt footer must hint `Tab:list`, got: {content:?}",
     );
 }
@@ -4154,11 +4154,11 @@ fn render_footer_inactive_row_shows_delete() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":delete"),
+        content.contains(":删除"),
         "list-focused idle-row footer must show the delete chip, got: {content:?}",
     );
     assert!(
-        content.contains(":open"),
+        content.contains(":打开"),
         "list-focused idle-row footer must show the open chip, got: {content:?}",
     );
 
@@ -4175,7 +4175,7 @@ fn render_footer_inactive_row_shows_delete() {
         None,
     );
     let content2 = buf_to_text(&buf2);
-    assert!(content2.contains(":delete"), "{content2:?}");
+    assert!(content2.contains(":删除"), "{content2:?}");
 
     state.list_focused = false;
     let mut buf3 = Buffer::empty(Rect::new(0, 0, 200, 1));
@@ -4190,7 +4190,7 @@ fn render_footer_inactive_row_shows_delete() {
         None,
     );
     let content3 = buf_to_text(&buf3);
-    assert!(content3.contains(":delete"), "{content3:?}");
+    assert!(content3.contains(":删除"), "{content3:?}");
 }
 
 #[test]
@@ -4214,7 +4214,7 @@ fn render_footer_stop_label_follows_state() {
     );
     let working = buf_to_text(&buf);
     assert!(
-        working.contains(":stop") && !working.contains(":close"),
+        working.contains(":停止") && !working.contains(":关闭"),
         "Working agent footer must label Ctrl+x as `stop`, got: {working:?}",
     );
 
@@ -4232,7 +4232,7 @@ fn render_footer_stop_label_follows_state() {
     );
     let needs_input = buf_to_text(&buf_ni);
     assert!(
-        needs_input.contains(":stop") && !needs_input.contains(":close"),
+        needs_input.contains(":停止") && !needs_input.contains(":关闭"),
         "NeedsInput agent footer must label Ctrl+x as `stop`, got: {needs_input:?}",
     );
 
@@ -4250,7 +4250,7 @@ fn render_footer_stop_label_follows_state() {
     );
     let idle = buf_to_text(&buf2);
     assert!(
-        idle.contains(":delete") && !idle.contains(":stop"),
+        idle.contains(":删除") && !idle.contains(":停止"),
         "Idle agent footer must label Ctrl+x as `delete`, got: {idle:?}",
     );
 }
@@ -4278,15 +4278,15 @@ fn render_footer_section_selected_shows_toggle_no_stop() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":collapse"),
+        content.contains(":折叠"),
         "expanded section footer must hint Enter:collapse, got: {content:?}",
     );
     assert!(
-        content.contains("New Agent"),
-        "section footer must hint Esc:New Agent, got: {content:?}",
+        content.contains("新建会话"),
+        "section footer must hint Esc:新建会话, got: {content:?}",
     );
     assert!(
-        !content.contains(":stop") && !content.contains(":close"),
+        !content.contains(":停止") && !content.contains(":关闭"),
         "section footer must NOT show the stop chip, got: {content:?}",
     );
 
@@ -4305,7 +4305,7 @@ fn render_footer_section_selected_shows_toggle_no_stop() {
     );
     let content2 = buf_to_text(&buf2);
     assert!(
-        content2.contains(":expand"),
+        content2.contains(":展开"),
         "collapsed section footer must hint Enter:expand, got: {content2:?}",
     );
 }
@@ -4332,19 +4332,19 @@ fn render_footer_list_focused_section_shows_toggle() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":collapse"),
+        content.contains(":折叠"),
         "list-focused section footer must hint Enter:collapse, got: {content:?}",
     );
     assert!(
-        content.contains(":input"),
+        content.contains(":输入"),
         "list-focused section footer must hint Tab:input, got: {content:?}",
     );
     assert!(
-        !content.contains(":open") && !content.contains(":stop") && !content.contains(":close"),
+        !content.contains(":打开") && !content.contains(":停止") && !content.contains(":关闭"),
         "list-focused section footer must NOT show open/stop chips, got: {content:?}",
     );
     assert!(
-        content.contains(":shortcuts"),
+        content.contains(":快捷键"),
         "list-focused section footer keeps the shortcuts chip, got: {content:?}",
     );
 }
@@ -4372,19 +4372,19 @@ fn render_footer_section_selected_with_prompt_shows_dispatch_chips() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":send") && content.contains(":send+open"),
+        content.contains(":发送") && content.contains(":发送并打开"),
         "section + typed prompt footer must hint send / send+open, got: {content:?}",
     );
     assert!(
-        content.contains(":mode"),
+        content.contains(":模式"),
         "section + typed prompt footer must hint Shift+Tab:mode, got: {content:?}",
     );
     assert!(
-        !content.contains(":collapse") && !content.contains(":expand"),
+        !content.contains(":折叠") && !content.contains(":展开"),
         "section + typed prompt footer must NOT show the toggle chip, got: {content:?}",
     );
     assert!(
-        !content.contains(":stop") && !content.contains(":close"),
+        !content.contains(":停止") && !content.contains(":关闭"),
         "section footer never shows the stop chip, got: {content:?}",
     );
 }
@@ -4412,15 +4412,15 @@ fn render_footer_rename_shows_save_and_cancel() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains(":save"),
+        content.contains(":保存"),
         "rename footer must hint Enter:save, got: {content:?}",
     );
     assert!(
-        content.contains(":cancel"),
+        content.contains(":取消"),
         "rename footer must hint Esc:cancel, got: {content:?}",
     );
     assert!(
-        !content.contains(":stop") && !content.contains(":close") && !content.contains(":open"),
+        !content.contains(":停止") && !content.contains(":关闭") && !content.contains(":打开"),
         "rename footer must hide the normal nav/stop chips, got: {content:?}",
     );
 }
@@ -4446,7 +4446,7 @@ fn render_footer_row_selected_with_prompt_shows_send_and_send_open() {
         None,
     );
     let content = buf_to_text(&buf);
-    for chip in [":send", ":send+open"] {
+    for chip in [":发送", ":发送并打开"] {
         assert!(
             content.contains(chip),
             "row-selected + non-empty footer must contain `{chip}`, got: {content:?}",
@@ -4481,7 +4481,7 @@ fn render_footer_button_focused_with_prompt_shows_send_and_send_open_no_stop() {
         None,
     );
     let content = buf_to_text(&buf);
-    for chip in [":send", ":send+open"] {
+    for chip in [":发送", ":发送并打开"] {
         assert!(
             content.contains(chip),
             "button-focused + non-empty footer must contain `{chip}`, \
@@ -4489,11 +4489,11 @@ fn render_footer_button_focused_with_prompt_shows_send_and_send_open_no_stop() {
         );
     }
     assert!(
-        content.contains("Enter:send"),
+        content.contains("Enter:发送"),
         "default compose: bare Enter is send, got: {content:?}",
     );
     assert!(
-        !content.contains(":stop") && !content.contains(":close"),
+        !content.contains(":停止") && !content.contains(":关闭"),
         "button-focused footer must NOT show the stop chip (no row to close), \
          got: {content:?}",
     );
@@ -4520,16 +4520,16 @@ fn render_footer_multiline_mode_send_uses_shift_or_alt_enter() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("Shift+Enter:send") || content.contains("Alt+Enter:send"),
+        content.contains("Shift+Enter:发送") || content.contains("Alt+Enter:发送"),
         "multiline footer must advertise Shift/Alt+Enter as send, got: {content:?}",
     );
-    // Bare Enter:send would appear as "  Enter:send" (footer pad); the modified chords contain the substring "Enter:send" so avoid that
+    // Bare Enter:send would appear as "  Enter:发送" (footer pad); the modified chords contain the substring "Enter:发送" so avoid that
     assert!(
-        !content.contains("  Enter:send"),
+        !content.contains("  Enter:发送"),
         "multiline footer must not claim bare Enter:send, got: {content:?}",
     );
     assert!(
-        content.contains(":send+open"),
+        content.contains(":发送并打开"),
         "Ctrl+S send+open must remain, got: {content:?}",
     );
 }
@@ -4556,12 +4556,12 @@ fn render_footer_multiline_empty_create_uses_shift_or_alt_enter() {
     );
     let content = buf_to_text(&buf);
     assert!(
-        content.contains("Shift+Enter:create") || content.contains("Alt+Enter:create"),
+        content.contains("Shift+Enter:新建") || content.contains("Alt+Enter:新建"),
         "multiline empty footer must advertise Shift/Alt+Enter as create, got: {content:?}",
     );
     assert!(
-        !content.contains("  Enter:create"),
-        "multiline empty footer must not claim bare Enter:create, got: {content:?}",
+        !content.contains("  Enter:新建"),
+        "multiline empty footer must not claim bare Enter:新建, got: {content:?}",
     );
 }
 
@@ -4589,7 +4589,7 @@ fn render_footer_delete_confirm_uses_pending_hint() {
         "stop-confirm footer must say `再按一次`, got: {content:?}",
     );
     assert!(
-        content.to_lowercase().contains("delete this session"),
+        content.contains("删除此会话"),
         "delete-confirm footer must name the action, got: {content:?}",
     );
 }
@@ -4625,7 +4625,7 @@ fn render_footer_expired_delete_confirm_shows_regular_hints() {
         "expired stop-confirm must not paint the pending hint, got: {content:?}",
     );
     assert!(
-        content.contains(":open"),
+        content.contains(":打开"),
         "expired stop-confirm must fall back to the regular hints, got: {content:?}",
     );
 }

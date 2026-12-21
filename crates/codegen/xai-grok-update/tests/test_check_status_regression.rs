@@ -86,7 +86,7 @@ async fn check_status_surfaces_npm_403_in_error_field() {
         .as_deref()
         .expect("error must be populated when npm fails");
     assert!(
-        err.contains("npm view") && err.contains("failed"),
+        err.contains("npm view") && err.contains("失败"),
         "error must say what failed: {err}"
     );
     assert!(

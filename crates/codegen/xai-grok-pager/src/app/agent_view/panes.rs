@@ -617,11 +617,11 @@ impl AgentView {
         use crate::views::dock::{DockItem, Section};
         match self.dock_items().get(self.dock_cursor) {
             Some(DockItem::Header(sec)) => Some(if self.is_dock_section_expanded(*sec) {
-                "collapse"
+                "折叠"
             } else {
-                "expand"
+                "展开"
             }),
-            Some(DockItem::RevealRemaining(_)) => Some("show all"),
+            Some(DockItem::RevealRemaining(_)) => Some("全部显示"),
             Some(DockItem::Row(section, i)) => {
                 let openable = match section {
                     Section::Workflows => self

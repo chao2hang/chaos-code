@@ -110,7 +110,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
 
     run_switch(&mut harness, b"/fullscreen", "在全屏模式中重新打开");
     harness
-        .wait_for_text("Switched to fullscreen mode", Duration::from_secs(30))
+        .wait_for_text("已切换到全屏模式", Duration::from_secs(30))
         .expect("switch back to fullscreen");
 
     // Require the switch toast so a terminal-restored pre-switch alt-screen
@@ -121,7 +121,7 @@ async fn minimal_switch_round_trip_refolds_thinking() {
     loop {
         harness.update(Duration::from_millis(100));
         let screen = harness.screen_contents();
-        let refolded = screen.contains("Switched to fullscreen mode")
+        let refolded = screen.contains("已切换到全屏模式")
             && screen.contains("思考用时")
             && screen.contains(MOCK_RESPONSE_SENTINEL)
             && !screen.contains(REASONING_SENTINEL);

@@ -206,17 +206,17 @@ pub(crate) enum DashboardStopAction {
 impl DashboardStopAction {
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Self::Stop => "stop",
-            Self::Archive => "archive",
-            Self::Close => "close",
+            Self::Stop => "停止",
+            Self::Archive => "归档",
+            Self::Close => "关闭",
         }
     }
 
     pub(crate) fn confirmation_label(self) -> Option<&'static str> {
         match self {
             Self::Stop => None,
-            Self::Archive => Some("archive this session"),
-            Self::Close => Some("close this session"),
+            Self::Archive => Some("归档此会话"),
+            Self::Close => Some("关闭此会话"),
         }
     }
 }
@@ -1359,11 +1359,11 @@ impl DashboardState {
     /// `+ New Agent` with a typed draft sends it rather than creating an empty session, and the label says so.
     pub(crate) fn focused_action_label(&self) -> Option<&'static str> {
         Some(match self.actions_focus? {
-            ActionsFocus::NewAgent if self.focused_new_agent_sends_draft() => "send",
-            ActionsFocus::NewAgent => "create",
-            ActionsFocus::OpenPrevious => "open previous",
-            ActionsFocus::Worktree if self.worktree_armed() => "disable worktree",
-            ActionsFocus::Worktree => "enable worktree",
+            ActionsFocus::NewAgent if self.focused_new_agent_sends_draft() => "发送",
+            ActionsFocus::NewAgent => "新建",
+            ActionsFocus::OpenPrevious => "打开上一个",
+            ActionsFocus::Worktree if self.worktree_armed() => "禁用工作树",
+            ActionsFocus::Worktree => "启用工作树",
         })
     }
 

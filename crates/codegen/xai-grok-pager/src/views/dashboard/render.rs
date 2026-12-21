@@ -470,7 +470,7 @@ fn render_dashboard_banner(
         return;
     }
 
-    // Build the title chip: `Dashboard · N agents · M working`.
+    // Build the title chip: `看板 · N 个代理 · M 个运行中`.
     let mut total = 0usize;
     let mut working = 0usize;
     let mut needs_input = 0usize;
@@ -483,14 +483,13 @@ fn render_dashboard_banner(
             needs_input += 1;
         }
     }
-    let agent_word = if total == 1 { "agent" } else { "agents" };
-    let mut title_parts: Vec<String> = vec!["Dashboard".to_string()];
-    title_parts.push(format!("{total} {agent_word}"));
+    let mut title_parts: Vec<String> = vec!["看板".to_string()];
+    title_parts.push(format!("{total} 个代理"));
     if working > 0 {
-        title_parts.push(format!("{working} working"));
+        title_parts.push(format!("{working} 个运行中"));
     }
     if needs_input > 0 {
-        title_parts.push(format!("{needs_input} awaiting"));
+        title_parts.push(format!("{needs_input} 个等待中"));
     }
     let title = format!(" {} ", title_parts.join(" · "));
 
@@ -771,7 +770,7 @@ enum DashboardLine<'a> {
     Row(&'a DashboardRow),
     /// The Idle group's "N more" overflow toggle row, emitted at the bottom of a capped Idle group.
     /// `hidden` is the number of folded agents.
-    /// `expanded` reflects [`super::state::DashboardState::idle_show_all`] so the label can flip to "show fewer".
+    /// `expanded` reflects [`super::state::DashboardState::idle_show_all`] so the label can flip to "显示更少".
     IdleOverflow {
         hidden: usize,
         expanded: bool,
@@ -1361,9 +1360,9 @@ fn render_idle_overflow(
     }
     .bg(theme.bg_base);
     let label = if expanded {
-        "show fewer".to_string()
+        "显示更少".to_string()
     } else {
-        format!("{hidden} more")
+        format!("再显示 {hidden} 项")
     };
     // A `+` / `-` expand indicator in the icon column and the label in the agent-name column, so the row aligns with the Idle rows above
     // Columns: marker (1) + gap (1) + icon + gap (1)
@@ -2318,7 +2317,7 @@ fn render_dispatch(
         // whatever row the overview cursor is on. It only paints while the input is UNFOCUSED (matching
         // `PromptWidget::draw`).
         if !input_focused {
-            let msg = "Dispatch a new agent";
+            let msg = "派发新会话";
             let style = theme.dim().bg(theme.bg_base);
             let trunc = truncate_str(msg, content.width.saturating_sub(prefix_w) as usize);
             buf.set_string(content.x + prefix_w, content.y, trunc, style);
@@ -2621,15 +2620,15 @@ fn render_footer(
         if state.list_focused {
             let confirm_label =
                 if matches!(state.selected_stop_action, Some(DashboardStopAction::Close)) {
-                    "confirm close"
+                    "确认关闭"
                 } else if state.workspace_membership_mode {
-                    "confirm archive"
+                    "确认归档"
                 } else {
-                    "confirm delete"
+                    "确认删除"
                 };
             let hints = vec![
                 HintItem::new(key!('y'), confirm_label),
-                HintItem::new(key!('n'), "cancel"),
+                HintItem::new(key!('n'), "取消"),
             ];
             ShortcutsBar::new(&hints)
                 .compact(4, None)
@@ -2642,11 +2641,11 @@ fn render_footer(
             let pending = PendingHint {
                 shortcut: stop_key,
                 label: if let Some(action) = state.selected_stop_action {
-                    action.confirmation_label().unwrap_or("stop this session")
+                    action.confirmation_label().unwrap_or("停止此会话")
                 } else if state.workspace_membership_mode {
-                    "archive this session"
+                    "归档此会话"
                 } else {
-                    "delete this session"
+                    "删除此会话"
                 },
             };
             ShortcutsBar::new(&[])
@@ -2660,8 +2659,8 @@ fn render_footer(
     // The footer therefore shows exactly its two actions instead of the dispatch and nav hints
     if state.rename.is_some() {
         let hints = vec![
-            HintItem::new(key!(Enter), "save"),
-            HintItem::new(key!(Esc), "cancel"),
+            HintItem::new(key!(Enter), "保存"),
+            HintItem::new(key!(Esc), "取消"),
         ];
         ShortcutsBar::new(&hints)
             .compact(4, None)
@@ -2672,9 +2671,9 @@ fn render_footer(
     // Search mode owns the footer: show how to confirm or cancel the live filter rather than the dispatch and nav hints
     if state.search_mode {
         let hints = vec![
-            HintItem::paired(key!(Up), key!(Down), "nav"),
-            HintItem::new(key!(Enter), "apply"),
-            HintItem::new(key!(Esc), "cancel"),
+            HintItem::paired(key!(Up), key!(Down), "导航"),
+            HintItem::new(key!(Enter), "应用"),
+            HintItem::new(key!(Esc), "取消"),
         ];
         ShortcutsBar::new(&hints)
             .compact(4, None)
@@ -2692,14 +2691,14 @@ fn render_footer(
     let stop_label = if state.workspace_membership_mode {
         state
             .selected_stop_action
-            .map_or("stop", |action| action.label())
+            .map_or("停止", |action| action.label())
     } else if matches!(
         selected_state,
         Some(RowState::Working | RowState::NeedsInput)
     ) {
-        "stop"
+        "停止"
     } else {
-        "delete"
+        "删除"
     };
 
     // Overview list focused (via Tab), navigation hints: arrows / j-k move between agents, Enter opens
@@ -2716,16 +2715,16 @@ fn render_footer(
         // The ↑/↓ (and vim j/k) nav chip is intentionally omitted.
         if state.selected_idle_overflow {
             let toggle = if state.idle_show_all {
-                "show fewer"
+                "显示更少"
             } else {
-                "show all"
+                "全部显示"
             };
             let hints = vec![
                 HintItem::new(key!(Enter), toggle),
-                HintItem::new(key!(Tab), "input"),
+                HintItem::new(key!(Tab), "输入"),
             ];
             ShortcutsBar::new(&hints)
-                .compact(4, Some(HintItem::new(help, "shortcuts")))
+                .compact(4, Some(HintItem::new(help, "快捷键")))
                 .render(inner, buf);
             return;
         }
@@ -2733,16 +2732,16 @@ fn render_footer(
         // Tab hands focus back to the dispatch input (Esc does too, one tier at a time)
         if let Some(section) = state.selected_section {
             let toggle = if state.is_section_collapsed(section) {
-                "expand"
+                "展开"
             } else {
-                "collapse"
+                "折叠"
             };
             let hints = vec![
                 HintItem::new(key!(Enter), toggle),
-                HintItem::new(key!(Tab), "input"),
+                HintItem::new(key!(Tab), "输入"),
             ];
             ShortcutsBar::new(&hints)
-                .compact(4, Some(HintItem::new(help, "shortcuts")))
+                .compact(4, Some(HintItem::new(help, "快捷键")))
                 .render(inner, buf);
             return;
         }
@@ -2751,24 +2750,24 @@ fn render_footer(
             let mut hints = vec![HintItem::new(key!(Enter), enter_label)];
             // A draft on `+ New Agent` sends from the list pane too, so offer the same send+open chord the input pane shows
             if state.focused_new_agent_sends_draft() {
-                hints.push(HintItem::new(key!('s', CONTROL), "send+open"));
+                hints.push(HintItem::new(key!('s', CONTROL), "发送并打开"));
             }
-            hints.push(HintItem::new(key!(Tab), "input"));
+            hints.push(HintItem::new(key!(Tab), "输入"));
             ShortcutsBar::new(&hints)
-                .compact(4, Some(HintItem::new(help, "shortcuts")))
+                .compact(4, Some(HintItem::new(help, "快捷键")))
                 .render(inner, buf);
             return;
         }
         let mut hints = vec![
-            HintItem::new(key!(Enter), "open"),
-            HintItem::new(key!(Tab), "input"),
+            HintItem::new(key!(Enter), "打开"),
+            HintItem::new(key!(Tab), "输入"),
         ];
         if show_ctrl_x {
             hints.push(HintItem::new(stop, stop_label).pinned());
         }
 
         ShortcutsBar::new(&hints)
-            .compact(4, Some(HintItem::new(help, "shortcuts")))
+            .compact(4, Some(HintItem::new(help, "快捷键")))
             .render(inner, buf);
         return;
     }
@@ -2797,7 +2796,7 @@ fn render_footer(
         key!('.', CONTROL),
     );
 
-    let help_hint = HintItem::new(help, "shortcuts");
+    let help_hint = HintItem::new(help, "快捷键");
 
     // Submit chord is `send_key` (Enter, or Shift/Alt+Enter in multiline). Ctrl+S is send+open.
     // Empty draft: create/open on the submit chord; non-empty: send
@@ -2820,7 +2819,11 @@ fn render_footer(
             .as_ref()
             .is_some_and(|p| p.selected_option.is_some());
         let reply_empty = state.peek_reply.text().trim().is_empty();
-        let esc_label = if reply_empty { "New Agent" } else { "back" };
+        let esc_label = if reply_empty {
+            "新建会话"
+        } else {
+            "返回"
+        };
         // Pin Esc when it clears a draft (`back`) so compact doesn't drop it behind stop/help; that matches its importance in handle_peek_key
         let esc_hint = {
             let h = HintItem::new(esc, esc_label);
@@ -2830,11 +2833,11 @@ fn render_footer(
         // Two-focus model: Tab toggles between the reply and row nav. Vim opens the reply unfocused so j/k keep selecting.
         let peek_focused = state.peek.as_ref().map(|p| p.focused).unwrap_or(true);
         let question_focused = peek_focused && has_pending_question;
-        let tab_hint = HintItem::new(key!(Tab), if peek_focused { "list" } else { "input" });
+        let tab_hint = HintItem::new(key!(Tab), if peek_focused { "列表" } else { "输入" });
         // `1-9 select` hint for the question picker (no single bound key).
         let select_hint = HintItem {
             keys: vec![],
-            label: "select".into(),
+            label: "选择".into(),
             custom_display: Some("1-9"),
             description: None,
             pinned: false,
@@ -2843,11 +2846,11 @@ fn render_footer(
             // An option is selected, so Enter answers
             // `Tab` unfocuses to the row list (the same two-focus toggle the other peek states show)
             // ↑/↓ still move within the options; the nav chip is dropped to save bottom-bar space
-            vec![HintItem::new(enter, "answer"), tab_hint, esc_hint]
+            vec![HintItem::new(enter, "回答"), tab_hint, esc_hint]
         } else if has_pending_question && peek_focused {
             // Question pending, focused, nothing selected: navigation and select
             let mut h = vec![
-                HintItem::new(enter, "open"),
+                HintItem::new(enter, "打开"),
                 select_hint,
                 tab_hint,
                 esc_hint,
@@ -2861,9 +2864,9 @@ fn render_footer(
             // Right still attaches; show it so open stays discoverable
             // Pending question: keep 1-9 select (digits still work unfocused).
             let mut h = vec![
-                HintItem::new(enter, "input"),
+                HintItem::new(enter, "输入"),
                 // Pin open: attach is the replacement for Enter in this mode.
-                HintItem::new(key!(Right), "open").pinned(),
+                HintItem::new(key!(Right), "打开").pinned(),
                 tab_hint,
                 esc_hint,
             ];
@@ -2871,7 +2874,7 @@ fn render_footer(
                 h.insert(2, select_hint);
             }
             if !reply_empty {
-                h.insert(1, HintItem::new(send_open, "send+open"));
+                h.insert(1, HintItem::new(send_open, "发送并打开"));
             }
             if show_ctrl_x {
                 h.push(HintItem::new(stop, stop_label).pinned());
@@ -2880,7 +2883,7 @@ fn render_footer(
         } else if has_pending_question {
             // Non-vim unfocused (or other) with a pending question: open and select
             let mut h = vec![
-                HintItem::new(enter, "open"),
+                HintItem::new(enter, "打开"),
                 select_hint,
                 tab_hint,
                 esc_hint,
@@ -2891,16 +2894,16 @@ fn render_footer(
             h
         } else if peek_focused && !reply_empty {
             vec![
-                HintItem::new(send_key, "send"),
-                HintItem::new(send_open, "send+open"),
+                HintItem::new(send_key, "发送"),
+                HintItem::new(send_open, "发送并打开"),
                 tab_hint,
-                HintItem::new(esc, "back").pinned(),
+                HintItem::new(esc, "返回").pinned(),
             ]
         } else {
             // Focused empty: open is on the submit chord (send_key)
             // Unfocused: bare Enter still attaches
             let open_key = if peek_focused { send_key } else { enter };
-            let mut h = vec![HintItem::new(open_key, "open"), tab_hint, esc_hint];
+            let mut h = vec![HintItem::new(open_key, "打开"), tab_hint, esc_hint];
             if show_ctrl_x {
                 h.push(HintItem::new(stop, stop_label).pinned());
             }
@@ -2911,41 +2914,41 @@ fn render_footer(
         if prompt_empty {
             // ↑↓ navigate, Enter toggles collapse/expand, Esc returns to the `+ New Agent` button
             let toggle = if state.is_section_collapsed(section) {
-                "expand"
+                "展开"
             } else {
-                "collapse"
+                "折叠"
             };
             vec![
                 HintItem::new(enter, toggle),
-                HintItem::new(key!(Esc), "New Agent"),
+                HintItem::new(key!(Esc), "新建会话"),
             ]
         } else {
             // Typed text dispatches a NEW agent (a section header is never a reply target)
             // Show the same chips as the `+ New Agent` button with a draft
             // send_key sends (stays on the dashboard), Ctrl+S sends and opens detail, Shift+Tab cycles the dispatch mode
             vec![
-                HintItem::new(send_key, "send"),
-                HintItem::new(send_open, "send+open"),
-                HintItem::new(key!(BackTab), "mode"),
+                HintItem::new(send_key, "发送"),
+                HintItem::new(send_open, "发送并打开"),
+                HintItem::new(key!(BackTab), "模式"),
             ]
         }
     } else if state.selected_idle_overflow {
         // The Idle overflow toggle is selected. Like a section header, there's no session under it, so no stop chip.
         if prompt_empty {
             let toggle = if state.idle_show_all {
-                "show fewer"
+                "显示更少"
             } else {
-                "show all"
+                "全部显示"
             };
             vec![
                 HintItem::new(enter, toggle),
-                HintItem::new(key!(Esc), "New Agent"),
+                HintItem::new(key!(Esc), "新建会话"),
             ]
         } else {
             vec![
-                HintItem::new(send_key, "send"),
-                HintItem::new(send_open, "send+open"),
-                HintItem::new(key!(BackTab), "mode"),
+                HintItem::new(send_key, "发送"),
+                HintItem::new(send_open, "发送并打开"),
+                HintItem::new(key!(BackTab), "模式"),
             ]
         }
     } else if let Some(enter_label) = state.focused_action_label() {
@@ -2953,21 +2956,21 @@ fn render_footer(
         if prompt_empty {
             // Same label as the list-focused footer: an empty Enter acts on the focused item from either pane
             h.push(HintItem::new(send_key, enter_label));
-            h.push(HintItem::new(key!(Tab), "list"));
+            h.push(HintItem::new(key!(Tab), "列表"));
         } else {
-            h.push(HintItem::new(send_key, "send"));
-            h.push(HintItem::new(send_open, "send+open"));
+            h.push(HintItem::new(send_key, "发送"));
+            h.push(HintItem::new(send_open, "发送并打开"));
         }
-        h.push(HintItem::new(key!(BackTab), "mode"));
+        h.push(HintItem::new(key!(BackTab), "模式"));
         h
     } else if row_selected {
         let mut h: Vec<HintItem> = vec![];
         if prompt_empty {
-            h.push(HintItem::new(send_key, "open"));
-            h.push(HintItem::new(key!(Tab), "list"));
+            h.push(HintItem::new(send_key, "打开"));
+            h.push(HintItem::new(key!(Tab), "列表"));
         } else {
-            h.push(HintItem::new(send_key, "send"));
-            h.push(HintItem::new(send_open, "send+open"));
+            h.push(HintItem::new(send_key, "发送"));
+            h.push(HintItem::new(send_open, "发送并打开"));
         }
         if show_ctrl_x {
             h.push(HintItem::new(stop, stop_label).pinned());
@@ -2975,7 +2978,7 @@ fn render_footer(
         h
     } else {
         // Defensive: neither the button nor a row is focused
-        vec![HintItem::new(send_key, "create")]
+        vec![HintItem::new(send_key, "新建")]
     };
 
     ShortcutsBar::new(&hints)

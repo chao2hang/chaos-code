@@ -1024,20 +1024,17 @@ fn test_reinstall_hint_empty_falls_back_to_internal() {
 fn test_smoke_test_failure_messages_distinguish_causes() {
     let timeout = SmokeTestFailure::Timeout.to_string();
     assert!(
-        timeout.contains(&format!(
-            "timed out after {}s",
-            SMOKE_TEST_TIMEOUT.as_secs()
-        )),
+        timeout.contains(&format!("超过 {}s 超时", SMOKE_TEST_TIMEOUT.as_secs())),
         "{timeout}"
     );
     let spawn = SmokeTestFailure::Spawn("os error 2".into()).to_string();
-    assert!(spawn.contains("could not start: os error 2"), "{spawn}");
+    assert!(spawn.contains("无法启动：os error 2"), "{spawn}");
     let nz = SmokeTestFailure::NonZero {
         status: "137".into(),
         stderr: "killed".into(),
     }
     .to_string();
-    assert!(nz.contains("exited 137"), "{nz}");
+    assert!(nz.contains("退出码 137"), "{nz}");
     assert!(nz.contains("stderr: killed"), "{nz}");
 }
 

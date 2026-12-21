@@ -725,11 +725,7 @@ pub(crate) fn build_hints(
             hints
         }
         ActivePane::Dock => {
-            let mut hints = vec![HintItem::paired(
-                crate::key!('j'),
-                crate::key!('k'),
-                "navigate",
-            )];
+            let mut hints = vec![HintItem::paired(crate::key!('j'), crate::key!('k'), "导航")];
             hints.push(HintItem::new(
                 crate::key!('h'),
                 if show_done {
@@ -742,7 +738,7 @@ pub(crate) fn build_hints(
                 hints.push(HintItem::new(crate::key!(Enter), label));
             }
             if selected_can_kill {
-                hints.push(HintItem::new(crate::key!('x'), "kill"));
+                hints.push(HintItem::new(crate::key!('x'), "终止"));
             }
             hints.push(HintItem::new(crate::key!(Tab), tab_label));
             hints

@@ -62,7 +62,7 @@ async fn gcs_pointer_rejects_invalid_semver_no_retry() {
         .await
         .unwrap_err();
     let msg = format!("{err:#}");
-    assert!(msg.contains("invalid semver"), "msg: {msg}");
+    assert!(msg.contains("semver 无效"), "msg: {msg}");
 }
 
 #[tokio::test]

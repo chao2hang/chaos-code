@@ -66,7 +66,7 @@ async fn minimal_slash_switches_to_fullscreen() {
     );
 
     harness
-        .wait_for_text("Switched to fullscreen mode", Duration::from_secs(10))
+        .wait_for_text("已切换到全屏模式", Duration::from_secs(10))
         .unwrap_or_else(|e| {
             panic!(
                 "fullscreen switch hint missing: {e}\nscreen:\n{}",
