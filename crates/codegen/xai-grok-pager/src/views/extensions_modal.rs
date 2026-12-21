@@ -7868,28 +7868,14 @@ mod tests {
     }
 
     fn find_text(buf: &Buffer, needle: &str) -> Option<(u16, u16)> {
-        use unicode_width::UnicodeWidthStr;
         let area = *buf.area();
-        (area.top()..area.bottom()).find_map(|y| {
-            // Skip a CJK glyph's filler column, else `用户` reads as `用 户`
-            let mut row = String::new();
-            let mut x = area.left();
-            while x < area.right() {
-                if let Some(cell) = buf.cell((x, y)) {
-                    let s = cell.symbol();
-                    row.push_str(s);
-                    x += (s.width() as u16).max(1);
-                } else {
-                    x += 1;
-                }
-            }
-            let col = row.find(needle)?;
-            let x = row
-                .get(..col)
-                .map(|s| s.chars().count() as u16)
-                .unwrap_or(0);
-            Some((area.left() + x, y))
-        })
+        crate::test_text::rows_in(buf, area)
+            .into_iter()
+            .enumerate()
+            .find_map(|(y, row)| {
+                crate::test_text::display_col(&row, needle)
+                    .map(|x| (area.left() + x, area.top() + y as u16))
+            })
     }
 
     /// Row-scoped keys (`u`, Space, `x`) act on the selection while the tab bar holds focus, so the

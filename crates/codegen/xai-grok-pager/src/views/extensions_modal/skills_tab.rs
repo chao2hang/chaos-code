@@ -138,25 +138,6 @@ mod tests {
     }
 
     fn rendered(buf: &Buffer) -> String {
-        use unicode_width::UnicodeWidthStr;
-        let area = *buf.area();
-        (area.top()..area.bottom())
-            .map(|y| {
-                // Skip a CJK glyph's filler column, else `扫描失败` reads as `扫 描 失 败`
-                let mut row = String::new();
-                let mut x = area.left();
-                while x < area.right() {
-                    if let Some(cell) = buf.cell((x, y)) {
-                        let s = cell.symbol();
-                        row.push_str(s);
-                        x += (s.width() as u16).max(1);
-                    } else {
-                        x += 1;
-                    }
-                }
-                row
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
+        crate::test_text::text(buf)
     }
 }

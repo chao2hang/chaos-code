@@ -82,6 +82,10 @@ pub(crate) mod wrap_filter;
 pub(crate) mod wrap_restore;
 pub use xai_grok_gboom as gboom;
 pub use xai_grok_pager_render::key;
+/// CJK-aware test readers (buffer → text, display-width columns). Reachable
+/// from sibling crates' test builds via this crate's `test-support` feature.
+#[cfg(any(test, feature = "test-support"))]
+pub use xai_grok_pager_render::test_text;
 pub use xai_grok_pager_render::{
     appearance, clipboard, glyphs, host, input, link_opener, modal_window_state, prompt_images,
     render, search, syntax, terminal, theme, util,

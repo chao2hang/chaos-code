@@ -50,25 +50,7 @@ fn draft(id: &str, details: &str, taxonomy: FeedbackTaxonomy) -> FeedbackDraft {
 }
 
 fn buffer_text(buf: &Buffer) -> String {
-    use unicode_width::UnicodeWidthStr;
-    (buf.area.top()..buf.area.bottom())
-        .map(|y| {
-            let mut text = String::new();
-            let mut x = buf.area.left();
-            while x < buf.area.right() {
-                if let Some(cell) = buf.cell((x, y)) {
-                    let s = cell.symbol();
-                    text.push_str(s);
-                    // A CJK cell occupies two columns; the trailing one is a filler, not a space
-                    x += (s.width() as u16).max(1);
-                } else {
-                    x += 1;
-                }
-            }
-            text
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    crate::test_text::text(buf)
 }
 
 fn row_of(rendered: &str, label: &str) -> usize {

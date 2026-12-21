@@ -1220,8 +1220,7 @@ mod tests {
             panic!("plain line {line_idx} missing");
         };
         // Byte offsets and columns diverge once the label carries CJK; use display width.
-        let hash_byte = line.find("fp-abc").expect("hash");
-        let hash_col = unicode_width::UnicodeWidthStr::width(&line[..hash_byte]) as u16;
+        let hash_col = crate::test_text::display_col(line, "fp-abc").expect("hash");
         let rect = state.content_rect;
         let y = rect.y + (line_idx as u16).saturating_sub(state.scroll);
         let x0 = rect.x + hash_col;
@@ -1353,8 +1352,7 @@ mod tests {
             .expect("hash line")
             .clone();
         // Byte offsets and columns diverge once the label carries CJK; use display width.
-        let hash_byte = line.find("fp-abc").expect("hash");
-        let x0 = hit.rect.x + unicode_width::UnicodeWidthStr::width(&line[..hash_byte]) as u16;
+        let x0 = hit.rect.x + crate::test_text::display_col(&line, "fp-abc").expect("hash");
         handle_usage_modal_mouse(
             &mut state,
             MouseEventKind::Down(MouseButton::Left),

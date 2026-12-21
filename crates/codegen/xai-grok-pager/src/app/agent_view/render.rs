@@ -4755,25 +4755,7 @@ mod overlay_cycle_hint_tests {
                 ..Default::default()
             },
         );
-        (0..area.height)
-            .map(|y| {
-                use unicode_width::UnicodeWidthStr;
-                // Skip a CJK glyph's filler column, else 「归档」 reads as 「归 档」
-                let mut row = String::new();
-                let mut x = 0u16;
-                while x < area.width {
-                    if let Some(cell) = buf.cell((x, y)) {
-                        let s = cell.symbol();
-                        row.push_str(s);
-                        x += (s.width() as u16).max(1);
-                    } else {
-                        x += 1;
-                    }
-                }
-                row
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
+        crate::test_text::text(&buf)
     }
     #[test]
     fn prev_next_hint_shown_when_overlay_can_cycle() {
@@ -4859,25 +4841,7 @@ mod overlay_cycle_hint_tests {
                     ..Default::default()
                 },
             );
-            (0..area.height)
-                .map(|y| {
-                    use unicode_width::UnicodeWidthStr;
-                    // Skip a CJK glyph's filler column, else 「归档」 reads as 「归 档」
-                    let mut row = String::new();
-                    let mut x = 0u16;
-                    while x < area.width {
-                        if let Some(cell) = buf.cell((x, y)) {
-                            let s = cell.symbol();
-                            row.push_str(s);
-                            x += (s.width() as u16).max(1);
-                        } else {
-                            x += 1;
-                        }
-                    }
-                    row
-                })
-                .collect::<Vec<_>>()
-                .join("\n")
+            crate::test_text::text(&buf)
         };
         let text = render(None);
         assert!(text.contains("Ctrl+x:归档"), "{text}");

@@ -5,25 +5,13 @@ use ratatui::buffer::Buffer;
 use super::row::DashboardRow;
 use super::state::{DashboardRowId, RowState};
 
-/// Visible text in left-to-right order, including wide-cell glyphs.
+/// Visible text in left-to-right order, including wide-cell glyphs. Rows keep
+/// their historical trailing newlines (`…text\n` per row, last included).
 pub(super) fn buf_to_text(buf: &Buffer) -> String {
-    use unicode_width::UnicodeWidthStr;
-    let mut content = String::new();
-    for y in 0..buf.area.height {
-        let mut x = 0;
-        while x < buf.area.width {
-            if let Some(cell) = buf.cell((x, y)) {
-                let s = cell.symbol();
-                content.push_str(s);
-                // A CJK cell occupies two columns; the trailing one is a filler, not a space
-                x += (s.width() as u16).max(1);
-            } else {
-                x += 1;
-            }
-        }
-        content.push('\n');
-    }
-    content
+    crate::test_text::rows(buf)
+        .iter()
+        .map(|row| format!("{row}\n"))
+        .collect()
 }
 
 /// A top-level dashboard row with defaults, for chrome and render tests.

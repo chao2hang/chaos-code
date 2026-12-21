@@ -938,25 +938,7 @@ mod tests {
     }
     /// Collect every rendered glyph in `area` into a single string.
     fn buffer_text(buf: &Buffer, area: Rect) -> String {
-        use unicode_width::UnicodeWidthStr;
-        (area.y..area.y + area.height)
-            .map(|y| {
-                let mut text = String::new();
-                let mut x = area.x;
-                while x < area.x + area.width {
-                    if let Some(c) = buf.cell((x, y)) {
-                        let s = c.symbol();
-                        text.push_str(s);
-                        // A CJK cell occupies two columns; the trailing one is a filler, not a space
-                        x += (s.width() as u16).max(1);
-                    } else {
-                        x += 1;
-                    }
-                }
-                text
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
+        crate::test_text::text_in(buf, area)
     }
     /// Baseline render args: idle agent on a mouse host with the given watchers.
     fn idle_args<'a>(watchers: Watchers) -> TurnStatusArgs<'a> {

@@ -1155,23 +1155,7 @@ mod tests {
     }
 
     fn buf_text(buf: &Buffer, area: Rect) -> String {
-        use unicode_width::UnicodeWidthStr;
-        let mut out = String::new();
-        for y in 0..area.height {
-            // Skip a CJK glyph's filler column, else 「保存」 reads as 「保 存」
-            let mut x = 0;
-            while x < area.width {
-                if let Some(cell) = buf.cell((x, y)) {
-                    let s = cell.symbol();
-                    out.push_str(s);
-                    x += (s.width() as u16).max(1);
-                } else {
-                    x += 1;
-                }
-            }
-            out.push('\n');
-        }
-        out
+        crate::test_text::text_in(buf, area)
     }
 
     fn render_to_text(runs: &[&WorkflowRunSnapshot], state: &WorkflowsViewState) -> String {

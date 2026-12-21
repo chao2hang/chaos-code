@@ -333,21 +333,11 @@ fn dock_icons_hover_and_click_where_painted() {
     );
 }
 fn dock_row_has_tasks(buf: &Buffer, dock: Rect) -> bool {
-    use unicode_width::UnicodeWidthStr;
     if dock.height == 0 {
         return false;
     }
-    (dock.y..dock.bottom()).any(|y| {
-        // Skip a CJK glyph's filler column, else 「后台任务」 reads as 「后 台 任 务」
-        let mut text = String::new();
-        let mut x = 0u16;
-        while x < buf.area().width {
-            let s = buf[(x, y)].symbol();
-            text.push_str(s);
-            x += (s.width() as u16).max(1);
-        }
-        text.contains("后台任务")
-    })
+    (dock.y..dock.bottom())
+        .any(|y| crate::test_text::rows_in(buf, dock)[usize::from(y - dock.y)].contains("后台任务"))
 }
 #[test]
 fn ctrl_g_hides_and_shows_painted_dock() {

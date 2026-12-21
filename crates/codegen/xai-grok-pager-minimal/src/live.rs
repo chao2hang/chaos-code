@@ -922,22 +922,7 @@ mod tests {
         use xai_grok_pager::app::agent::AgentState;
         let theme = Theme::current();
         let area = Rect::new(0, 0, 60, 1);
-        let read = |buf: &Buffer| -> String {
-            use unicode_width::UnicodeWidthStr;
-            let mut text = String::new();
-            let mut x = 0u16;
-            while x < area.width {
-                if let Some(c) = buf.cell((x, 0)) {
-                    let s = c.symbol();
-                    text.push_str(s);
-                    // A CJK cell occupies two columns; the trailing one is a filler, not a space
-                    x += (s.width() as u16).max(1);
-                } else {
-                    x += 1;
-                }
-            }
-            text
-        };
+        let read = |buf: &Buffer| -> String { crate::buffer_text(buf) };
         xai_grok_pager::app::set_minimal_show_switch_back_to_fullscreen_for_test(false);
         let a = agent();
         let mut buf = Buffer::empty(area);
@@ -991,22 +976,7 @@ mod tests {
         use xai_grok_pager::app::agent::AgentState;
         let theme = Theme::current();
         let area = Rect::new(0, 0, 60, 1);
-        let read = |buf: &Buffer| -> String {
-            use unicode_width::UnicodeWidthStr;
-            // Skip a CJK glyph's filler column, else 「仍在运行」 reads as 「仍 在运 行」
-            let mut text = String::new();
-            let mut x = 0u16;
-            while x < area.width {
-                if let Some(c) = buf.cell((x, 0)) {
-                    let s = c.symbol();
-                    text.push_str(s);
-                    x += (s.width() as u16).max(1);
-                } else {
-                    x += 1;
-                }
-            }
-            text
-        };
+        let read = |buf: &Buffer| -> String { crate::buffer_text(buf) };
         let mut a = agent();
         a.session.state = AgentState::Idle;
         a.session.scheduled_tasks.insert(
@@ -1123,22 +1093,7 @@ mod tests {
     fn prompt_info_shows_session_mode_flag() {
         let theme = Theme::current();
         let area = Rect::new(0, 0, 80, 1);
-        let read = |buf: &Buffer| -> String {
-            use unicode_width::UnicodeWidthStr;
-            let mut text = String::new();
-            let mut x = 0u16;
-            while x < area.width {
-                if let Some(c) = buf.cell((x, 0)) {
-                    let s = c.symbol();
-                    text.push_str(s);
-                    // A CJK cell occupies two columns; the trailing one is a filler, not a space
-                    x += (s.width() as u16).max(1);
-                } else {
-                    x += 1;
-                }
-            }
-            text
-        };
+        let read = |buf: &Buffer| -> String { crate::buffer_text(buf) };
         let render = |a: &xai_grok_pager::app::agent_view::AgentView| -> String {
             let mut buf = Buffer::empty(area);
             render_prompt_info(&mut buf, area, a, 0, "ctrl+o transcript", &theme);

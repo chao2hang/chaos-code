@@ -2,6 +2,17 @@
 
 ## 未发布
 
+### 变更：CJK 测试读取公共 helper 抽取（xai-grok-pager-render::test_text）
+
+新公共模块 `test_text`（`#[cfg(any(test, feature = "test-support"))]`，与 render 既有跨
+crate 测试助手同款门）：`rows_in/rows/text/text_in`（逐行读 buffer，跳过宽字形填充列，
+子区 clamp）＋ `display_col`（字节偏移≠列——拖选命中列必须显示宽度）。pager 以门控
+re-export 暴露；minimal 经既有 test-support 依赖边接入，无新增依赖。收敛 17 处分散实
+现（feedback/memory/dashboard/extensions find_text/skills_tab/dock/workflows/
+turn_status/usage_modal 拖选列×2/task_icon/overlay×2/minimal lib＋live×3）为单一实
+现，输出语义逐站点保持（尾换行形态不变，测试锚零迁移）；顺带修复 extensions find_text
+的潜在列偏移（chars().count() 算列在 CJK 前缀行每字少算 1 列，改 display_col）。
+
 ### 变更：界面文案本地化批 6——残余用户面收官
 
 dashboard 动作行与页眉全面中文化：新建会话按钮（+ 新建会话 / + 新建会话（工作树）/

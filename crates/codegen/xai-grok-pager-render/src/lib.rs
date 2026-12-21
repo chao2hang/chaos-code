@@ -13,5 +13,7 @@ pub mod render;
 pub mod search;
 pub mod syntax;
 pub mod terminal;
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_text;
 pub mod theme;
 pub mod util;

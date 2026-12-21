@@ -3695,6 +3695,38 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   config_ui → scroll_selection → queue 锚债（本案新立）→ scripted_
   scenarios＋doctor_early_dispatch 收尾普查段。
 
+- **cjk-read-helper 微批收案（17 例 CJK read 先例收敛为公共 helper；round 45
+  承担首跑）**：新模块 `xai-grok-pager-render/src/test_text.rs`（`#[cfg(any(test,
+  feature = "test-support"))]`，与 render 既有跨 crate 测试助手同款门；五函数
+  rows_in/rows/text/text_in＋display_col——glyph-leading 列步进跳宽字形填充列、
+  子区 clamp 到 buffer、display_col 系 lesson #12 落地：字节偏移≠列，拖选命中列
+  必须显示宽度）。暴露链零新依赖边：render（test-support feature）→ pager 门控
+  re-export → minimal 经既有 dev-dep feature 接入（render Cargo 既有 test-support
+  ＋ unicode-width，pager/minimal 既有 feature 传播，bin 建零暴露）。**17 调用点
+  全收敛**（feedback/memory/dashboard/extensions find_text/skills_tab/dock/
+  workflows/turn_status/usage_modal 拖选列×2/task_icon/overlay×2/minimal lib
+  ＋live×3——live 实测 3 处，清单原记 2）。**顺带修复 extensions find_text 列
+  偏移缺陷**：旧 `row.get(..col).chars().count()` 在 CJK 前缀行每字少算 1 列
+  （点击列落点偏左），改 display_col 后正确（CJK 前缀行点击即中）。语义保持面：
+  尾换行形态站点（dashboard/memory/minimal）rows+format 逐行拼接、join 形态
+  站点（feedback/skills/overlay）text()、子区站点（turn_status/workflows）
+  text_in；workflows 旧实现末行尾随 \n 而 join 形态无尾换行——非字节级同一，
+  但 8 调用点全为 contains 断言（绿面证实无害）；minimal live 三闭包由单行
+  无换行改每行尾 \n——contains 断言同容。**并裁 1 项补正**：usage_modal.rs:
+  1223 `display_col(&line, …)` 系双重借用（line 已是 `.get()` 借出的 &String），
+  CI 同参 clippy `-D warnings` 拒绝级 needless_borrow——**对端 clippy 只跑了
+  render＋minimal、漏掉同样有改动站点的 pager，验证面缺口与平台门控教训
+  #4 同类：验证清单必须按变更 crate 全集，clippy 统一跑 CI 同参 workspace
+  全量**。**验证（WSL 权威全量，17 文件字节级同步）**：render 独立 feature
+  编译 OK／CI 同参 clippy --workspace --all-targets --locked -D warnings 零诊断
+  （补正后）／render 1210/0＋doc 1/0／pager lib 10404/0＋24 ignored＋集成靶全绿
+  ＝HEAD 基线逐名零新增零消失／minimal 96/0；BOM/UTF-8 字节扫描 17 文件零
+  BOM 零无效序列；fmt 零差。生产码零变更（全部 test-support 门控），PTY 族
+  零接触——PTY 腿由 round 45 CI 实跑面覆盖，本地免重跑。native 侧红面（pager
+  lib 10258/90、render 1151/32、task_icon 4＋filter 13）均系既有环境族经
+  stash 对照逐名同红，非本批引入。排期：persistence 家族债单元（次序之首）
+  接续。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

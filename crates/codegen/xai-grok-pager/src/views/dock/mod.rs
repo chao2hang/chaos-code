@@ -512,20 +512,7 @@ mod tests {
     use unicode_width::UnicodeWidthStr;
 
     fn row_text(buf: &Buffer, y: u16) -> String {
-        use unicode_width::UnicodeWidthStr;
-        // Skip a CJK glyph's filler column, else 「子代理」 reads as 「子 代 理」
-        let mut out = String::new();
-        let mut x = 0u16;
-        while x < buf.area.width {
-            if let Some(cell) = buf.cell((x, y)) {
-                let s = cell.symbol();
-                out.push_str(s);
-                x += (s.width() as u16).max(1);
-            } else {
-                x += 1;
-            }
-        }
-        out
+        crate::test_text::rows_in(buf, *buf.area())[usize::from(y)].clone()
     }
 
     fn header_prefix(expanded: bool, label: &str, count: usize) -> String {
