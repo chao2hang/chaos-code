@@ -208,7 +208,7 @@ fn winget_install_update_hands_off_without_update_writes() {
         );
         assert!(
             stderr.contains("winget upgrade --id xAI.GrokBuild -e")
-                && stderr.contains("WinGet ships only the stable channel"),
+                && stderr.contains("WinGet 只发布 stable 通道"),
             "grok update must hand off to WinGet and flag the ignored alpha channel (env {envs:?})\nstderr:\n{stderr}"
         );
         let logged = requests.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -265,7 +265,7 @@ fn winget_install_update_hands_off_without_update_writes() {
                 ("GROK_TEST_VERSION", "5.0.0"),
             ],
             succeeds: true,
-            expected: "Already up to date (5.0.0).",
+            expected: "已是最新版本（5.0.0）。",
             prints_install: false,
         },
         CappedCase {
@@ -274,7 +274,7 @@ fn winget_install_update_hands_off_without_update_writes() {
                 ("GROK_TEST_VERSION", "6.0.0"),
             ],
             succeeds: true,
-            expected: "Already up to date (6.0.0).",
+            expected: "已是最新版本（6.0.0）。",
             prints_install: false,
         },
         CappedCase {
@@ -283,7 +283,7 @@ fn winget_install_update_hands_off_without_update_writes() {
                 ("GROK_MINIMUM_VERSION", "6.0.0"),
             ],
             succeeds: true,
-            expected: "is not an allowed update",
+            expected: "不在允许的更新范围内",
             prints_install: false,
         },
         CappedCase {
@@ -292,7 +292,7 @@ fn winget_install_update_hands_off_without_update_writes() {
                 ("GROK_REQUIRED_MINIMUM_VERSION", "1000.0.0"),
             ],
             succeeds: false,
-            expected: "newer than the latest available release (999.0.0)",
+            expected: "最新可用版本（999.0.0）",
             prints_install: false,
         },
     ];

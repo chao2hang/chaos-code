@@ -2,6 +2,19 @@
 
 ## 未发布
 
+### 修复：批 5 首跑 CI 测试腿止血——测试锚随产线更新与 CJK 角标 toast 显示宽度锚定
+
+CI（run 50627983378）rust test/pty smoke 腿红：update_never_blocked_by_config 的 winget 交接
+用例在「WinGet ships only the stable channel」断言 panic（产线已中文化「WinGet 只发布
+stable 通道」）；同用例四处陈旧锚（已是最新版本（5.0.0/6.0.0）/不在允许的更新范围内/最新
+可用版本（999.0.0））一并随产线更新。同因普查剪贴板 PTY 家族：unknown_ssh 交付用例锚
+（Copy sent/Copy failed/Copied!/grok doctor fix ssh-wrap）随产线更新（复制指令已发送/复制
+失败/已复制！/chaos doctor fix ssh-wrap——后者兼品牌清扫遗留）；bracketed_ime 用例「+
+新建会话」锚随当前产线改「+ New Agent」（面板按钮英文系上游合并存量，批 6 候选）。批 5
+toast 中文化暴露 agent 视图角标 toast 渲染缺陷：滚动区、行查看器、块查看器三处绘制点按字
+符数定位，CJK 双宽字形下起点偏左、字形叠写（列表面板角标的姊妹站点）——三站点与宽度盲的
+截断逻辑改按显示宽度（unicode_width）锚定与截断，含 CJK 截断单测。
+
 ### 变更：界面文案本地化批 5——CLI/更新链路、错误横幅与近邻产线
 
 CLI 与更新链路中文化：`chaos update` 全流程（已是最新/强制重装/正在下载/签名校验

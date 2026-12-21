@@ -3567,6 +3567,44 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   零新增红，与裁定一致）。编码字符类别扫描零真标记（✓▾◎│⚠＝既有字形惯例）。
   CHANGELOG 批 5 条目（含五项补正）随本案落账。
 
+- **Round 41 裁决（run 50627983378，cb02cbb02＝批 5 首跑）：rust test/pty smoke 腿红＋止血收案**。
+  fmt/clippy 腿绿（r39 起 CI 逐字同款严格 clippy 与权威回路等价，本轮再证）；secret/npm/
+  installer/docs 各腿绿；platform 腿 skipped（结构性）。红点＝update_never_blocked_by_config
+  的 winget 交接用例在「WinGet ships only the stable channel」断言 panic（job 156220130630）
+  ——产线批 5 已中文化「WinGet 只发布 stable 通道」而集成测试锚未随迁；用例内首红即停遮蔽
+  同用例其余四处陈旧锚（已是最新版本（5.0.0/6.0.0）/不在允许的更新范围内/最新可用版本
+  （999.0.0）），一并随产线更新（保留锚核对：UPGRADE_COMMAND 常量与 version_policy.rs:19
+  最低版本门产线仍英文，锚不动；后者入批 6 候选）。**根因裁决（权威侧同病）**：批 5 权威
+  WSL 验证只覆盖 harness --lib＋指定 PTY 家族，未跑该 crate 非忽略集成二进制面——CI 的
+  cargo test --workspace 恰实跑此面（与批 5 收案记录的对端两教训同类）；教训入术语表硬规
+  则：权威验证清单＝git status 改动面 × CI 实跑面之并集，被改 crate 非忽略集成靶必须整
+  crate --no-fail-fast 复验（cargo 首红即停在权威侧同样成立）。**同因普查**（并集展开至剪贴
+  板 PTY 家族首普查，初跑 5 绿/2 红）——①unknown_ssh 交付用例五处英文锚（Copy sent/
+  Copy failed×2/Copied!/grok doctor fix ssh-wrap）随产线更新（复制指令已发送/复制失败/
+  已复制！/chaos doctor fix ssh-wrap——doctor 锚兼品牌清扫批遗留），复跑仍红揭出**真实渲染
+  缺陷**：agent_view 角标 toast 三处绘制点（滚动区/行查看器弹层/块查看器弹层）按
+  chars().count() 定位逐字推进，批 5 toast 中文化后 CJK 双宽字形起点偏左、尾部越界丢弃、
+  字形叠写，屏幕读不出连续文案即锚超时——批 5 收案补正②list_pane 角标的姊妹站点（/copy
+  结果 toast 走 agent_view 面非 list_pane 面），三站点与宽度盲截断 fit_toast_text 一并改
+  显示宽度锚定（unicode_width，含 CJK 截断单测，pager lib 10403→10404）；②bracketed_ime
+  用例锚「+ 新建会话」系上游合并 7bbad1596（1.0.45）把面板按钮换回英文「+ New Agent」以
+  来的存量潜伏红（战役基点 1e9ed4f6f 已英文；家族 #[ignore] 面从未普查）——锚随当前产线
+  改「+ New Agent」，批 6 中文化按钮时随批翻回。极简切换家族锚（Couldn't switch to
+  minimal mode、Switched to fullscreen mode ×3 用例）与仍英文产线匹配、非陈旧，维持原样。
+  **批 6 候选新增**：模式切换中止系统通知（event_loop.rs:989 Couldn't switch to {mode}
+  mode: {reason}）与全屏回切 toast（:971 Switched to fullscreen mode · /minimal to go
+  back）及其配套三用例锚；version_policy.rs:19 最低版本门英文提示。**债候选新增**：
+  doctor_early_dispatch 忽略家族普查（至少 doctor_fix_without_id 锚双重过时——本地化＋品牌，
+  产线现为「建议在本地使用 SSH 包装…自动修复：`chaos doctor fix ssh-wrap`」；:444/:482
+  的 grok 标记 fixture 需核对旧标记兼容语义）；config_ui 债单元注记：dashboard_overlay/
+  iterm_readline 两用例「+ 新建会话」锚同属该单元首跑 15 红之列，随单元同修。**验证（WSL
+  权威，热修四文件字节级零差同步）**：fmt 净／bin 重建／CI 逐字同款严格 clippy --workspace
+  --all-targets --locked -- -D warnings 零诊断／pager lib 全量 **10404/0**（25.44s，含新增
+  CJK toast 宽度单测）／harness 整 crate 非忽略 --no-fail-fast 全绿（lib 98/0＋全部集成
+  靶，update_never_blocked_by_config 9/0＝首红点转绿，110.35s）／冒烟 **49/49**
+  （257.27s）／剪贴板家族 **7/7 全绿**（37.76s，1 filtered out 与既往一致）。止血随本条
+  目提交（代码四文件＋CHANGELOG＋本台账）；round 42 承担复验。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI

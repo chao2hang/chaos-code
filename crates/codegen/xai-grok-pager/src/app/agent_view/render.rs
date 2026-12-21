@@ -1786,17 +1786,24 @@ impl AgentView {
         if let Some(msg) = self.active_toast_message() {
             let sb = layout.scrollback;
             if let Some(toast_text) = fit_toast_text(msg, sb.width) {
-                let w = toast_text.chars().count() as u16;
+                // CJK toasts occupy two columns per glyph; anchor by display width, not char count.
+                let w = unicode_width::UnicodeWidthStr::width(toast_text.as_str()) as u16;
                 if sb.height > 0 {
                     let x = sb.right().saturating_sub(w + 1);
                     let y = sb.bottom().saturating_sub(1);
-                    for (i, ch) in toast_text.chars().enumerate() {
-                        if let Some(cell) = buf.cell_mut((x + i as u16, y)) {
+                    let mut cx = x;
+                    for ch in toast_text.chars() {
+                        if let Some(cell) = buf.cell_mut((cx, y)) {
                             cell.set_char(ch);
                             cell.fg = theme.accent_user;
                             cell.bg = theme.bg_base;
                             cell.modifier = ratatui::prelude::Modifier::BOLD;
                         }
+                        cx = cx.saturating_add(
+                            unicode_width::UnicodeWidthChar::width(ch)
+                                .unwrap_or(0)
+                                .max(1) as u16,
+                        );
                     }
                     self.frame_occluder_rects.push(Rect {
                         x,
@@ -3414,16 +3421,23 @@ impl AgentView {
                 && toast_area.height > 0
                 && let Some(toast_text) = fit_toast_text(msg, toast_area.width.saturating_sub(1))
             {
-                let w = toast_text.chars().count() as u16;
+                // Display-width anchoring: CJK glyphs advance two columns each.
+                let w = unicode_width::UnicodeWidthStr::width(toast_text.as_str()) as u16;
                 let tx = toast_area.right().saturating_sub(w + 1);
                 let ty = toast_area.bottom().saturating_sub(1);
-                for (i, ch) in toast_text.chars().enumerate() {
-                    if let Some(cell) = buf.cell_mut((tx + i as u16, ty)) {
+                let mut cx = tx;
+                for ch in toast_text.chars() {
+                    if let Some(cell) = buf.cell_mut((cx, ty)) {
                         cell.set_char(ch);
                         cell.fg = theme.accent_user;
                         cell.bg = theme.bg_base;
                         cell.modifier = ratatui::prelude::Modifier::BOLD;
                     }
+                    cx = cx.saturating_add(
+                        unicode_width::UnicodeWidthChar::width(ch)
+                            .unwrap_or(0)
+                            .max(1) as u16,
+                    );
                 }
             }
             let in_plan_approval = self.plan_approval_view.is_some();
@@ -3972,16 +3986,23 @@ impl AgentView {
                 && popup_area.height > 2
                 && let Some(toast_text) = fit_toast_text(msg, popup_area.width.saturating_sub(1))
             {
-                let w = toast_text.chars().count() as u16;
+                // Display-width anchoring: CJK glyphs advance two columns each.
+                let w = unicode_width::UnicodeWidthStr::width(toast_text.as_str()) as u16;
                 let tx = popup_area.right().saturating_sub(w + 2);
                 let ty = popup_area.bottom().saturating_sub(2);
-                for (i, ch) in toast_text.chars().enumerate() {
-                    if let Some(cell) = buf.cell_mut((tx + i as u16, ty)) {
+                let mut cx = tx;
+                for ch in toast_text.chars() {
+                    if let Some(cell) = buf.cell_mut((cx, ty)) {
                         cell.set_char(ch);
                         cell.fg = theme.accent_user;
                         cell.bg = theme.bg_base;
                         cell.modifier = ratatui::prelude::Modifier::BOLD;
                     }
+                    cx = cx.saturating_add(
+                        unicode_width::UnicodeWidthChar::width(ch)
+                            .unwrap_or(0)
+                            .max(1) as u16,
+                    );
                 }
             }
             let hints = viewer.shortcuts_hints();
@@ -4481,15 +4502,26 @@ fn draw_scroll_arrow(
 /// (Long clipboard toasts embed backup file paths; dropping the whole toast would hide the copy feedback entirely.)
 /// Returns `None` only when the slot is too narrow for any text.
 fn fit_toast_text(msg: &str, avail_width: u16) -> Option<String> {
-    let max_msg_chars = (avail_width as usize).saturating_sub(4);
-    if max_msg_chars == 0 {
+    // Fit by display width: CJK glyphs occupy two columns each, so char-count fitting overfills the slot.
+    let budget = (avail_width as usize).saturating_sub(4);
+    if budget == 0 {
         return None;
     }
-    let msg_chars = msg.chars().count();
-    if msg_chars <= max_msg_chars {
+    if unicode_width::UnicodeWidthStr::width(msg) <= budget {
         return Some(format!(" {msg} "));
     }
-    let truncated: String = msg.chars().take(max_msg_chars.saturating_sub(1)).collect();
+    let mut truncated = String::new();
+    let mut used = 0;
+    for ch in msg.chars() {
+        let cw = unicode_width::UnicodeWidthChar::width(ch)
+            .unwrap_or(0)
+            .max(1);
+        if used + cw > budget - 1 {
+            break;
+        }
+        truncated.push(ch);
+        used += cw;
+    }
     Some(format!(" {}… ", truncated.trim_end()))
 }
 #[cfg(test)]
@@ -4511,6 +4543,18 @@ mod toast_fit_tests {
     fn zero_width_slot_yields_none() {
         assert_eq!(fit_toast_text("Copied!", 4), None);
         assert_eq!(fit_toast_text("Copied!", 0), None);
+    }
+    #[test]
+    fn cjk_message_fits_and_truncates_by_display_width() {
+        // 7 CJK glyphs = 14 display columns; the padded slot needs 16 columns.
+        assert_eq!(
+            fit_toast_text("复制指令已发送", 18).as_deref(),
+            Some(" 复制指令已发送 ")
+        );
+        // One column short of the full fit: truncate by display width, not char count.
+        let fitted = fit_toast_text("复制指令已发送", 17).expect("must render truncated");
+        assert!(unicode_width::UnicodeWidthStr::width(fitted.as_str()) <= 17);
+        assert!(fitted.ends_with("… "));
     }
 }
 #[cfg(test)]

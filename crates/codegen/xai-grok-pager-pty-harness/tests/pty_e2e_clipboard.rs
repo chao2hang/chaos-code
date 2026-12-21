@@ -90,10 +90,10 @@ async fn unknown_ssh_clipboard_delivery_is_unverified() {
         "copy must still emit the response through OSC 52: {payloads:?}"
     );
     harness
-        .wait_for_text("Copy sent", Duration::from_secs(10))
+        .wait_for_text("复制指令已发送", Duration::from_secs(10))
         .expect("unverified copy result visible at 80 columns");
-    assert!(!harness.contains_text("Copy failed"));
-    assert!(!harness.contains_text("Copied!"));
+    assert!(!harness.contains_text("复制失败"));
+    assert!(!harness.contains_text("已复制！"));
 
     harness.inject_keys(b"/doctor\r").expect("run /doctor");
     harness
@@ -101,9 +101,9 @@ async fn unknown_ssh_clipboard_delivery_is_unverified() {
         .expect("named clipboard finding");
     // The one-off SSH command wraps at 80 columns; this remediation stays contiguous.
     harness
-        .wait_for_text("grok doctor fix ssh-wrap", Duration::from_secs(10))
+        .wait_for_text("chaos doctor fix ssh-wrap", Duration::from_secs(10))
         .expect("doctor-owned SSH-wrap remediation");
-    assert!(!harness.contains_text("Copy failed"));
+    assert!(!harness.contains_text("复制失败"));
     assert!(!harness.contains_text("panicked"));
 
     harness.quit().expect("clean quit");
