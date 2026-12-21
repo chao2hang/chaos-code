@@ -3605,6 +3605,26 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   （257.27s）／剪贴板家族 **7/7 全绿**（37.76s，1 filtered out 与既往一致）。止血随本条
   目提交（代码四文件＋CHANGELOG＋本台账）；round 42 承担复验。
 
+- **Round 42 裁决（run 50701419096，b8dd18bbf＝r41 止血首跑）：全绿收案，批 5 系
+  列闭环**。七条阻断腿全绿——rust fmt / clippy 绿（止血代码零 lint）、**rust test /
+  pty smoke 绿**（r41 红点 update 集成靶族经止血全转，CI 实跑面权威侧补齐后双侧一
+  致）、secret / docs localization / npm / installer / workflows 各腿绿；macos 绿；
+  windows 照例红但为非阻断存量，逐名枚举与既往完全一致（same-8，零新增零消失）：
+  xai-grok-sandbox lib 226 通过/7 失败（quoted_and_spaced_paths_are_read_whole、
+  a_write_into_a_build_cache_tree_proposes_the_family、a_build_cache_write_is_
+  grantable…、a_denial_below…、a_protected_target…、a_rename_into…、write_the_
+  policy_already…＝violation 族七例）＋xai-grok-tools lib 3377 通过/1 失败
+  （cmd_prefix_prepended）。**本地化五批系列就此收官**（704b71a9b→b8dd18bbf：批
+  1-5 五批＋867136710/b8dd18bbf 两止血，r40/r42 两轮 CI 绿收口）；监视器教训修正
+  生效（gh run list --commit 须全 40 位 SHA，r41 短 SHA 空转之后 r42 全 SHA 零空转
+  一次命中）。**排期裁决（对端已领）**：批 6（l10n 残余收官批：dashboard 页眉、
+  keybar 短标签族、update crate 残余英文用户面、模式切换中止通知＋全屏回切 toast
+  ＋配套极简家族锚、version_policy 最低版本门）先行，验证按并集新规（改动面 ×
+  CI 实跑面、被改 crate 非忽略集成靶整 crate --no-fail-fast）；随后 cjk-read-
+  helper 微批（12 例先例）；债单元按 persistence → config_ui → scroll_selection
+  顺序，scripted_scenarios 普查与 doctor_early_dispatch 普查（含 grok 旧标记
+  fixture 兼容语义核对）并作收尾普查段。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
