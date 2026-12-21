@@ -1,6 +1,7 @@
 //! PTY, fully flag-file driven: the model backgrounds a flag-gated command.
 //! The test extracts the runtime task id and enqueues a blocking `get_command_or_subagent_output` on it (the park).
-//! It then types mid-park (cancel-and-send).
+//! It then types mid-park: Enter queues the prompt behind the sendable wait (the default follow-up
+//! behavior), and the advertised bare Enter force-sends it (cancel-and-send; the wait is cancelled).
 //! Asserts exactly ONE "耗时" marker (the new turn's), with no park row and no "Turn cancelled by user" marker.
 #[allow(unused_imports)]
 use super::common::*;
@@ -123,7 +124,22 @@ async fn endline_park_is_markerless() {
         .inject_keys(b"hurry up please")
         .expect("type mid-park");
     harness.update(Duration::from_millis(300));
-    harness.inject_keys(b"\r").expect("submit mid-park prompt");
+    // First Enter queues the prompt behind the sendable wait (`queue` is the
+    // default follow-up behavior); the parked cue then advertises the send-now.
+    harness.inject_keys(b"\r").expect("queue mid-park prompt");
+    harness
+        .wait_for_text("1 条已排队", Duration::from_secs(15))
+        .unwrap_or_else(|_| {
+            panic!(
+                "queued prompt never held behind the wait; screen:\n{}",
+                harness.screen_contents()
+            )
+        });
+
+    // The advertised cancel-and-send: bare Enter on the now-empty composer
+    // force-sends the top held row, cancelling the parked wait and running it
+    // as the next turn (same gesture as the wake-cancel SendNow variant).
+    harness.inject_keys(b"\r").expect("send now (bare Enter)");
 
     harness
         .wait_for_text("ENDLINE_FINAL_ANSWER", Duration::from_secs(90))

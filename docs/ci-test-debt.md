@@ -3743,6 +3743,32 @@ tools/workspace/shell 宿主项 + Windows 存量债），并写明恢复条件�
   家族债单元（次序之首）→ config_ui → scroll_selection → queue 锚债 →
   scripted_scenarios＋doctor_early_dispatch 收尾普查段。
 
+- **persistence 家族债单元收案（2 例收口为 1 例实修；零产品码变更，1 测试
+  文件改写；round 46 承担首跑）**：①endline_park 确定性 2/2 红＝测试陈旧于
+  两步式队列设计，产线证据链经我逐环核验——`FollowUpBehavior::Queue` 系
+  `#[default]`（follow_up_behavior.rs 枚举文档明示 queue (default) waits
+  for the current turn to finish）；停靠 footer「N 条已排队，Enter 立即发
+  送」广告位（turn_status.rs:224/:409，单测锚 :1206/:1233 与新等待锚
+  「1 条已排队」一致）；send-now 取消标记显式抑制（turn.rs:617-620
+  `expect_send_now_cancel` 逐 reconcile 消费＋viewer_finalize_suppresses_
+  send_now_cancel_marker 单测）——mid-park 首次 Enter 排队、空 Enter 走
+  立即发送系刻意 UX，旧测试单步 Enter 断言陈旧。修复＝改写为两步手势
+  （首 Enter 排队＋等「1 条已排队」提示＋空 Enter 立即发送），终态断言
+  （单一耗时标记、无 park 行、无取消标记）零迁移。②spinner 改判：台账
+  原记「恢复流期间运行 chrome 不归位功能红」系陈旧二进制/时序伪红——
+  锚中文化后从未复红（r44 批 6 WSL 轮该例已绿系独立数据点），本轮 WSL
+  四连单跑绿＋家族全绿，裁定已消失，persistence 债单元由 2 例收口为 1
+  例实修。**验证（WSL 权威）**：1 文件字节级同步／fmt 零差／debug 二进
+  制重建 OK／CI 同参 clippy --workspace --all-targets --locked -D warnings
+  零诊断／pty_e2e_persistence 全家族 10/10（61.40s，含 wakeups/reparked
+  复发核查，1 filtered out 系非忽略残余与既往一致）／spinner 四连绿／
+  endline_park 三连稳绿。**顺带发现候选入账**：tips 域漏网——send_now
+  tip「Queued · Enter to send now」仍英文（tips/send_now.rs:22-24，产线），
+  auto_wake_cancel.rs:193 的 "send now" 英文锚钉住它（锚随产线规则）——
+  归 config_ui 债单元顺带（含 dashboard_preview_setting 的 dashboard_
+  overlay/iterm「+ 新建会话」锚）。排期接续：config_ui → scroll_selection
+  → queue 锚债 → scripted_scenarios＋doctor_early_dispatch 收尾普查段。
+
 ## Risk
 
 With the full workspace now tested in CI, logic regressions in the TUI
